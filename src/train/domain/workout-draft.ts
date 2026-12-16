@@ -13,6 +13,8 @@ export type DraftSet = {
   rpe: number | null;
   done: boolean;
   hint: SetHint;
+  /** Last valid reps, so a ticked set can get its number back if the field is emptied. */
+  lastReps: number | null;
 };
 
 export type DraftExercise = { key: string; exerciseId: string; sets: DraftSet[]; note: string };
@@ -34,6 +36,11 @@ export type LastTime = (exerciseId: string) => SetResult[];
 let seq = 0;
 export const nextId = (prefix: string): string => `${prefix}${++seq}`;
 
+/** Reps are a whole number from 1; anything else is unknown (null). */
+export function validReps(n: number | null | undefined): number | null {
+  return typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 1000 ? n : null;
+}
+
 const EMPTY_HINT: SetHint = { weight: null, reps: null };
 
 function hintFor(last: SetResult[], index: number, previous?: DraftSet): SetHint {
@@ -42,13 +49,13 @@ function hintFor(last: SetResult[], index: number, previous?: DraftSet): SetHint
   if (previous) {
     const w = previous.weight ?? previous.hint.weight;
     const r = previous.reps ?? previous.hint.reps;
-    return { weight: w, reps: r };
+    return { weight: w, reps: validReps(r) };
   }
-  return fromLast ? { weight: fromLast.weight, reps: fromLast.reps } : EMPTY_HINT;
+  return fromLast ? { weight: fromLast.weight, reps: validReps(fromLast.reps) } : EMPTY_HINT;
 }
 
 function blankSet(hint: SetHint, type: SetType = 'normal'): DraftSet {
-  return { id: nextId('s'), type, weight: null, reps: null, rpe: null, done: false, hint };
+  return { id: nextId('s'), type, weight: null, reps: null, rpe: null, done: false, hint, lastReps: null };
 }
 
 export function buildExercise(exerciseId: string, setCount: number, lastTime: LastTime): DraftExercise {
@@ -86,14 +93,32 @@ export function addExercise(d: Draft, exerciseId: string, lastTime: LastTime): D
   return { ...d, exercises: [...d.exercises, buildExercise(exerciseId, 1, lastTime)] };
 }
 
-/** Replaces the exercise but keeps every entered set. Unfilled sets get the new exercise's hints. */
+/**
+ * Replacing an exercise (SPEC L6): ticked sets stay with the old exercise; the new one appears right
+ * below it with the remaining sets. With no ticked sets the exercise is simply replaced in place.
+ */
 export function replaceExercise(d: Draft, key: string, exerciseId: string, lastTime: LastTime): Draft {
+  const i = d.exercises.findIndex((e) => e.key === key);
+  if (i < 0) return d;
+  const old = d.exercises[i];
   const last = lastTime(exerciseId);
-  return mapExercise(d, key, (e) => ({
-    ...e,
+  const rehint = (sets: DraftSet[]): DraftSet[] =>
+    sets.map((s, n) => (s.weight !== null || s.reps !== null ? s : { ...s, hint: hintFor(last, n) }));
+  const kept = old.sets.filter((s) => s.done);
+  const rest = old.sets.filter((s) => !s.done);
+  if (kept.length === 0) {
+    return { ...d, exercises: d.exercises.map((e) => (e.key === key ? { ...e, exerciseId, sets: rehint(e.sets) } : e)) };
+  }
+  const moved: DraftExercise = {
+    key: nextId('e'),
     exerciseId,
-    sets: e.sets.map((s, i) => (s.done || s.weight !== null || s.reps !== null ? s : { ...s, hint: hintFor(last, i) })),
-  }));
+    note: '',
+    sets: rest.length > 0 ? rehint(rest) : [blankSet(hintFor(last, 0))],
+  };
+  const list = [...d.exercises];
+  list[i] = { ...old, sets: kept };
+  list.splice(i + 1, 0, moved);
+  return { ...d, exercises: list };
 }
 
 export function moveExercise(d: Draft, key: string, dir: -1 | 1): Draft {
@@ -120,7 +145,26 @@ export function removeSet(d: Draft, key: string, setId: string): Draft {
 }
 
 export function updateSet(d: Draft, key: string, setId: string, patch: Partial<Pick<DraftSet, 'weight' | 'reps' | 'rpe' | 'type'>>): Draft {
-  return mapExercise(d, key, (e) => ({ ...e, sets: e.sets.map((s) => (s.id === setId ? { ...s, ...patch } : s)) }));
+  return mapExercise(d, key, (e) => ({
+    ...e,
+    sets: e.sets.map((s) => {
+      if (s.id !== setId) return s;
+      const next = { ...s, ...patch };
+      if ('reps' in patch) {
+        next.reps = validReps(patch.reps);
+        if (next.reps !== null) next.lastReps = next.reps;
+      }
+      return next;
+    }),
+  }));
+}
+
+/** Leaving the reps field: a ticked set must not stay ticked without reps, so the previous number returns. */
+export function restoreReps(d: Draft, key: string, setId: string): Draft {
+  return mapExercise(d, key, (e) => ({
+    ...e,
+    sets: e.sets.map((s) => (s.id === setId && s.done && validReps(s.reps) === null ? { ...s, reps: s.lastReps } : s)),
+  }));
 }
 
 /** Ticking fills in the grey values. A set needs reps; weight may stay unknown (null). */
@@ -131,10 +175,10 @@ export function toggleSet(d: Draft, key: string, setId: string): { draft: Draft;
     sets: e.sets.map((s) => {
       if (s.id !== setId) return s;
       if (s.done) return { ...s, done: false };
-      const reps = s.reps ?? s.hint.reps;
+      const reps = validReps(s.reps) ?? validReps(s.hint.reps);
       if (reps === null) return s;
       ticked = true;
-      return { ...s, done: true, reps, weight: s.weight ?? s.hint.weight };
+      return { ...s, done: true, reps, lastReps: reps, weight: s.weight ?? s.hint.weight };
     }),
   }));
   return { draft, ticked };
@@ -150,8 +194,8 @@ export function stepWeight(s: DraftSet, step: number, dir: -1 | 1): number {
 }
 
 export function stepReps(s: DraftSet, dir: -1 | 1): number {
-  const base = s.reps ?? s.hint.reps ?? 0;
-  return Math.min(1000, Math.max(0, base + dir));
+  const base = validReps(s.reps) ?? validReps(s.hint.reps) ?? 0;
+  return Math.min(1000, Math.max(1, base + dir));
 }
 
 /** Label in the set badge: working sets are numbered, others get a letter. */

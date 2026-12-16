@@ -1,6 +1,6 @@
 import type { SetResult } from '../domain/metrics';
 import {
-  addExercise, addSet, countUndone, createDraft, finishDraft, moveExercise, removeSet, replaceExercise,
+  addExercise, addSet, countUndone, createDraft, finishDraft, moveExercise, removeSet, replaceExercise, restoreReps, setNote,
   setBadge, stepReps, stepWeight, summarize, toggleSet, updateSet, type LastTime,
 } from '../domain/workout-draft';
 
@@ -83,15 +83,117 @@ describe('workout draft', () => {
     expect(d.exercises[0].sets).toHaveLength(2);
   });
 
-  it('replacing an exercise keeps the entered sets', () => {
-    let d = make();
-    const e = d.exercises[0];
-    d = toggleSet(d, e.key, e.sets[0].id).draft;
-    d = replaceExercise(d, e.key, 'row', lastTime);
-    const sets = d.exercises[0].sets;
-    expect(d.exercises[0].exerciseId).toBe('row');
-    expect(sets[0]).toMatchObject({ done: true, weight: 60, reps: 12 });
-    expect(sets[1].hint).toEqual({ weight: 40, reps: 10 }); // untouched sets get the new exercise's numbers
+  describe('reps are a whole number from 1', () => {
+    const blank = () => createDraft({ name: 'T', routineId: null, items: [{ exerciseId: 'new', sets: 1 }], startedAt: 0, lastTime });
+
+    it.each([0, -3, 2.5, null, 1001])('reps %p are unknown (null) and the set cannot be ticked', (value) => {
+      const d = blank();
+      const e = d.exercises[0];
+      const typed = updateSet(d, e.key, e.sets[0].id, { reps: value });
+      expect(typed.exercises[0].sets[0].reps).toBeNull();
+      expect(toggleSet(typed, e.key, e.sets[0].id).ticked).toBe(false);
+    });
+
+    it('accepts 1 and a ticked set records it', () => {
+      const d = blank();
+      const e = d.exercises[0];
+      const r = toggleSet(updateSet(d, e.key, e.sets[0].id, { reps: 1 }), e.key, e.sets[0].id);
+      expect(r.ticked).toBe(true);
+      expect(r.draft.exercises[0].sets[0].reps).toBe(1);
+    });
+
+    it('a grey hint that is not a valid number does not let the set be ticked', () => {
+      const d = createDraft({ name: 'T', routineId: null, items: [{ exerciseId: 'bad', sets: 1 }], startedAt: 0, lastTime: () => [{ type: 'normal', weight: 10, reps: 0, rpe: null }] });
+      const e = d.exercises[0];
+      expect(e.sets[0].hint.reps).toBeNull();
+      expect(toggleSet(d, e.key, e.sets[0].id).ticked).toBe(false);
+    });
+
+    it('a ticked set whose reps are cleared gets the previous number back when the field is left', () => {
+      let d = make();
+      const e = d.exercises[0];
+      d = toggleSet(updateSet(d, e.key, e.sets[0].id, { reps: 9 }), e.key, e.sets[0].id).draft;
+      d = updateSet(d, e.key, e.sets[0].id, { reps: null });
+      expect(d.exercises[0].sets[0]).toMatchObject({ done: true, reps: null });
+      d = restoreReps(d, e.key, e.sets[0].id);
+      expect(d.exercises[0].sets[0]).toMatchObject({ done: true, reps: 9 });
+      d = updateSet(d, e.key, e.sets[0].id, { reps: 0 });
+      expect(restoreReps(d, e.key, e.sets[0].id).exercises[0].sets[0].reps).toBe(9);
+    });
+
+    it('typing a new number over a ticked set keeps the new number', () => {
+      let d = make();
+      const e = d.exercises[0];
+      d = toggleSet(d, e.key, e.sets[0].id).draft;
+      d = updateSet(d, e.key, e.sets[0].id, { reps: null });
+      d = updateSet(d, e.key, e.sets[0].id, { reps: 7 });
+      expect(restoreReps(d, e.key, e.sets[0].id).exercises[0].sets[0].reps).toBe(7);
+    });
+
+    it('does not touch an unticked set when leaving the field', () => {
+      const d = make();
+      const e = d.exercises[0];
+      expect(restoreReps(d, e.key, e.sets[0].id)).toEqual(d);
+    });
+
+    it('the − button never goes below 1', () => {
+      const s = make().exercises[1].sets[0]; // grey hint: 10 reps
+      expect(stepReps({ ...s, reps: 1 }, -1)).toBe(1);
+      expect(stepReps({ ...s, reps: null, hint: { weight: null, reps: null } }, -1)).toBe(1);
+    });
+  });
+
+  describe('replacing an exercise (SPEC L6)', () => {
+    it('with no ticked sets the exercise is replaced in place, keeping typed values', () => {
+      let d = make();
+      const e = d.exercises[0];
+      d = updateSet(d, e.key, e.sets[0].id, { weight: 62.5, reps: 8 });
+      d = replaceExercise(d, e.key, 'row', lastTime);
+      expect(d.exercises.map((x) => x.exerciseId)).toEqual(['row', 'row']);
+      const sets = d.exercises[0].sets;
+      expect(d.exercises[0].key).toBe(e.key);
+      expect(sets).toHaveLength(3);
+      expect(sets[0]).toMatchObject({ weight: 62.5, reps: 8 });
+      expect(sets[1].hint).toEqual({ weight: 40, reps: 10 }); // untouched sets get the new exercise's numbers
+    });
+
+    it('ticked sets stay with the old exercise; the new one follows it with the remaining sets', () => {
+      let d = make();
+      const e = d.exercises[0];
+      d = toggleSet(d, e.key, e.sets[0].id).draft;
+      d = updateSet(d, e.key, e.sets[1].id, { weight: 55 });
+      d = replaceExercise(d, e.key, 'row', lastTime);
+      expect(d.exercises.map((x) => x.exerciseId)).toEqual(['press', 'row', 'row']);
+      const [old, moved] = d.exercises;
+      expect(old.key).toBe(e.key);
+      expect(old.sets).toHaveLength(1);
+      expect(old.sets[0]).toMatchObject({ done: true, weight: 60, reps: 12 });
+      expect(moved.sets).toHaveLength(2);
+      expect(moved.sets.every((s) => !s.done)).toBe(true);
+      expect(moved.sets[0].weight).toBe(55); // a value typed before the swap is not lost
+      expect(moved.sets[1].hint).toEqual({ weight: 40, reps: 10 });
+      expect(moved.key).not.toBe(e.key);
+    });
+
+    it('when every set is ticked the new exercise gets one empty set', () => {
+      let d = make();
+      const e = d.exercises[0];
+      for (const s of e.sets) d = toggleSet(d, e.key, s.id).draft;
+      d = replaceExercise(d, e.key, 'row', lastTime);
+      expect(d.exercises[0].sets).toHaveLength(3);
+      expect(d.exercises[1]).toMatchObject({ exerciseId: 'row' });
+      expect(d.exercises[1].sets).toHaveLength(1);
+      expect(d.exercises[1].sets[0]).toMatchObject({ done: false, weight: null, reps: null });
+    });
+
+    it('the old exercise keeps its note; the new one starts without', () => {
+      let d = make();
+      const e = d.exercises[0];
+      d = setNote(d, e.key, 'sėdynė 4');
+      d = toggleSet(d, e.key, e.sets[0].id).draft;
+      d = replaceExercise(d, e.key, 'row', lastTime);
+      expect(d.exercises.map((x) => x.note)).toEqual(['sėdynė 4', '', '']);
+    });
   });
 
   it('adds and moves exercises', () => {

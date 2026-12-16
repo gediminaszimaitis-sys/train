@@ -14,10 +14,13 @@ type Props = {
   max?: number;
   width?: number;
   height?: number;
+  /** Whole numbers only (reps): other characters are ignored. */
+  integer?: boolean;
+  onBlur?: () => void;
 };
 
 /** Accepts both "62,5" and "62.5". Unknown stays null, never 0. */
-export function NumberField({ value, placeholder = null, onChange, label, max = 1000, width = 60, height = WORKOUT_TOUCH }: Props) {
+export function NumberField({ value, placeholder = null, onChange, label, max = 1000, width = 60, height = WORKOUT_TOUCH, integer = false, onBlur }: Props) {
   const { colors } = useTheme();
   const [text, setText] = useState(formatDecimal(value));
 
@@ -32,18 +35,22 @@ export function NumberField({ value, placeholder = null, onChange, label, max = 
     <TextInput
       accessibilityLabel={label}
       aria-label={label}
-      inputMode="decimal"
+      inputMode={integer ? 'numeric' : 'decimal'}
       value={text}
       placeholder={formatDecimal(placeholder)}
       placeholderTextColor={colors.textMuted}
       selectTextOnFocus
       onChangeText={(t) => {
+        if (integer && !/^\d*$/.test(t)) return;
         setText(t);
         if (t.trim() === '') return onChange(null);
         const n = parseDecimal(t);
         if (n !== null && n <= max) onChange(n);
       }}
-      onBlur={() => setText(formatDecimal(value))}
+      onBlur={() => {
+        onBlur?.();
+        setText(formatDecimal(value));
+      }}
       style={[styles.input, { width, height, color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
     />
   );

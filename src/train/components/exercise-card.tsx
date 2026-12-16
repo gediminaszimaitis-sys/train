@@ -74,6 +74,7 @@ export function ExerciseCard({ exercise, index, count, onReplace }: Props) {
           onChange={(patch) => s.updateSet(exercise.key, set.id, patch)}
           onToggle={() => s.toggleSet(exercise.key, set.id)}
           onRemove={() => s.removeSet(exercise.key, set.id)}
+          onRepsLeave={() => s.restoreReps(exercise.key, set.id)}
           rpeOpen={rpeFor === set.id}
           onRpeOpen={(open) => setRpeFor(open ? set.id : rpeFor === set.id ? null : rpeFor)}
         />

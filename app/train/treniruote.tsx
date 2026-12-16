@@ -13,7 +13,7 @@ import { FinishView } from '@/train/components/finish-view';
 import { RestBar } from '@/train/components/rest-bar';
 import { previewState } from '@/train/components/state-preview';
 import { SummaryView } from '@/train/components/summary-view';
-import { Btn, Muted, SketchBadge } from '@/train/components/ui';
+import { Btn, Card, Muted, SketchBadge } from '@/train/components/ui';
 import { useNow } from '@/train/components/use-now';
 import { trainLt as lt } from '@/train/i18n/lt';
 
@@ -25,8 +25,10 @@ export default function WorkoutScreen() {
   const s = useSketch();
   const d = s.state.draft;
   const [picker, setPicker] = useState<Picker>(null);
+  const [confirmCancel, setConfirmCancel] = useState(false);
   const now = useNow(d?.status === 'active');
   const preview = previewState('workout');
+  const doneCount = d ? d.exercises.reduce((n, e) => n + e.sets.filter((x) => x.done).length, 0) : 0;
 
   let body;
   if (preview) {
@@ -82,6 +84,23 @@ export default function WorkoutScreen() {
         ))}
         <Btn label={lt.workout.addExercise} onPress={() => setPicker({ mode: 'add' })} />
         <Btn label={lt.workout.finish} variant="primary" onPress={s.requestFinish} />
+        {confirmCancel ? (
+          <Card label={lt.workout.cancelTitle}>
+            <Text accessibilityRole="alert" style={[styles.title2, { color: colors.text }]}>{'⚠ ' + lt.workout.cancelTitle}</Text>
+            <Muted>{lt.workout.cancelBody(doneCount)}</Muted>
+            <Btn
+              label={lt.workout.cancelYes}
+              onPress={() => {
+                setConfirmCancel(false);
+                s.discard();
+                router.navigate('/train');
+              }}
+            />
+            <Btn label={lt.workout.cancelNo} variant="primary" onPress={() => setConfirmCancel(false)} />
+          </Card>
+        ) : (
+          <Btn label={lt.workout.cancel} variant="plain" onPress={() => setConfirmCancel(true)} />
+        )}
       </>
     );
   }
@@ -105,5 +124,6 @@ const styles = StyleSheet.create({
   content: { padding: 12, gap: SPACING.sm + 4 },
   title: { fontSize: 24, fontWeight: '700' },
   head: { gap: 4 },
+  title2: { fontSize: 17, fontWeight: '700' },
   empty: { gap: SPACING.sm },
 });

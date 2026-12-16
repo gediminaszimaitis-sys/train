@@ -3,7 +3,7 @@ import { createContext, useContext, useMemo, useReducer, type ReactNode } from '
 import type { CardioKind, CardioType } from '../domain/cardio';
 import { clampRest, DEFAULT_REST_S } from '../domain/rest-timer';
 import {
-  addExercise, addSet, countUndone, createDraft, finishDraft, moveExercise, removeSet, replaceExercise,
+  addExercise, addSet, countUndone, createDraft, finishDraft, moveExercise, removeSet, replaceExercise, restoreReps,
   setNote, toggleSet, updateSet, type Draft, type DraftSet,
 } from '../domain/workout-draft';
 import { INITIAL_REST, lastTime, ROUTINES } from './sketch-data';
@@ -35,6 +35,7 @@ type Action =
   | { t: 'addSet'; key: string }
   | { t: 'removeSet'; key: string; setId: string }
   | { t: 'updateSet'; key: string; setId: string; patch: Partial<Pick<DraftSet, 'weight' | 'reps' | 'rpe' | 'type'>> }
+  | { t: 'restoreReps'; key: string; setId: string }
   | { t: 'toggleSet'; key: string; setId: string; now: number }
   | { t: 'note'; key: string; note: string }
   | { t: 'setRest'; exerciseId: string; seconds: number }
@@ -83,6 +84,7 @@ function reduce(state: State, a: Action): State {
     case 'addSet': return { ...state, draft: addSet(d, a.key, lastTime) };
     case 'removeSet': return { ...state, draft: removeSet(d, a.key, a.setId) };
     case 'updateSet': return { ...state, draft: updateSet(d, a.key, a.setId, a.patch) };
+    case 'restoreReps': return { ...state, draft: restoreReps(d, a.key, a.setId) };
     case 'note': return { ...state, draft: setNote(d, a.key, a.note) };
     case 'toggleSet': {
       const { draft, ticked } = toggleSet(d, a.key, a.setId);
@@ -115,6 +117,7 @@ type Api = {
   removeSet: (key: string, setId: string) => void;
   updateSet: (key: string, setId: string, patch: Partial<Pick<DraftSet, 'weight' | 'reps' | 'rpe' | 'type'>>) => void;
   toggleSet: (key: string, setId: string) => void;
+  restoreReps: (key: string, setId: string) => void;
   setNote: (key: string, note: string) => void;
   setRest: (exerciseId: string, seconds: number) => void;
   adjustRest: (deltaS: number) => void;
@@ -145,6 +148,7 @@ export function SketchProvider({ children }: { children: ReactNode }) {
       removeSet: (key, setId) => dispatch({ t: 'removeSet', key, setId }),
       updateSet: (key, setId, patch) => dispatch({ t: 'updateSet', key, setId, patch }),
       toggleSet: (key, setId) => dispatch({ t: 'toggleSet', key, setId, now: Date.now() }),
+      restoreReps: (key, setId) => dispatch({ t: 'restoreReps', key, setId }),
       setNote: (key, note) => dispatch({ t: 'note', key, note }),
       setRest: (exerciseId, seconds) => dispatch({ t: 'setRest', exerciseId, seconds }),
       adjustRest: (deltaS) => dispatch({ t: 'adjustRest', deltaS, now: Date.now() }),

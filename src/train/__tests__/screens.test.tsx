@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Pressable, Text } from 'react-native';
 import type { ReactElement } from 'react';
 
 import TodayScreen from '../../../app/train/index';
@@ -7,7 +8,7 @@ import SettingsScreen from '../../../app/train/nustatymai';
 import ProgressScreen from '../../../app/train/pazanga';
 import WorkoutScreen from '../../../app/train/treniruote';
 import { lt } from '@/i18n/lt';
-import { SketchProvider } from '@/train/data/sketch-store';
+import { SketchProvider, useSketch } from '@/train/data/sketch-store';
 import { trainLt } from '@/train/i18n/lt';
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: jest.fn() }) }));
@@ -63,4 +64,41 @@ it('the workout screen without a started workout offers to start one', async () 
   await render(withStore(<WorkoutScreen />));
   expect(screen.getByText(trainLt.screens.workout.emptyTitle)).toBeTruthy();
   expect(screen.getByRole('button', { name: trainLt.workout.startEmpty })).toBeTruthy();
+});
+
+describe('cancelling a workout', () => {
+  function Starter() {
+    const s = useSketch();
+    return (
+      <Pressable accessibilityRole="button" onPress={() => s.start('push')}>
+        <Text>start-test</Text>
+      </Pressable>
+    );
+  }
+  const setup = async () => {
+    await render(
+      <SketchProvider>
+        <Starter />
+        <WorkoutScreen />
+      </SketchProvider>,
+    );
+    await fireEvent.press(screen.getByText('start-test'));
+  };
+
+  it('asks for confirmation, and "no" keeps the workout', async () => {
+    await setup();
+    await fireEvent.press(screen.getByText(trainLt.workout.cancel));
+    expect(screen.getByText('⚠ ' + trainLt.workout.cancelTitle)).toBeTruthy();
+    await fireEvent.press(screen.getByText(trainLt.workout.cancelNo));
+    expect(screen.queryByText('⚠ ' + trainLt.workout.cancelTitle)).toBeNull();
+    expect(screen.getByText(trainLt.workout.finish)).toBeTruthy();
+  });
+
+  it('"yes" throws the workout away', async () => {
+    await setup();
+    await fireEvent.press(screen.getByText(trainLt.workout.cancel));
+    await fireEvent.press(screen.getByText(trainLt.workout.cancelYes));
+    expect(screen.getByText(trainLt.screens.workout.emptyTitle)).toBeTruthy();
+    expect(screen.queryByText(trainLt.workout.finish)).toBeNull();
+  });
 });

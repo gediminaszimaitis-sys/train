@@ -171,18 +171,124 @@ for (const scheme of ['light', 'dark'] as const) {
       }
       await assertFits(page);
 
-      // Replace keeps the ticked set.
-      await card(page, 'Štangos trauka pasilenkus').getByRole('button', { name: `${lt.workout.menu}: Štangos trauka pasilenkus` }).click();
-      await card(page, 'Štangos trauka pasilenkus').getByRole('button', { name: lt.workout.menuReplace }).click();
+      // Replace (SPEC L6): the ticked set stays with the old exercise; the new one appears below it.
+      const ROW = 'Štangos trauka pasilenkus';
+      await card(page, ROW).getByRole('button', { name: `${lt.workout.menu}: ${ROW}` }).click();
+      await card(page, ROW).getByRole('button', { name: lt.workout.menuReplace }).click();
       await page.getByRole('button', { name: 'Rumuniška trauka su hanteliais', exact: true }).click();
+      await expect(card(page, ROW)).toBeVisible();
+      await expect(tick(page, ROW, '1')).toBeChecked();
       await expect(card(page, 'Rumuniška trauka su hanteliais')).toBeVisible();
-      await expect(tick(page, 'Rumuniška trauka su hanteliais', '1')).toBeChecked();
-      await expect(card(page, 'Štangos trauka pasilenkus')).toBeHidden();
+      await expect(tick(page, 'Rumuniška trauka su hanteliais', '1')).not.toBeChecked();
+      const order = await page.evaluate(
+        (names) => Array.from(document.querySelectorAll('[role=group][aria-label]')).map((e) => e.getAttribute('aria-label') ?? '').filter((n) => names.includes(n)),
+        [PRESS, ROW, 'Rumuniška trauka su hanteliais', 'Pritūpimai su štanga'],
+      );
+      expect(order).toEqual([PRESS, ROW, 'Rumuniška trauka su hanteliais', 'Pritūpimai su štanga']);
+
+      // With no ticked set the exercise is simply replaced.
+      await add('kojų', 'Kojų spaudimas treniruokliu', []);
+      await card(page, 'Kojų spaudimas treniruokliu').getByRole('button', { name: `${lt.workout.menu}: Kojų spaudimas treniruokliu` }).click();
+      await card(page, 'Kojų spaudimas treniruokliu').getByRole('button', { name: lt.workout.menuReplace }).click();
+      await page.getByRole('button', { name: 'Blauzdų kėlimas treniruokliu', exact: true }).click();
+      await expect(card(page, 'Blauzdų kėlimas treniruokliu')).toBeVisible();
+      await expect(card(page, 'Kojų spaudimas treniruokliu')).toBeHidden();
 
       // A search with no result shows an empty state.
       await page.getByRole('button', { name: lt.workout.addExercise }).click();
       await page.getByRole('textbox', { name: lt.workout.pickerSearch }).fill('zzz');
       await expect(page.getByText(lt.workout.pickerEmpty)).toBeVisible();
+    });
+
+    test('reps: whole number from 1; a ticked set cannot lose them', async ({ page }) => {
+      await page.goto('/train');
+      await page.getByRole('button', { name: 'Stūmimas', exact: true }).click();
+      const r = reps(page, PRESS, '1');
+      const w = weight(page, PRESS, '1');
+
+      // Decimals and letters are not accepted in the reps field.
+      await r.fill('12');
+      await r.press(',');
+      await r.press('.');
+      await r.press('a');
+      await expect(r).toHaveValue('12');
+      await r.fill('');
+
+      // 0 is not a number of reps: the field falls back to the grey value from last time (12), which is what gets ticked.
+      await r.fill('0');
+      await w.click();
+      await expect(r).toHaveValue('');
+      await expect(r).toHaveAttribute('placeholder', '12');
+      await tick(page, PRESS, '1').click();
+      await expect(reps(page, PRESS, '1')).toHaveValue('12');
+      await tick(page, PRESS, '1').click(); // untick
+
+      // The − button stops at 1.
+      await r.fill('1');
+      await setRow(page, PRESS, '1').getByRole('button', { name: lt.workout.repsMinus }).click();
+      await expect(r).toHaveValue('1');
+
+      // Ticked set: emptying the field and leaving it brings the number back.
+      await r.fill('9');
+      await w.fill('60');
+      await tick(page, PRESS, '1').click();
+      await expect(tick(page, PRESS, '1')).toBeChecked();
+      await r.fill('');
+      await w.click(); // leave the field
+      await expect(r).toHaveValue('9');
+      await expect(tick(page, PRESS, '1')).toBeChecked();
+      await r.fill('0');
+      await w.click();
+      await expect(r).toHaveValue('9');
+
+      // A new number typed over is kept.
+      await r.fill('7');
+      await w.click();
+      await expect(r).toHaveValue('7');
+      await assertFits(page);
+    });
+
+    test('a set with no usable reps cannot be ticked', async ({ page }) => {
+      await page.goto('/train');
+      await page.getByRole('button', { name: lt.today.startEmpty }).click();
+      await page.getByRole('button', { name: lt.workout.addExercise }).click();
+      await page.getByRole('button', { name: 'Blauzdų kėlimas treniruokliu', exact: true }).click(); // never done: no grey numbers
+      const name = 'Blauzdų kėlimas treniruokliu';
+      await tick(page, name, '1').click();
+      await expect(tick(page, name, '1')).not.toBeChecked();
+      await expect(page.getByText(lt.workout.needReps)).toBeVisible();
+      await assertFits(page);
+      await reps(page, name, '1').fill('0');
+      await tick(page, name, '1').click();
+      await expect(tick(page, name, '1')).not.toBeChecked();
+      await reps(page, name, '1').fill('15');
+      await tick(page, name, '1').click();
+      await expect(tick(page, name, '1')).toBeChecked();
+    });
+
+    test('cancel workout asks for confirmation', async ({ page }) => {
+      await page.goto('/train');
+      await page.getByRole('button', { name: 'Kojos', exact: true }).click();
+      await tick(page, 'Pritūpimai su štanga', '1').click();
+
+      await page.getByRole('button', { name: lt.workout.cancel }).click();
+      await expect(page.getByText('⚠ ' + lt.workout.cancelTitle)).toBeVisible();
+      await expect(page.getByText(lt.workout.cancelBody(1))).toBeVisible();
+      await assertFits(page);
+      await page.screenshot({ path: `${SHOT_DIR}/14-atsaukti-${scheme}.png`, fullPage: true });
+
+      // "No" keeps everything, including the ticked set.
+      await page.getByRole('button', { name: lt.workout.cancelNo }).click();
+      await expect(page.getByText('⚠ ' + lt.workout.cancelTitle)).toBeHidden();
+      await expect(tick(page, 'Pritūpimai su štanga', '1')).toBeChecked();
+
+      // "Yes" throws it away and returns to Today, where a new workout can be started.
+      await page.getByRole('button', { name: lt.workout.cancel }).click();
+      await page.getByRole('button', { name: lt.workout.cancelYes }).click();
+      await expect(page).toHaveURL(/\/train$/);
+      await expect(page.getByRole('button', { name: 'Kojos', exact: true })).toBeVisible();
+      await page.getByRole('tab', { name: lt.tabs.workout }).click();
+      await expect(page.getByText(lt.screens.workout.emptyTitle)).toBeVisible();
     });
   });
 }

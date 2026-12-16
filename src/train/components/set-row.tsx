@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '@/theme/use-theme';
 import { formatDecimal } from '../domain/numbers';
 import type { SetType } from '../domain/metrics';
-import { setBadge, stepReps, stepWeight, type DraftSet } from '../domain/workout-draft';
+import { setBadge, stepReps, stepWeight, validReps, type DraftSet } from '../domain/workout-draft';
 import { trainLt as lt } from '../i18n/lt';
 import { NumberField } from './number-field';
 import { RpePicker } from './rpe-picker';
@@ -17,6 +17,7 @@ type Props = {
   onChange: (patch: Partial<Pick<DraftSet, 'weight' | 'reps' | 'rpe' | 'type'>>) => void;
   onToggle: () => void;
   onRemove: () => void;
+  onRepsLeave: () => void;
   /** The card keeps one RPE picker open at a time, so ticking the next set closes the previous one. */
   rpeOpen: boolean;
   onRpeOpen: (open: boolean) => void;
@@ -28,7 +29,7 @@ const TYPES: SetType[] = ['normal', 'warmup', 'drop', 'failure'];
  * One set. At 360 px a single row with 48 px buttons does not fit, so it is two rows:
  * type, weight − / + and tick; then reps and RPE.
  */
-export function SetRow({ sets, index, stepKg, onChange, onToggle, onRemove, rpeOpen, onRpeOpen }: Props) {
+export function SetRow({ sets, index, stepKg, onChange, onToggle, onRemove, onRepsLeave, rpeOpen, onRpeOpen }: Props) {
   const { colors } = useTheme();
   const set = sets[index];
   const badge = setBadge(sets, index);
@@ -37,7 +38,7 @@ export function SetRow({ sets, index, stepKg, onChange, onToggle, onRemove, rpeO
 
   const tick = () => {
     const willTick = !set.done;
-    const reps = set.reps ?? set.hint.reps;
+    const reps = validReps(set.reps) ?? validReps(set.hint.reps);
     if (willTick && reps === null) {
       setNeedReps(true);
       return;
@@ -79,7 +80,7 @@ export function SetRow({ sets, index, stepKg, onChange, onToggle, onRemove, rpeO
       <View style={styles.row}>
         <Text style={[styles.unit, { color: colors.textMuted }]}>×</Text>
         <Btn label="−" accessibilityLabel={lt.workout.repsMinus} onPress={() => onChange({ reps: stepReps(set, -1) })} />
-        <NumberField label={lt.workout.repsLabel} value={set.reps} placeholder={set.hint.reps} onChange={(reps) => { setNeedReps(false); onChange({ reps }); }} width={56} max={1000} />
+        <NumberField label={lt.workout.repsLabel} value={set.reps} placeholder={set.hint.reps} onChange={(reps) => { setNeedReps(false); onChange({ reps }); }} width={56} max={1000} integer onBlur={onRepsLeave} />
         <Btn label="+" accessibilityLabel={lt.workout.repsPlus} onPress={() => onChange({ reps: stepReps(set, 1) })} />
         <Btn
           label={set.rpe === null ? lt.workout.rpeNone : `${lt.workout.rpeButton} ${formatDecimal(set.rpe)}`}

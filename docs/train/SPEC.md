@@ -21,7 +21,7 @@ P1 – būtina pereiti nuo Hevy. P2 – patarėjas ir Claude jungtis. P3 – pla
 | L3 | Praėjusios treniruotės skaičiai | Prie kiekvienos serijos matomas to paties pratimo paskutinis svoris, pakartojimai ir RPE | P1 |
 | L4 | Serijos tipas | Apšilimas, darbinė, „drop“, iki nesėkmės; apšilimas neįeina į krūvį ir rekordus | P1 |
 | L5 | Poilsio laikmatis | Įsijungia pažymėjus seriją; grįžus į programą rodo teisingą likusį laiką. Pagal nutylėjimą 1 min. 30 s, kiekvienam pratimui keičiamas (K3) | P1 |
-| L6 | Pratimo keitimas, eiliškumas, superserija, pastaba | Galima treniruotės metu, neprarandant įvestų serijų | P1 |
+| L6 | Pratimo keitimas, eiliškumas, superserija, pastaba | Galima treniruotės metu, neprarandant įvestų serijų. Keičiant pratimą pažymėtos serijos lieka prie senojo pratimo, o naujas atsiranda po juo su likusiomis (nepažymėtomis) serijomis; jei pažymėtų serijų nėra, pratimas tiesiog pakeičiamas | P1 |
 | L7 | Darbas be interneto | Lėktuvo režimu atlikta ir baigta treniruotė vėliau atsiranda serveryje vieną kartą | P1 |
 | L8 | Nutrauktos treniruotės tęsimas | Uždarius programą ir vėl atidarius, visos serijos vietoje | P1 |
 | L9 | Baigtos treniruotės taisymas | Galima keisti bet kurią seriją, datą ir trukmę | P1 |
@@ -78,6 +78,8 @@ Praėjusį kartą: 60 × 12, 12, 12 · RPE 8,5
 
 - Nauja serija užpildoma ankstesnės serijos arba praėjusios treniruotės skaičiais. Neužpildytos vertės rodomos pilkai ir tampa tikromis tik pažymėjus.
 - Svorio mygtukai − / + keičia per pratimo žingsnį.
+- Pakartojimai – sveikas skaičius nuo 1. Serijos be pakartojimų ar su 0 pažymėti negalima. Jei pažymėtos serijos pakartojimai ištrinami, išėjus iš lauko grąžinamas ankstesnis skaičius.
+- Treniruotę galima atšaukti („Atšaukti treniruotę“) po patvirtinimo; ji išmetama kartu su pažymėtomis serijomis.
 - RPE pasirenkamas iš 6–10 kas 0,5. Jis siūlomas kiekvienai serijai: pažymėjus seriją atsiranda RPE pasirinkimas. Jis neprivalomas: serija pažymima ir be jo, tada RPE lieka `null`. Be RPE svorio siūlymas neskaičiuojamas.
 - Poilsio laikas pagal nutylėjimą 1 min. 30 s (90 s). Jis keičiamas kiekvienam pratimui (žingsnis 15 s) treniruotės ekrane ir nustatymuose.
 - Treniruotės metu ekranas neužgęsta. Laikmatis skaičiuojamas pagal pabaigos laiką, todėl užrakinus telefoną nesustoja. Užrakintame telefone garso signalas negarantuojamas – tai parodoma nustatymuose.
