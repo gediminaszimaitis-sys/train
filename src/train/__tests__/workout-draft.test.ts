@@ -1,6 +1,6 @@
 import type { SetResult } from '../domain/metrics';
 import {
-  addExercise, addSet, countUndone, createDraft, finishDraft, moveExercise, removeSet, replaceExercise, restoreReps, setNote,
+  addExercise, addSet, countUndone, createDraft, finishDraft, moveExercise, removeSet, replaceExercise, rememberReps, restoreReps, setNote,
   setBadge, stepReps, stepWeight, summarize, toggleSet, updateSet, type LastTime,
 } from '../domain/workout-draft';
 
@@ -109,24 +109,48 @@ describe('workout draft', () => {
       expect(toggleSet(d, e.key, e.sets[0].id).ticked).toBe(false);
     });
 
-    it('a ticked set whose reps are cleared gets the previous number back when the field is left', () => {
+    it('a ticked set whose reps are cleared gets the number it had on entering the field back', () => {
       let d = make();
       const e = d.exercises[0];
       d = toggleSet(updateSet(d, e.key, e.sets[0].id, { reps: 9 }), e.key, e.sets[0].id).draft;
+      d = rememberReps(d, e.key, e.sets[0].id); // field entered
       d = updateSet(d, e.key, e.sets[0].id, { reps: null });
       expect(d.exercises[0].sets[0]).toMatchObject({ done: true, reps: null });
       d = restoreReps(d, e.key, e.sets[0].id);
       expect(d.exercises[0].sets[0]).toMatchObject({ done: true, reps: 9 });
+      d = rememberReps(d, e.key, e.sets[0].id);
       d = updateSet(d, e.key, e.sets[0].id, { reps: 0 });
       expect(restoreReps(d, e.key, e.sets[0].id).exercises[0].sets[0].reps).toBe(9);
+    });
+
+    it('deleting digits one by one restores the value from before, not an in-between digit', () => {
+      let d = make();
+      const e = d.exercises[0];
+      d = toggleSet(updateSet(d, e.key, e.sets[0].id, { reps: 12 }), e.key, e.sets[0].id).draft;
+      d = rememberReps(d, e.key, e.sets[0].id);
+      d = updateSet(d, e.key, e.sets[0].id, { reps: 1 }); // Backspace once: "1"
+      d = updateSet(d, e.key, e.sets[0].id, { reps: null }); // Backspace twice: ""
+      expect(restoreReps(d, e.key, e.sets[0].id).exercises[0].sets[0].reps).toBe(12);
     });
 
     it('typing a new number over a ticked set keeps the new number', () => {
       let d = make();
       const e = d.exercises[0];
       d = toggleSet(d, e.key, e.sets[0].id).draft;
+      d = rememberReps(d, e.key, e.sets[0].id);
       d = updateSet(d, e.key, e.sets[0].id, { reps: null });
       d = updateSet(d, e.key, e.sets[0].id, { reps: 7 });
+      expect(restoreReps(d, e.key, e.sets[0].id).exercises[0].sets[0].reps).toBe(7);
+    });
+
+    it('after a new number is kept, the next time the field is entered it is the remembered one', () => {
+      let d = make();
+      const e = d.exercises[0];
+      d = toggleSet(d, e.key, e.sets[0].id).draft;
+      d = updateSet(d, e.key, e.sets[0].id, { reps: 7 });
+      d = restoreReps(d, e.key, e.sets[0].id);
+      d = rememberReps(d, e.key, e.sets[0].id);
+      d = updateSet(d, e.key, e.sets[0].id, { reps: null });
       expect(restoreReps(d, e.key, e.sets[0].id).exercises[0].sets[0].reps).toBe(7);
     });
 

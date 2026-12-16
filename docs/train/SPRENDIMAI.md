@@ -20,9 +20,9 @@
 | 2026-12-16 | Eskizų grafikai nupiešti iš `View` elementų, be naujų bibliotekų | Mažiau priklausomybių; tinka ir naršyklei, ir telefonui |
 | 2026-12-16 | Eskizuose „atsilieka“ riba – 6 serijos per savaitę raumeniui; tai tik eskizo reikšmė | Galutinė T2 taisyklė – TR-2.1 |
 | 2026-12-16 | Būsenų peržiūra eskizuose: adresas su `?bukle=krovimas`, `klaida`, `tuscia` arba `be-rysio` | Kad savininkas galėtų pamatyti visas būsenas; bendras `ScreenState` dar neturi „be ryšio“ (TR-1.5), todėl ji rodoma TRAIN komponentu |
-| 2026-12-16 | Pakartojimai – sveikas skaičius 1–1000; kitos reikšmės (0, kablelis, tuščia) yra `null`. Pažymėtai serijai ištrynus pakartojimus, išėjus iš lauko grąžinamas paskutinis tinkamas skaičius | Savininko pataisa TR-0.2; SPEC „Treniruotės ekranas“ papildytas |
+| 2026-12-16 | Pakartojimai – sveikas skaičius 1–1000; kitos reikšmės (0, kablelis, tuščia) yra `null`. Pažymėtai serijai ištrynus pakartojimus, išėjus iš lauko grąžinamas skaičius, buvęs įeinant į lauką (ne tarpinis, pvz. „1“ trinant „12“) | Savininko pataisa TR-0.2; SPEC „Treniruotės ekranas“ papildytas |
 | 2026-12-16 | Pratimo keitimas: pažymėtos serijos lieka prie senojo pratimo, naujas atsiranda po juo su likusiomis serijomis (jei likusių nėra – viena tuščia); be pažymėtų serijų – keičiama vietoje | Savininko pataisa TR-0.2; SPEC L6 patikslintas |
-| 2026-12-16 | „Atšaukti treniruotę“ turi patvirtinimą ekrane (ne naršyklės langas) ir išmeta visą treniruotę | Savininko pataisa TR-0.2 |
+| 2026-12-16 | „Atšaukti treniruotę“ turi patvirtinimą ekrane (ne naršyklės langas) ir išmeta visą treniruotę. Patvirtinimas užima ekraną vietoje pratimų sąrašo, kad abu mygtukai matytųsi be slinkimo; jis priklauso konkrečiai treniruotei, todėl nauja treniruotė prasideda be jo | Savininko pataisa TR-0.2 |
 
 ## Bendro karkaso pakeitimai
 

@@ -13,13 +13,15 @@ export type DraftSet = {
   rpe: number | null;
   done: boolean;
   hint: SetHint;
-  /** Last valid reps, so a ticked set can get its number back if the field is emptied. */
+  /** Reps the set had when its field was entered, so a ticked set gets that number back if the field is emptied. */
   lastReps: number | null;
 };
 
 export type DraftExercise = { key: string; exerciseId: string; sets: DraftSet[]; note: string };
 
 export type Draft = {
+  /** Identifies this workout, so per-workout UI state (like an open confirmation) never leaks into the next one. */
+  id: string;
   name: string;
   routineId: string | null;
   startedAt: number;
@@ -73,6 +75,7 @@ export function createDraft(args: {
   lastTime: LastTime;
 }): Draft {
   return {
+    id: nextId('w'),
     name: args.name,
     routineId: args.routineId,
     startedAt: args.startedAt,
@@ -152,10 +155,17 @@ export function updateSet(d: Draft, key: string, setId: string, patch: Partial<P
       const next = { ...s, ...patch };
       if ('reps' in patch) {
         next.reps = validReps(patch.reps);
-        if (next.reps !== null) next.lastReps = next.reps;
       }
       return next;
     }),
+  }));
+}
+
+/** Called when the reps field is entered: remembers the value that was there before any editing. */
+export function rememberReps(d: Draft, key: string, setId: string): Draft {
+  return mapExercise(d, key, (e) => ({
+    ...e,
+    sets: e.sets.map((s) => (s.id === setId && validReps(s.reps) !== null ? { ...s, lastReps: s.reps } : s)),
   }));
 }
 

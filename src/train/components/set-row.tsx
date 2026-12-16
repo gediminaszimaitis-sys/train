@@ -17,6 +17,7 @@ type Props = {
   onChange: (patch: Partial<Pick<DraftSet, 'weight' | 'reps' | 'rpe' | 'type'>>) => void;
   onToggle: () => void;
   onRemove: () => void;
+  onRepsEnter: () => void;
   onRepsLeave: () => void;
   /** The card keeps one RPE picker open at a time, so ticking the next set closes the previous one. */
   rpeOpen: boolean;
@@ -29,7 +30,7 @@ const TYPES: SetType[] = ['normal', 'warmup', 'drop', 'failure'];
  * One set. At 360 px a single row with 48 px buttons does not fit, so it is two rows:
  * type, weight − / + and tick; then reps and RPE.
  */
-export function SetRow({ sets, index, stepKg, onChange, onToggle, onRemove, onRepsLeave, rpeOpen, onRpeOpen }: Props) {
+export function SetRow({ sets, index, stepKg, onChange, onToggle, onRemove, onRepsEnter, onRepsLeave, rpeOpen, onRpeOpen }: Props) {
   const { colors } = useTheme();
   const set = sets[index];
   const badge = setBadge(sets, index);
@@ -80,7 +81,7 @@ export function SetRow({ sets, index, stepKg, onChange, onToggle, onRemove, onRe
       <View style={styles.row}>
         <Text style={[styles.unit, { color: colors.textMuted }]}>×</Text>
         <Btn label="−" accessibilityLabel={lt.workout.repsMinus} onPress={() => onChange({ reps: stepReps(set, -1) })} />
-        <NumberField label={lt.workout.repsLabel} value={set.reps} placeholder={set.hint.reps} onChange={(reps) => { setNeedReps(false); onChange({ reps }); }} width={56} max={1000} integer onBlur={onRepsLeave} />
+        <NumberField label={lt.workout.repsLabel} value={set.reps} placeholder={set.hint.reps} onChange={(reps) => { setNeedReps(false); onChange({ reps }); }} width={56} max={1000} integer onFocus={onRepsEnter} onBlur={onRepsLeave} />
         <Btn label="+" accessibilityLabel={lt.workout.repsPlus} onPress={() => onChange({ reps: stepReps(set, 1) })} />
         <Btn
           label={set.rpe === null ? lt.workout.rpeNone : `${lt.workout.rpeButton} ${formatDecimal(set.rpe)}`}

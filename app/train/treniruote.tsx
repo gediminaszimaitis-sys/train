@@ -25,8 +25,10 @@ export default function WorkoutScreen() {
   const s = useSketch();
   const d = s.state.draft;
   const [picker, setPicker] = useState<Picker>(null);
-  const [confirmCancel, setConfirmCancel] = useState(false);
+  /** Id of the workout whose cancel confirmation is open; a new workout never inherits it. */
+  const [cancelFor, setCancelFor] = useState<string | null>(null);
   const now = useNow(d?.status === 'active');
+  const confirmCancel = d !== null && cancelFor === d.id;
   const preview = previewState('workout');
   const doneCount = d ? d.exercises.reduce((n, e) => n + e.sets.filter((x) => x.done).length, 0) : 0;
 
@@ -52,6 +54,22 @@ export default function WorkoutScreen() {
     );
   } else if (d.status === 'finishing') {
     body = <FinishView />;
+  } else if (confirmCancel) {
+    body = (
+      <Card label={lt.workout.cancelTitle}>
+        <Text accessibilityRole="alert" style={[styles.title2, { color: colors.text }]}>{'⚠ ' + lt.workout.cancelTitle}</Text>
+        <Muted>{lt.workout.cancelBody(doneCount)}</Muted>
+        <Btn
+          label={lt.workout.cancelYes}
+          onPress={() => {
+            setCancelFor(null);
+            s.discard();
+            router.navigate('/train');
+          }}
+        />
+        <Btn label={lt.workout.cancelNo} variant="primary" onPress={() => setCancelFor(null)} />
+      </Card>
+    );
   } else if (picker) {
     body = (
       <ExercisePicker
@@ -84,23 +102,7 @@ export default function WorkoutScreen() {
         ))}
         <Btn label={lt.workout.addExercise} onPress={() => setPicker({ mode: 'add' })} />
         <Btn label={lt.workout.finish} variant="primary" onPress={s.requestFinish} />
-        {confirmCancel ? (
-          <Card label={lt.workout.cancelTitle}>
-            <Text accessibilityRole="alert" style={[styles.title2, { color: colors.text }]}>{'⚠ ' + lt.workout.cancelTitle}</Text>
-            <Muted>{lt.workout.cancelBody(doneCount)}</Muted>
-            <Btn
-              label={lt.workout.cancelYes}
-              onPress={() => {
-                setConfirmCancel(false);
-                s.discard();
-                router.navigate('/train');
-              }}
-            />
-            <Btn label={lt.workout.cancelNo} variant="primary" onPress={() => setConfirmCancel(false)} />
-          </Card>
-        ) : (
-          <Btn label={lt.workout.cancel} variant="plain" onPress={() => setConfirmCancel(true)} />
-        )}
+        <Btn label={lt.workout.cancel} variant="plain" onPress={() => setCancelFor(d.id)} />
       </>
     );
   }

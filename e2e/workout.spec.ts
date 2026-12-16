@@ -233,11 +233,18 @@ for (const scheme of ['light', 'dark'] as const) {
       await w.fill('60');
       await tick(page, PRESS, '1').click();
       await expect(tick(page, PRESS, '1')).toBeChecked();
-      await r.fill('');
+      await r.click();
+      await r.press('End');
+      await r.press('Backspace');
+      await r.press('Backspace');
+      await expect(r).toHaveValue('');
       await w.click(); // leave the field
       await expect(r).toHaveValue('9');
       await expect(tick(page, PRESS, '1')).toBeChecked();
-      await r.fill('0');
+      await r.click();
+      await r.press('End');
+      await r.press('Backspace');
+      await r.press('0');
       await w.click();
       await expect(r).toHaveValue('9');
 
@@ -246,6 +253,24 @@ for (const scheme of ['light', 'dark'] as const) {
       await w.click();
       await expect(r).toHaveValue('7');
       await assertFits(page);
+    });
+
+    test('deleting a ticked set\'s reps digit by digit brings back the number that was there', async ({ page }) => {
+      await page.goto('/train');
+      await page.getByRole('button', { name: 'Stūmimas', exact: true }).click();
+      const r = reps(page, PRESS, '1');
+      await r.fill('12');
+      await tick(page, PRESS, '1').click();
+      await expect(tick(page, PRESS, '1')).toBeChecked();
+      await r.click();
+      await r.press('End');
+      await r.press('Backspace'); // "1"
+      await expect(r).toHaveValue('1');
+      await r.press('Backspace'); // ""
+      await expect(r).toHaveValue('');
+      await weight(page, PRESS, '1').click(); // leave the field
+      await expect(r).toHaveValue('12');
+      await expect(tick(page, PRESS, '1')).toBeChecked();
     });
 
     test('a set with no usable reps cannot be ticked', async ({ page }) => {
@@ -266,6 +291,29 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(tick(page, name, '1')).toBeChecked();
     });
 
+    test('a new workout starts without an open cancel confirmation', async ({ page }) => {
+      await page.goto('/train');
+      await page.getByRole('button', { name: 'Kojos', exact: true }).click();
+      await page.getByRole('button', { name: lt.workout.cancel }).click();
+      await expect(page.getByText('⚠ ' + lt.workout.cancelTitle)).toBeVisible();
+      await page.getByRole('button', { name: lt.workout.cancelNo }).click();
+      await tick(page, 'Pritūpimai su štanga', '1').click();
+      await page.getByRole('button', { name: lt.workout.cancel }).click(); // open again, then leave it open
+      await page.getByRole('tab', { name: lt.tabs.today }).click();
+      await page.getByRole('tab', { name: lt.tabs.workout }).click();
+      await expect(page.getByText('⚠ ' + lt.workout.cancelTitle)).toBeVisible(); // same workout: still open
+      await page.getByRole('button', { name: lt.workout.cancelNo }).click();
+
+      // Finish this workout and start another one.
+      await page.getByRole('button', { name: lt.workout.finish }).click();
+      await page.getByRole('button', { name: lt.workout.finishConfirm }).click();
+      await page.getByRole('button', { name: lt.workout.summaryClose }).click();
+      await page.getByRole('button', { name: 'Traukimas', exact: true }).click();
+      await expect(page.getByRole('heading', { name: 'Traukimas' })).toBeVisible();
+      await expect(page.getByText('⚠ ' + lt.workout.cancelTitle)).toBeHidden();
+      await expect(page.getByRole('button', { name: lt.workout.cancel })).toBeVisible();
+    });
+
     test('cancel workout asks for confirmation', async ({ page }) => {
       await page.goto('/train');
       await page.getByRole('button', { name: 'Kojos', exact: true }).click();
@@ -274,6 +322,15 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: lt.workout.cancel }).click();
       await expect(page.getByText('⚠ ' + lt.workout.cancelTitle)).toBeVisible();
       await expect(page.getByText(lt.workout.cancelBody(1))).toBeVisible();
+      // Both buttons are fully visible at once, above the bottom bar, without scrolling.
+      const tabBar = await page.getByRole('tablist').boundingBox();
+      for (const name of [lt.workout.cancelYes, lt.workout.cancelNo]) {
+        const box = await page.getByRole('button', { name }).boundingBox();
+        expect(box, name).not.toBeNull();
+        expect(box!.y, name).toBeGreaterThanOrEqual(0);
+        expect(box!.y + box!.height, name).toBeLessThanOrEqual(tabBar!.y);
+        await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+      }
       await assertFits(page);
       await page.screenshot({ path: `${SHOT_DIR}/14-atsaukti-${scheme}.png`, fullPage: true });
 
@@ -284,6 +341,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
       // "Yes" throws it away and returns to Today, where a new workout can be started.
       await page.getByRole('button', { name: lt.workout.cancel }).click();
+      await expect(page.getByRole('button', { name: lt.workout.cancelYes })).toBeInViewport({ ratio: 1 });
       await page.getByRole('button', { name: lt.workout.cancelYes }).click();
       await expect(page).toHaveURL(/\/train$/);
       await expect(page.getByRole('button', { name: 'Kojos', exact: true })).toBeVisible();

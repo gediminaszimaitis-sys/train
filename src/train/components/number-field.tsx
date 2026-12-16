@@ -16,11 +16,12 @@ type Props = {
   height?: number;
   /** Whole numbers only (reps): other characters are ignored. */
   integer?: boolean;
+  onFocus?: () => void;
   onBlur?: () => void;
 };
 
 /** Accepts both "62,5" and "62.5". Unknown stays null, never 0. */
-export function NumberField({ value, placeholder = null, onChange, label, max = 1000, width = 60, height = WORKOUT_TOUCH, integer = false, onBlur }: Props) {
+export function NumberField({ value, placeholder = null, onChange, label, max = 1000, width = 60, height = WORKOUT_TOUCH, integer = false, onFocus, onBlur }: Props) {
   const { colors } = useTheme();
   const [text, setText] = useState(formatDecimal(value));
 
@@ -47,6 +48,7 @@ export function NumberField({ value, placeholder = null, onChange, label, max = 
         const n = parseDecimal(t);
         if (n !== null && n <= max) onChange(n);
       }}
+      onFocus={onFocus}
       onBlur={() => {
         onBlur?.();
         setText(formatDecimal(value));

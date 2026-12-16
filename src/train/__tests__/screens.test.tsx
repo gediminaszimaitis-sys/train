@@ -70,9 +70,14 @@ describe('cancelling a workout', () => {
   function Starter() {
     const s = useSketch();
     return (
-      <Pressable accessibilityRole="button" onPress={() => s.start('push')}>
-        <Text>start-test</Text>
-      </Pressable>
+      <>
+        <Pressable accessibilityRole="button" onPress={() => s.start('push')}>
+          <Text>start-test</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={s.finish}>
+          <Text>finish-test</Text>
+        </Pressable>
+      </>
     );
   }
   const setup = async () => {
@@ -100,5 +105,16 @@ describe('cancelling a workout', () => {
     await fireEvent.press(screen.getByText(trainLt.workout.cancelYes));
     expect(screen.getByText(trainLt.screens.workout.emptyTitle)).toBeTruthy();
     expect(screen.queryByText(trainLt.workout.finish)).toBeNull();
+  });
+
+  it('a new workout starts without the confirmation, even if the previous one left it open', async () => {
+    await setup();
+    await fireEvent.press(screen.getByText(trainLt.workout.cancel));
+    expect(screen.getByText('⚠ ' + trainLt.workout.cancelTitle)).toBeTruthy();
+    await fireEvent.press(screen.getByText('finish-test')); // the workout ends while the confirmation is open
+    await fireEvent.press(screen.getByText('start-test')); // next workout
+    expect(screen.queryByText('⚠ ' + trainLt.workout.cancelTitle)).toBeNull();
+    expect(screen.getByText(trainLt.workout.finish)).toBeTruthy();
+    expect(screen.getByText(trainLt.workout.cancel)).toBeTruthy();
   });
 });
