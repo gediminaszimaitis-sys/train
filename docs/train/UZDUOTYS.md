@@ -4,7 +4,7 @@ Būsenos: `[ ]` nepradėta, `[~]` daroma, `[x]` savininko patvirtinta. Viena už
 
 ## 0 etapas. Pagrindas
 
-### [ ] TR-0.1 Karkasas: pašalinti EAT, palikti bendrą pagrindą
+### [~] TR-0.1 Karkasas: pašalinti EAT, palikti bendrą pagrindą
 Saugykla yra `eatntrain` 0.1 karkaso kopija. Reikia tvarkingos tuščios TRAIN programos.
 
 Pašalinti:

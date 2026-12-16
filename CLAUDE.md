@@ -9,8 +9,6 @@ TRAIN kol kas yra atskira programa. Saugykla sukurta iš mitybos programos EAT (
 - Užduotys ir jų būsena: `docs/train/UZDUOTYS.md`
 - Sprendimai ir bendro karkaso pakeitimai: `docs/train/SPRENDIMAI.md`
 
-Kol neatlikta TR-0.1, saugykloje dar yra EAT ekranų ir dokumentų (`docs/SPEC.md`, `docs/UZDUOTYS.md`, `docs/SPRENDIMAI.md`). Jie negalioja: jais nesivadovauk.
-
 ## Bendravimas
 
 - Su savininku bendrauk lietuviškai ir paprastai: jis ne programuotojas.

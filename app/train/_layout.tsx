@@ -1,21 +1,21 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 
-import { lt } from '@/i18n/lt';
 import { MIN_TOUCH } from '@/theme/layout';
 import { useTheme } from '@/theme/use-theme';
+import { trainLt } from '@/train/i18n/lt';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
 const tabs: { name: string; title: string; icon: IconName }[] = [
-  { name: 'index', title: lt.tabs.day, icon: 'today-outline' },
-  { name: 'registruoti', title: lt.tabs.log, icon: 'add-circle-outline' },
-  { name: 'produktai', title: lt.tabs.foods, icon: 'nutrition-outline' },
-  { name: 'tendencijos', title: lt.tabs.trends, icon: 'trending-up-outline' },
-  { name: 'nustatymai', title: lt.tabs.settings, icon: 'settings-outline' },
+  { name: 'index', title: trainLt.tabs.today, icon: 'today-outline' },
+  { name: 'treniruote', title: trainLt.tabs.workout, icon: 'barbell-outline' },
+  { name: 'istorija', title: trainLt.tabs.history, icon: 'calendar-outline' },
+  { name: 'pazanga', title: trainLt.tabs.progress, icon: 'trending-up-outline' },
+  { name: 'nustatymai', title: trainLt.tabs.settings, icon: 'settings-outline' },
 ];
 
-export default function TabsLayout() {
+export default function TrainTabsLayout() {
   const { colors } = useTheme();
   return (
     <Tabs
