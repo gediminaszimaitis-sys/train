@@ -1,28 +1,26 @@
-# Nuo ko pradėti
+# Pirmoji TRAIN užduotis
 
-1. GitHub susikurkite tuščią **privačią** saugyklą `eatntrain`.
-2. Įkelkite į ją šio archyvo turinį: `CLAUDE.md` turi būti pagrindiniame kataloge, o ne pakatalogyje.
-3. Atidarykite saugyklą su Claude Code ir įklijuokite užduotį:
+Atidarykite saugyklą `train` su Claude Code ir įklijuokite:
 
 ```text
-Perskaityk CLAUDE.md, docs/SPEC.md ir docs/UZDUOTYS.md.
+Perskaityk CLAUDE.md ir visus docs/train/ dokumentus.
 
-Atlik tik užduotį 0.1 „Projekto karkasas“.
+Atlik tik užduotį TR-0.1 „Karkasas: pašalinti EAT, palikti bendrą pagrindą“ iš docs/train/UZDUOTYS.md.
 
-Prieš rašydamas kodą:
-1. Pasakyk, ar specifikacijoje radai prieštaravimų ar trūkumų, kurie trukdo šiai užduočiai.
-2. Pateik trumpą planą: kokias versijas ir bibliotekas naudosi ir kodėl, kokius failus sukursi, kaip patikrinsi rezultatą.
+Prieš keisdamas failus:
+1. Pasakyk, ar dokumentuose radai prieštaravimų ar trūkumų, kurie trukdo šiai užduočiai.
+2. Pateik planą: kuriuos failus ištrinsi, kuriuos paliksi nepakeistus, kuriuos pakeisi ar sukursi.
 3. Palauk mano patvirtinimo.
 
 Po patvirtinimo:
-- dirbk atskiroje šakoje;
-- sukurk karkasą ir testus, paleisk npm run check;
-- patikrink visus 5 ekranus 360 px pločio lange, šviesia ir tamsia tema, ir parodyk ekranvaizdžius;
-- neprijunk Supabase ir nekurk 0.2 ar vėlesnių užduočių funkcijų.
+- dirbk atskiroje šakoje šioje saugykloje; eatntrain saugyklos neliesk;
+- paleisk npm run check ir npm run test:e2e;
+- patikrink visus 5 TRAIN ekranus 360 px pločio lange, šviesia ir tamsia tema, ir parodyk ekranvaizdžius;
+- neprijunk Supabase ir nekurk vėlesnių užduočių funkcijų.
 
-Pabaigoje lietuviškai parašyk, kas padaryta, kaip man tai išbandyti ir kas liko nepatikrinta.
+Pabaigoje lietuviškai parašyk, kas pašalinta, kas palikta, kaip man tai išbandyti ir kas liko nepatikrinta.
 ```
 
-4. Patikrinę rezultatą rašykite: „Patvirtinu 0.1. Sujunk šaką, pažymėk užduotį ir pateik 0.2 planą.“
+Patikrinę rezultatą rašykite: „Patvirtinu TR-0.1. Sujunk šaką, pažymėk užduotį ir pateik TR-0.2 planą.“
 
-Raktų ir slaptažodžių į pokalbį neklijuokite. ChatGPT istorijos failų į GitHub nekelkite.
+Raktų, slaptažodžių ir savo Hevy failo į pokalbį ar GitHub nekelkite. Hevy failą įkelsite pačioje programoje TR-1.2 užduotyje.
