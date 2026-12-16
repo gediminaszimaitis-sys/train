@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "EATnTRAIN",
-    "slug": "eatntrain",
+    "name": "TRAIN",
+    "slug": "train",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "eatntrain",
+    "scheme": "train",
     "userInterfaceStyle": "automatic",
     "android": {
       "adaptiveIcon": {

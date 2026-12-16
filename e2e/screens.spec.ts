@@ -1,16 +1,22 @@
 import { expect, test } from '@playwright/test';
 
-import { lt } from '../src/i18n/lt';
+import { trainLt as lt } from '../src/train/i18n/lt';
 
 const SHOT_DIR = process.env.SCREENSHOT_DIR ?? 'test-results/screens';
 
 const screens = [
-  { key: 'day', path: '/', tab: lt.tabs.day, title: lt.screens.day.title, file: 'diena' },
-  { key: 'log', path: '/registruoti', tab: lt.tabs.log, title: lt.screens.log.title, file: 'registruoti' },
-  { key: 'foods', path: '/produktai', tab: lt.tabs.foods, title: lt.screens.foods.title, file: 'produktai' },
-  { key: 'trends', path: '/tendencijos', tab: lt.tabs.trends, title: lt.screens.trends.title, file: 'tendencijos' },
-  { key: 'settings', path: '/nustatymai', tab: lt.tabs.settings, title: lt.screens.settings.title, file: 'nustatymai' },
+  { key: 'today', path: '/train', tab: lt.tabs.today, title: lt.screens.today.title, file: 'siandien' },
+  { key: 'workout', path: '/train/treniruote', tab: lt.tabs.workout, title: lt.screens.workout.title, file: 'treniruote' },
+  { key: 'history', path: '/train/istorija', tab: lt.tabs.history, title: lt.screens.history.title, file: 'istorija' },
+  { key: 'progress', path: '/train/pazanga', tab: lt.tabs.progress, title: lt.screens.progress.title, file: 'pazanga' },
+  { key: 'settings', path: '/train/nustatymai', tab: lt.tabs.settings, title: lt.screens.settings.title, file: 'nustatymai' },
 ] as const;
+
+test('root address opens the Today screen', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/train$/);
+  await expect(page.getByRole('heading', { name: lt.screens.today.title })).toBeVisible();
+});
 
 for (const scheme of ['light', 'dark'] as const) {
   test.describe(`${scheme} theme`, () => {

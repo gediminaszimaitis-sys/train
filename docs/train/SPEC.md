@@ -1,0 +1,133 @@
+# TRAIN specifikacija
+
+Versija: 2026-12-16
+
+## Tikslas
+
+TRAIN kol kas yra atskira programa, nesusieta su EAT. Savininkas registruoja visas jėgos, bėgimo ir dviračio treniruotes TRAIN ir nebenaudoja Hevy. Tikslas – subalansuotas kūnas: raumenys, mažai riebalų, gera ištvermė. Treniruojamasi bent 3 kartus per savaitę, pastangos vertinamos RPE skale.
+
+Ne dabar: laikrodžio programėlės, socialinis srautas, technikos vertinimas iš vaizdo, vaizdo įrašų biblioteka, telefonų programėlės, keli naudotojai.
+
+## Funkcijos
+
+P1 – būtina pereiti nuo Hevy. P2 – patarėjas ir Claude jungtis. P3 – planas. Ryšys su EAT – tik po programų sujungimo.
+
+### Registravimas
+
+| Nr. | Funkcija | Priėmimo kriterijus | Etapas |
+| --- | --- | --- | --- |
+| L1 | Treniruotė iš rutinos arba tuščia | Pradedama 2 paspaudimais nuo pradinio ekrano | P1 |
+| L2 | Serijos įrašymas | Jei skaičiai kaip praėjusį kartą, užtenka 1 paspaudimo serijai ir 1 RPE | P1 |
+| L3 | Praėjusios treniruotės skaičiai | Prie kiekvienos serijos matomas to paties pratimo paskutinis svoris, pakartojimai ir RPE | P1 |
+| L4 | Serijos tipas | Apšilimas, darbinė, „drop“, iki nesėkmės; apšilimas neįeina į krūvį ir rekordus | P1 |
+| L5 | Poilsio laikmatis | Įsijungia pažymėjus seriją; grįžus į programą rodo teisingą likusį laiką | P1 |
+| L6 | Pratimo keitimas, eiliškumas, superserija, pastaba | Galima treniruotės metu, neprarandant įvestų serijų | P1 |
+| L7 | Darbas be interneto | Lėktuvo režimu atlikta ir baigta treniruotė vėliau atsiranda serveryje vieną kartą | P1 |
+| L8 | Nutrauktos treniruotės tęsimas | Uždarius programą ir vėl atidarius, visos serijos vietoje | P1 |
+| L9 | Baigtos treniruotės taisymas | Galima keisti bet kurią seriją, datą ir trukmę | P1 |
+| L10 | Treniruotės tekstas | Vienas mygtukas nukopijuoja aiškų tekstą bet kuriam AI pokalbiui | P1 |
+
+### Pratimai ir rutinos
+
+| Nr. | Funkcija | Priėmimo kriterijus | Etapas |
+| --- | --- | --- | --- |
+| K1 | Pratimų sąrašas | 61 pradinis pratimas iš `data/train/pratimai.csv` su lietuviškais pavadinimais ir raumenimis; paieška be lietuviškų raidžių ir pagal Hevy pavadinimą | P1 |
+| K2 | Savi pratimai | Sukuriami treniruotės metu per 20 s | P1 |
+| K3 | Pratimo nustatymai | Pakartojimų ribos, tikslinis RPE, poilsio laikas, svorio žingsnis | P1 |
+| K4 | Rutinos | Sukuriamos iš nulio arba iš atliktos treniruotės | P1 |
+
+### Kardio
+
+| Nr. | Funkcija | Priėmimo kriterijus | Etapas |
+| --- | --- | --- | --- |
+| C1 | Bėgimas, dviratis, ėjimas ranka | Trukmė, atstumas, pulsas, RPE, tipas; tempas arba greitis apskaičiuojamas | P1 |
+| C2 | Failo įkėlimas (GPX, TCX, FIT) | Įkėlus tą patį failą du kartus, lieka vienas įrašas | P3 |
+
+### Istorija ir duomenys
+
+| Nr. | Funkcija | Priėmimo kriterijus | Etapas |
+| --- | --- | --- | --- |
+| H1 | Hevy CSV importas | Skaičiai sutampa su failu, pakartotas importas nieko nedubliuoja, importą galima atšaukti | P1 |
+| H2 | Kalendorius ir treniruočių sąrašas | Bet kuri 2025 m. treniruotė randama per 10 s | P1 |
+| H3 | Eksportas | Visi duomenys atsisiunčiami CSV ir JSON; JSON galima atkurti | P1 |
+
+### Pažanga ir patarėjas
+
+| Nr. | Funkcija | Priėmimo kriterijus | Etapas |
+| --- | --- | --- | --- |
+| T1 | Pratimo pažanga | Geriausia serija, įvertintas 1 pakartojimo maksimumas (e1RM), grafikas | P2 |
+| T2 | Serijos raumeniui per savaitę | Tiesioginė serija 1, netiesioginė 0,5; matyti, kas atsilieka | P2 |
+| S1 | Kitos treniruotės siūlymas | Svoris ir pakartojimai su priežastimi; patvirtinti, keisti arba atmesti | P2 |
+| S2 | Sustojimo įspėjimas | Trys treniruotės be pažangos – parodomos galimos priežastys | P2 |
+| S3 | Claude jungtis (MCP) | Klausimas Claude programėlėje „išanalizuok šios dienos treniruotę“ atsakomas pagal TRAIN duomenis | P2 |
+| S4 | Savaitės krūvis | Jėga ir kardio viename skaičiuje: treniruotės RPE × minutės | P3 |
+| S5 | Savaitės planas | Jėgos, kardio ir poilsio dienos; įspėjama, kai sunkios kojos ir intensyvus bėgimas greta | P3 |
+| S6 | Ryšys su EAT | EAT gauna treniruočių dienas pagal `docs/train/ARCHITEKTURA.md` sutartį | Po sujungimo |
+
+## Treniruotės ekranas
+
+Svarbiausias ekranas. Viena eilutė – viena serija:
+
+```text
+Krūtinės spaudimas treniruokliu             poilsis 1:24
+Praėjusį kartą: 60 × 12, 12, 12 · RPE 8,5
+ 1   60 kg   × 12   RPE 8,5   [✓]
+ 2   60 kg   × 12   RPE –     [ ]
+ + serija
+```
+
+- Nauja serija užpildoma ankstesnės serijos arba praėjusios treniruotės skaičiais. Neužpildytos vertės rodomos pilkai ir tampa tikromis tik pažymėjus.
+- Svorio mygtukai − / + keičia per pratimo žingsnį.
+- RPE pasirenkamas iš 6–10 kas 0,5. Jis neprivalomas, bet be jo svorio siūlymas neskaičiuojamas.
+- Treniruotės metu ekranas neužgęsta. Laikmatis skaičiuojamas pagal pabaigos laiką, todėl užrakinus telefoną nesustoja. Užrakintame telefone garso signalas negarantuojamas – tai parodoma nustatymuose.
+- Baigiant prašoma bendro treniruotės RPE (1–10). Jis reikalingas savaitės krūviui ir nėra serijų vidurkis.
+
+## Hevy importas
+
+Savininkas failą įkelia per programos ekraną. Į git jis nekeliamas. Išgalvotas pavyzdys – `src/train/__tests__/fixtures/hevy-pavyzdys.csv`.
+
+Stulpeliai: `title, start_time, end_time, description, exercise_title, superset_id, exercise_notes, set_index, set_type, weight_kg, reps, distance_km, duration_seconds, rpe`.
+
+1. Laikas yra `14 Dec 2026, 06:40` be laiko juostos: laikyti Europe/Vilnius, įvertinti vasaros laiką.
+2. Treniruotė = `title` + `start_time`. Naujausios faile yra viršuje; pratimų ir serijų eilė treniruotės viduje – kaip faile.
+3. Tuščias laukas tampa `null`. `0` lieka `0`.
+4. `set_type`: `normal`, `warmup`, `dropset`, `failure`. Nežinoma reikšmė – klaida sąraše, ne tylus praleidimas.
+5. Visos savininko istorijos serijos pažymėtos `normal`. Pirma serija, kurios RPE ≤ 7 ir svoris mažesnis už vėlesnes, tik siūloma pažymėti apšilimu. Nekeisti automatiškai.
+6. Eilutės, kurių pratimas yra `Running`, `Walking`, `Sprints` ar kitas `kind = cardio`, tampa kardio įrašais, susietais su ta treniruote.
+7. Peržiūra prieš įkėlimą: treniruočių, eilučių ir pratimų skaičius, laikotarpis, neatpažinti pratimai, įtartini įrašai (trukmė per 120 min., lentos pratimas trumpesnis nei 5 s).
+8. Neatpažintas pratimas susiejamas ranka arba sukuriamas naujas. Susiejimas įsimenamas.
+9. Pakartotas importas pagal išorinį raktą atpažįsta jau esamas treniruotes. Jei treniruotė TRAIN pusėje pataisyta, importas jos neperrašo.
+
+## Skaičiavimai
+
+Taisyklių versija `v1`. Visos konstantos vienoje vietoje, kad būtų galima keisti ir perbandyti.
+
+**e1RM** (Epley): `svoris × (1 + pakartojimai / 30)`. Tik darbinėms serijoms su svoriu, 1–15 pakartojimų. Rodoma kaip įvertis; virš 12 pakartojimų jis mažiau tikslus.
+
+**Serijos raumeniui:** darbinė serija pagrindiniam raumeniui – 1, pagalbiniam – 0,5. Savaitė nuo pirmadienio.
+
+**Krūvis:** jėgos treniruotei `bendras RPE × minutės`, iš trukmės atėmus joje buvusį kardio; kardio įrašui `RPE × minutės`. Trūkstant RPE, krūvis nežinomas, o ne 0.
+
+**Svorio siūlymas** (dviguba progresija). Vertinamos paskutinės treniruotės darbinės serijos sunkiausiu svoriu. Numatytosios ribos: 10–12 pakartojimų, RPE iki 9. Taikoma pirma tinkanti lentelės eilutė.
+
+| Sąlyga | Siūlymas |
+| --- | --- |
+| Pažymėtas skausmas | Svoris nedidinamas |
+| Pertrauka ilgesnė nei 14 dienų | Svoris − 10 %, suapvalinus iki žingsnio |
+| Dvi treniruotes iš eilės tuo pačiu svoriu bent viena serija žemiau apatinės ribos | Svoris − 5–10 %, suapvalinus iki žingsnio |
+| Trūksta RPE | Tas pats svoris ir prašymas įrašyti RPE |
+| Bent 2 serijos, visose pasiekta viršutinė riba, visur RPE įrašytas ir ≤ 9 | Svoris + vienas žingsnis, pakartojimai nuo apatinės ribos |
+| Visais kitais atvejais | Tas pats svoris, vienu pakartojimu daugiau silpniausioje serijoje |
+
+Jei vienas žingsnis didesnis nei 10 % svorio, pirma siūloma pridėti pakartojimų iki viršutinės ribos + 3.
+
+**Sustojimas:** trys treniruotės iš eilės tuo pačiu pratimu be geresnio e1RM. Siūloma patikrinti poilsį, krūvį, mitybą arba pakeisti pratimą. Programa priežasties neteigia.
+
+Ribos 12 pakartojimų ir RPE 9 pasirinktos išbandžius su savininko 2026-11-17 – 12-14 istorija. Imtis maža, todėl po 8 savaičių naudojimo taisyklę būtina perbandyti.
+
+## Kokybė
+
+- Pažymėta serija telefone išsaugoma per 100 ms.
+- Treniruotės ekranas atsidaro per 2 s, taip pat ir be ryšio.
+- 60 serijų treniruotė slenka ir redaguojama sklandžiai.
+- Sveikatos ir treniruočių duomenys privatūs: RLS, prisijungimas, eksportas ir visiškas ištrynimas.

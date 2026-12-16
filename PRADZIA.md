@@ -1,28 +1,13 @@
-# Nuo ko pradėti
+# Kita TRAIN užduotis
 
-1. GitHub susikurkite tuščią **privačią** saugyklą `eatntrain`.
-2. Įkelkite į ją šio archyvo turinį: `CLAUDE.md` turi būti pagrindiniame kataloge, o ne pakatalogyje.
-3. Atidarykite saugyklą su Claude Code ir įklijuokite užduotį:
+TR-0.1 (karkasas be EAT) padaryta. Kai ji patvirtinta ir sujungta, atidarykite saugyklą `train` su Claude Code ir įklijuokite:
 
 ```text
-Perskaityk CLAUDE.md, docs/SPEC.md ir docs/UZDUOTYS.md.
+Perskaityk CLAUDE.md ir visus docs/train/ dokumentus.
 
-Atlik tik užduotį 0.1 „Projekto karkasas“.
+Daryk tik užduotį TR-0.2 „Ekranų eskizai su išgalvotais duomenimis“ iš docs/train/UZDUOTYS.md.
 
-Prieš rašydamas kodą:
-1. Pasakyk, ar specifikacijoje radai prieštaravimų ar trūkumų, kurie trukdo šiai užduočiai.
-2. Pateik trumpą planą: kokias versijas ir bibliotekas naudosi ir kodėl, kokius failus sukursi, kaip patikrinsi rezultatą.
-3. Palauk mano patvirtinimo.
-
-Po patvirtinimo:
-- dirbk atskiroje šakoje;
-- sukurk karkasą ir testus, paleisk npm run check;
-- patikrink visus 5 ekranus 360 px pločio lange, šviesia ir tamsia tema, ir parodyk ekranvaizdžius;
-- neprijunk Supabase ir nekurk 0.2 ar vėlesnių užduočių funkcijų.
-
-Pabaigoje lietuviškai parašyk, kas padaryta, kaip man tai išbandyti ir kas liko nepatikrinta.
+Pirma pateik planą: kokius ekranus kursi, kaip veiks treniruotės ekranas ir kaip patikrinsi rezultatą. Palauk mano patvirtinimo.
 ```
 
-4. Patikrinę rezultatą rašykite: „Patvirtinu 0.1. Sujunk šaką, pažymėk užduotį ir pateik 0.2 planą.“
-
-Raktų ir slaptažodžių į pokalbį neklijuokite. ChatGPT istorijos failų į GitHub nekelkite.
+Raktų, slaptažodžių ir savo Hevy failo į pokalbį ar GitHub nekelkite. Hevy failą įkelsite pačioje programoje TR-1.2 užduotyje.

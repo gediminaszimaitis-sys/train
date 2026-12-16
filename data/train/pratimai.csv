@@ -1,0 +1,62 @@
+hevy_name,name_lt,kind,load_kind,equipment,step_kg,primary,secondary
+Bench Press (Barbell),Štangos spaudimas gulint,strength,external,barbell,2.5,chest,triceps|front_delt
+Bench Press (Dumbbell),Hantelių spaudimas gulint,strength,per_hand,dumbbell,2.5,chest,triceps|front_delt
+Bent Over Row (Barbell),Štangos trauka pasilenkus,strength,external,barbell,2.5,back,biceps|rear_delt
+Bicep Curl (Barbell),Bicepso lenkimas su štanga,strength,external,barbell,2.5,biceps,forearms
+Bicep Curl (Cable),Bicepso lenkimas su lynu,strength,external,cable,2.5,biceps,forearms
+Bicep Curl (Dumbbell),Bicepso lenkimas su hanteliais,strength,per_hand,dumbbell,2.5,biceps,forearms
+Cable Fly Crossovers,Rankų suvedimas su lynais,strength,external,cable,2.5,chest,front_delt
+Cable Twist (Down to up),Liemens sukimas su lynu iš apačios,strength,external,cable,2.5,obliques,abs
+Chest Dip (Assisted),Atsispaudimai lygiagretėse su pagalba (krūtinei),strength,assisted,machine,7,chest,triceps|front_delt
+Chest Fly (Band),Rankų suvedimas su guma,strength,external,band,5,chest,front_delt
+Chest Fly (Machine),Rankų suvedimas treniruokliu,strength,external,machine,5,chest,front_delt
+Chest Press (Band),Krūtinės spaudimas su guma,strength,external,band,5,chest,triceps|front_delt
+Chest Press (Machine),Krūtinės spaudimas treniruokliu,strength,external,machine,5,chest,triceps|front_delt
+Chest Supported Incline Row (Dumbbell),Hantelių trauka atsirėmus į suolą,strength,per_hand,dumbbell,2.5,back,biceps|rear_delt
+Crunch (Machine),Pilvo lenkimas treniruokliu,strength,external,machine,5,abs,
+Dead Hang,Kabėjimas ant skersinio,time,bodyweight,bodyweight,,forearms,back
+Deadlift High Pull,Mirties trauka su aukštu traukimu,strength,external,barbell,2.5,traps,glutes|hamstrings|side_delt
+Decline Crunch,Pilvo lenkimas ant nuožulnaus suolo,strength,bodyweight,bodyweight,2.5,abs,
+Dumbbell Row,Hantelio trauka viena ranka,strength,per_hand,dumbbell,2.5,back,biceps|rear_delt
+EZ Bar Biceps Curl,Bicepso lenkimas su EZ štanga,strength,external,barbell,2.5,biceps,forearms
+Hammer Curl (Dumbbell),Plaktuko lenkimas su hanteliais,strength,per_hand,dumbbell,2.5,biceps,forearms
+Hanging Leg Raise,Kojų kėlimas kabant,strength,bodyweight,bodyweight,,abs,hip_flexors
+Incline Bench Press (Dumbbell),Hantelių spaudimas ant nuožulnaus suolo,strength,per_hand,dumbbell,2.5,chest,triceps|front_delt
+JM Press (Barbell),JM spaudimas su štanga,strength,external,barbell,2.5,triceps,chest
+Knee Raise Parallel Bars,Kelių kėlimas lygiagretėse,strength,bodyweight,bodyweight,,abs,hip_flexors
+Lat Pulldown (Cable),Viršutinio bloko trauka žemyn,strength,external,cable,5,back,biceps
+Lateral Raise (Dumbbell),Hantelių kėlimas į šonus,strength,per_hand,dumbbell,1,side_delt,
+Leg Extension (Machine),Kojų tiesimas treniruokliu,strength,external,machine,5,quads,
+Leg Press (Machine),Kojų spaudimas treniruokliu,strength,external,machine,10,quads,glutes
+Leg Press Horizontal (Machine),Horizontalus kojų spaudimas,strength,external,machine,10,quads,glutes
+Leg Raise Parallel Bars,Kojų kėlimas lygiagretėse,strength,bodyweight,bodyweight,,abs,hip_flexors
+Low Cable Fly Crossovers,Rankų suvedimas su lynais iš apačios,strength,external,cable,2.5,chest,front_delt
+Lunge (Dumbbell),Įtūpstai su hanteliais,strength,per_hand,dumbbell,2.5,quads,glutes|hamstrings
+Overhead Press (Barbell),Štangos spaudimas virš galvos,strength,external,barbell,2.5,front_delt,triceps|side_delt
+Overhead Triceps Extension (Cable),Tricepso tiesimas virš galvos su lynu,strength,external,cable,2.5,triceps,
+Plank,Lenta,time,bodyweight,bodyweight,,abs,obliques
+Preacher Curl (Barbell),Bicepso lenkimas ant Skoto suolo,strength,external,barbell,2.5,biceps,forearms
+Pull Up (Assisted),Prisitraukimai su pagalba,strength,assisted,machine,7,back,biceps
+Push Up,Atsispaudimai,strength,bodyweight,bodyweight,,chest,triceps|front_delt
+Rear Delt Reverse Fly (Machine),Galinių deltinių skėtimas treniruokliu,strength,external,machine,5,rear_delt,back
+Romanian Deadlift (Dumbbell),Rumuniška trauka su hanteliais,strength,per_hand,dumbbell,2.5,hamstrings,glutes|lower_back
+Rope Straight Arm Pulldown,Trauka žemyn tiesiomis rankomis su virve,strength,external,cable,2.5,back,
+Running,Bėgimas,cardio,none,none,,,
+Seated Cable Row - Bar Grip,Horizontali bloko trauka plačia rankena,strength,external,cable,5,back,biceps|rear_delt
+Seated Cable Row - V Grip (Cable),Horizontali bloko trauka V rankena,strength,external,cable,5,back,biceps|rear_delt
+Seated Calf Raise,Blauzdų kėlimas sėdint,strength,external,machine,5,calves,
+Seated Incline Curl (Dumbbell),Bicepso lenkimas ant nuožulnaus suolo,strength,per_hand,dumbbell,2.5,biceps,forearms
+Seated Leg Curl (Machine),Kojų lenkimas sėdint,strength,external,machine,5,hamstrings,
+Shoulder Press (Dumbbell),Hantelių spaudimas virš galvos,strength,per_hand,dumbbell,2.5,front_delt,triceps|side_delt
+Shoulder Press (Machine Plates),Pečių spaudimas diskiniu treniruokliu,strength,external,machine,5,front_delt,triceps|side_delt
+Shrug (Smith Machine),Pečių gūžčiojimas Smito treniruokliu,strength,external,machine,5,traps,
+Single Arm Tricep Extension (Dumbbell),Tricepso tiesimas viena ranka su hanteliu,strength,per_hand,dumbbell,2,triceps,
+Skullcrusher (Barbell),Prancūziškas spaudimas su štanga,strength,external,barbell,2.5,triceps,
+Sprints,Greitėjimai,cardio,none,none,,,
+Squat (Barbell),Pritūpimai su štanga,strength,external,barbell,2.5,quads,glutes|lower_back
+Triceps Dip,Atsispaudimai lygiagretėse (tricepsui),strength,bodyweight,bodyweight,,triceps,chest|front_delt
+Triceps Pushdown,Tricepso tiesimas žemyn,strength,external,cable,2.5,triceps,
+Triceps Rope Pushdown,Tricepso tiesimas žemyn su virve,strength,external,cable,2.5,triceps,
+Upright Row (Barbell),Štangos trauka prie smakro,strength,external,barbell,2.5,side_delt,traps|biceps
+Walking,Ėjimas,cardio,none,none,,,
+Wide-Elbow Triceps Press (Dumbbell),Tricepso spaudimas plačiomis alkūnėmis,strength,per_hand,dumbbell,2.5,triceps,chest

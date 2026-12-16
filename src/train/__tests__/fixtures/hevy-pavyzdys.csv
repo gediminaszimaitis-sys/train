@@ -1,0 +1,12 @@
+"title","start_time","end_time","description","exercise_title","superset_id","exercise_notes","set_index","set_type","weight_kg","reps","distance_km","duration_seconds","rpe"
+"Rytas ☀️","30 Mar 2026, 06:30","30 Mar 2026, 07:20","","Chest Press (Machine)",,"Lėtai, be ""šokinėjimo""",0,"normal",20,12,,,6
+"Rytas ☀️","30 Mar 2026, 06:30","30 Mar 2026, 07:20","","Chest Press (Machine)",,"Lėtai, be ""šokinėjimo""",1,"normal",30,12,,,8.5
+"Rytas ☀️","30 Mar 2026, 06:30","30 Mar 2026, 07:20","","Chest Press (Machine)",,"Lėtai, be ""šokinėjimo""",2,"normal",30,12,,,9
+"Rytas ☀️","30 Mar 2026, 06:30","30 Mar 2026, 07:20","","Decline Crunch",1,"",0,"normal",,15,,,
+"Rytas ☀️","30 Mar 2026, 06:30","30 Mar 2026, 07:20","","Plank",1,"",0,"normal",,,,45,
+"Rytas ☀️","30 Mar 2026, 06:30","30 Mar 2026, 07:20","","Running",,"",0,"normal",,,2,720,
+"Traukimo diena","28 Mar 2026, 08:00","28 Mar 2026, 11:10","","Pull Up (Assisted)",,"",0,"warmup",28,8,,,
+"Traukimo diena","28 Mar 2026, 08:00","28 Mar 2026, 11:10","","Pull Up (Assisted)",,"",1,"normal",21,8,,,9
+"Traukimo diena","28 Mar 2026, 08:00","28 Mar 2026, 11:10","","Lunge (Dumbbell)",,"",0,"normal",0,10,,,
+"Traukimo diena","28 Mar 2026, 08:00","28 Mar 2026, 11:10","","Lunge (Dumbbell)",,"",1,"failure",6,12,,,10
+"Traukimo diena","28 Mar 2026, 08:00","28 Mar 2026, 11:10","","Išgalvotas pratimas",,"",0,"dropset",10,12,,,

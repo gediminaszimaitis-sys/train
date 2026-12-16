@@ -1,0 +1,94 @@
+# TRAIN užduotys
+
+Būsenos: `[ ]` nepradėta, `[~]` daroma, `[x]` savininko patvirtinta. Viena užduotis – viena šaka. Vienu metu daroma viena užduotis.
+
+## 0 etapas. Pagrindas
+
+### [~] TR-0.1 Karkasas: pašalinti EAT, palikti bendrą pagrindą
+Saugykla yra `eatntrain` 0.1 karkaso kopija. Reikia tvarkingos tuščios TRAIN programos.
+
+Pašalinti:
+- EAT ekranus: visą `app/(tabs)/`;
+- EAT dokumentus: `docs/SPEC.md`, `docs/UZDUOTYS.md`, `docs/SPRENDIMAI.md`, `docs/ekranvaizdziai/`. Prieš trinant, karkaso techninius sprendimus (Expo, TypeScript, testų įrankių versijos, `web.output`, šrifto dydis) perkelti į `docs/train/SPRENDIMAI.md`;
+- EAT tekstus iš `src/i18n/lt.ts` ir tuos testus, kurie tikrina EAT ekranus;
+- tuščius `src/domain/` ir `src/data/` (TRAIN naudoja `src/train/`).
+
+Palikti:
+- `src/components/`, `src/theme/`, bendrus būsenų tekstus (`states`) `src/i18n/lt.ts`;
+- lint, testų, Playwright ir GitHub Actions konfigūraciją, bibliotekų versijas, `.gitignore`, `.env.example`, `supabase/`;
+- `docs/train/`, `data/train/`, `src/train/__tests__/fixtures/`.
+
+Sukurti:
+- 5 tuščius ekranus `app/train/`: Šiandien, Treniruotė, Istorija, Pažanga, Nustatymai; apatinė juosta; `/` nukreipia į `/train`;
+- tekstus `src/train/i18n/lt.ts`;
+- pavadinimą „TRAIN“ ir `train` vietoj EATnTRAIN / `eatntrain` (`app.json`, `package.json`, `package-lock.json`, programos pavadinimas tekstuose);
+- nuorodas į Supabase užduotį `.env.example` ir `scripts/db-types.mjs`: vietoj 0.3 – TR-0.4;
+- TRAIN ekranų testus, ne silpnesnius už pašalintus EAT: 360 px be slinkimo į šoną, mygtukai bent 44 px, nenukirpti užrašai, šviesi ir tamsi tema.
+
+**Baigta, kai:** `npm run check` ir `npm run test:e2e` praeina; `/` atidaro „Šiandien“; kode ir konfigūracijoje neliko EAT ekranų, tekstų ar nuorodų į ištrintus failus (minėti EAT galima tik `CLAUDE.md` ir `docs/train/` sujungimo aprašymuose).
+
+### [ ] TR-0.2 Ekranų eskizai su išgalvotais duomenimis
+- Daugiausia dėmesio treniruotės ekranui pagal SPEC; jis spaudomas, bet duomenų nesaugo.
+- **Baigta, kai:** savininkas išgalvotai „atlieka“ 3 pratimus ir patvirtina ekraną. Iki tol duomenų bazės nekurti.
+
+### [ ] TR-0.3 Paskelbimas ir iPhone galimybių bandymas
+- Iš savininko: nemokama svetainės talpykla (pasiūlyk vieną, paaiškink kodėl; jei EAT jau turi, siūlyk tą pačią). Duomenų bazės dar nereikia.
+- Manifestas ir ikona; ekrano budėjimas, laikmatis užrakinus telefoną, garsas, vietinė saugykla, atidarymas lėktuvo režimu.
+- Savininkas bando programą įdėjęs į pradžios ekraną. Rezultatai su iOS versija – `docs/train/SPRENDIMAI.md`.
+- **Baigta, kai:** žinoma, kas veikia tikrame telefone. Jei be ryšio neatsidaro, sustoti ir pasiūlyti kitą sprendimą.
+
+### [ ] TR-0.4 Supabase ir prisijungimas
+- Iš savininko: atskiras TRAIN Supabase projektas ES regione. Prieš tai paklausti, kiek aktyvių nemokamų projektų jis jau turi: riba – 2.
+- Prisijungimas el. paštu, sesija išlieka; sukūrus savininko paskyrą, nauja registracija išjungiama.
+- Bandymams – vietinė Supabase. Patikrinti, ar naujam projektui reikia aiškių `grant` teisių Data API.
+- **Baigta, kai:** savininkas prisijungia telefone per HTTPS nuorodą, o RLS testas praeina.
+
+## 1 etapas. Perėjimas nuo Hevy
+
+### [ ] TR-1.1 Duomenų modelis ir pratimai (K1, K2, K3)
+- Lentelės pagal ARCHITEKTURA, RLS, `train_save_workout`, pradiniai pratimai iš `data/train/pratimai.csv`.
+- Raumenų priskyrimą parodyti savininkui peržiūrėti.
+- **Baigta, kai:** testai apima `null`, svetimo įrašo prijungimą, pakartotą siuntimą ir `revision` konfliktą.
+
+### [ ] TR-1.2 Hevy importas (H1)
+- Pirma testai su `src/train/__tests__/fixtures/hevy-pavyzdys.csv`. Tikrą failą savininkas įkelia per programos ekraną.
+- **Baigta, kai:** peržiūros skaičiai sutampa su savininko turimais patikros skaičiais, o antras importas prideda 0 įrašų.
+
+### [ ] TR-1.3 Rutinos ir istorija (K4, H2)
+- **Baigta, kai:** savininkas iš savo istorijos susikuria 3 rutinas ir randa bet kurią 2025 m. treniruotę.
+
+### [ ] TR-1.4 Treniruotės registravimas (L1–L6, L8)
+- **Baigta, kai:** visa treniruotė atlikta tik TRAIN, o programą uždarius įpusėjus viskas išlieka.
+
+### [ ] TR-1.5 Darbas be interneto ir sinchronizavimas (L7)
+- Bendras `ScreenState` papildomas būsena „be ryšio“ (dabar yra tik tuščia, krovimosi ir klaidos).
+- **Baigta, kai:** lėktuvo režimu pradėta, baigta ir po programos perkrovimo išsiųsta treniruotė serveryje yra vieną kartą; konflikto testas praeina.
+
+### [ ] TR-1.6 Kardio, taisymas, tekstas, eksportas (C1, L9, L10, H3)
+- **Baigta, kai:** JSON eksportas atkurtas tuščioje bazėje ir skaičiai sutampa.
+
+**Sprendimo taškas – perėjimas.** Dvi savaites Hevy laikomas tik atsargai. Pereinama, kai bent 6 treniruotės iš eilės užregistruotos TRAIN be prarastos serijos. Tada paskutinį kartą importuojamas Hevy failas.
+
+## 2 etapas. Patarėjas
+
+### [ ] TR-2.1 Pažanga (T1, T2)
+- **Baigta, kai:** skaičiai sutampa su ranka suskaičiuotu pavyzdžiu testuose.
+
+### [ ] TR-2.2 Svorio siūlymai (S1, S2)
+- Kiekvienai SPEC lentelės eilutei – testas. Taisyklė paleidžiama per visą istoriją ir savininkui parodoma, ką ji būtų siūliusi.
+- **Baigta, kai:** savininkas peržiūri 10 siūlymų ir sutinka su taisykle arba pakeičia ribas.
+
+### [ ] TR-2.3 Claude jungtis (S3)
+- Atskira TRAIN jungtis pagal ARCHITEKTURA; įrankiai su priešdėliu `train_`.
+- **Baigta, kai:** neprisijungęs kvietimas gauna 401, kito naudotojo duomenys nepasiekiami, o Claude programėlėje gauta analizė remiasi tikrais TRAIN skaičiais.
+
+## 3 etapas. Planas
+
+### [ ] TR-3.1 Savaitės krūvis ir planas (S4, S5)
+### [ ] TR-3.2 Kardio failai (C2)
+
+3 etapo užduotys bus išskaidytos po 2 etapo.
+
+## Vėliau. Sujungimas su EAT
+
+Nepradėti be atskiro savininko sprendimo. Eiga aprašyta `docs/train/ARCHITEKTURA.md`; tada daroma ir S6.
