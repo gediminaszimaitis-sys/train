@@ -3,6 +3,7 @@ import { Tabs } from 'expo-router';
 
 import { MIN_TOUCH } from '@/theme/layout';
 import { useTheme } from '@/theme/use-theme';
+import { SketchProvider } from '@/train/data/sketch-store';
 import { trainLt } from '@/train/i18n/lt';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -18,27 +19,29 @@ const tabs: { name: string; title: string; icon: IconName }[] = [
 export default function TrainTabsLayout() {
   const { colors } = useTheme();
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textMuted,
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border, minHeight: MIN_TOUCH + 20 },
-        tabBarLabelStyle: { fontSize: 10 },
-        tabBarItemStyle: { paddingHorizontal: 0 },
-        tabBarLabelPosition: 'below-icon',
-      }}
-    >
-      {tabs.map((t) => (
-        <Tabs.Screen
-          key={t.name}
-          name={t.name}
-          options={{
-            title: t.title,
-            tabBarIcon: ({ color, size }) => <Ionicons name={t.icon} size={size} color={color as string} />,
-          }}
-        />
-      ))}
-    </Tabs>
+    <SketchProvider>
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          tabBarActiveTintColor: colors.primary,
+          tabBarInactiveTintColor: colors.textMuted,
+          tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border, minHeight: MIN_TOUCH + 20 },
+          tabBarLabelStyle: { fontSize: 10 },
+          tabBarItemStyle: { paddingHorizontal: 0 },
+          tabBarLabelPosition: 'below-icon',
+        }}
+      >
+        {tabs.map((t) => (
+          <Tabs.Screen
+            key={t.name}
+            name={t.name}
+            options={{
+              title: t.title,
+              tabBarIcon: ({ color, size }) => <Ionicons name={t.icon} size={size} color={color as string} />,
+            }}
+          />
+        ))}
+      </Tabs>
+    </SketchProvider>
   );
 }

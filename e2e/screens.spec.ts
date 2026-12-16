@@ -1,8 +1,16 @@
 import { expect, test } from '@playwright/test';
 
 import { trainLt as lt } from '../src/train/i18n/lt';
+import { assertFits, SHOT_DIR } from './helpers';
 
-const SHOT_DIR = process.env.SCREENSHOT_DIR ?? 'test-results/screens';
+/** Something that must be on each sketch screen when it shows content. */
+const marker = {
+  today: lt.today.startTitle,
+  workout: lt.screens.workout.emptyTitle,
+  history: lt.history.listTitle,
+  progress: lt.progress.exerciseTitle,
+  settings: lt.settings.restTitle,
+} as const;
 
 const screens = [
   { key: 'today', path: '/train', tab: lt.tabs.today, title: lt.screens.today.title, file: 'siandien' },
@@ -25,8 +33,8 @@ for (const scheme of ['light', 'dark'] as const) {
     for (const s of screens) {
       test(`${s.key} screen opens at 360 px without horizontal scroll`, async ({ page }) => {
         await page.goto(s.path);
-        await expect(page.getByRole('heading', { name: s.title })).toBeVisible();
-        await expect(page.getByText(lt.screens[s.key].emptyTitle)).toBeVisible();
+        await expect(page.getByRole('heading', { name: s.title, exact: true })).toBeVisible();
+        await expect(page.getByText(marker[s.key], { exact: true }).first()).toBeVisible();
 
         const widths = await page.evaluate(() => ({
           scroll: document.documentElement.scrollWidth,
@@ -53,15 +61,32 @@ for (const scheme of ['light', 'dark'] as const) {
           expect(truncated, `tab label "${t.tab}" is truncated`).toBe(false);
         }
 
-        await page.screenshot({ path: `${SHOT_DIR}/${s.file}-${scheme}.png` });
+        await assertFits(page, 44);
+        await page.screenshot({ path: `${SHOT_DIR}/${s.file}-${scheme}.png`, fullPage: true });
       });
+
+      // Every screen has an empty, loading, error and offline state.
+      const states = [
+        ['krovimas', 'Kraunama…'],
+        ['klaida', '⚠ Kažkas nepavyko'],
+        ['tuscia', lt.screens[s.key].emptyTitle],
+        ['be-rysio', '⚠ ' + lt.sketch.stateOffline],
+      ] as const;
+      for (const [param, text] of states) {
+        test(`${s.key} screen state "${param}"`, async ({ page }) => {
+          await page.goto(`${s.path}?bukle=${param}`);
+          await expect(page.getByText(text, { exact: true }).first()).toBeVisible();
+          await assertFits(page, 44);
+          if (s.key === 'workout') await page.screenshot({ path: `${SHOT_DIR}/bukle-${param}-${scheme}.png` });
+        });
+      }
     }
 
     test('bottom navigation opens every screen', async ({ page }) => {
       await page.goto('/');
       for (const s of screens) {
         await page.getByRole('tab', { name: s.tab }).click();
-        await expect(page.getByRole('heading', { name: s.title })).toBeVisible();
+        await expect(page.getByRole('heading', { name: s.title, exact: true })).toBeVisible();
       }
     });
   });
