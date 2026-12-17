@@ -33,7 +33,7 @@ P1 – būtina pereiti nuo Hevy. P2 – patarėjas ir Claude jungtis. P3 – pla
 | --- | --- | --- | --- |
 | K1 | Pratimų sąrašas | 61 pradinis pratimas iš `data/train/pratimai.csv` su lietuviškais pavadinimais ir raumenimis; paieška be lietuviškų raidžių ir pagal Hevy pavadinimą | P1 |
 | K2 | Savi pratimai | Sukuriami treniruotės metu per 20 s | P1 |
-| K3 | Pratimo nustatymai | Pakartojimų ribos, tikslinis RPE, poilsio laikas, svorio žingsnis | P1 |
+| K3 | Pratimo nustatymai | Pakartojimų ribos, tikslinis RPE, poilsio laikas, svorio − / + mygtukų žingsnis (pagal nutylėjimą 1,25 kg; tai ne įrangos žingsnis `step_kg`, žr. „Treniruotės ekranas“) | P1 |
 | K4 | Rutinos | Sukuriamos iš nulio arba iš atliktos treniruotės | P1 |
 
 ### Kardio
@@ -66,18 +66,21 @@ P1 – būtina pereiti nuo Hevy. P2 – patarėjas ir Claude jungtis. P3 – pla
 
 ## Treniruotės ekranas
 
-Svarbiausias ekranas. Viena eilutė – viena serija:
+Svarbiausias ekranas. Viena eilutė – viena serija. 360 px plotyje telpa visi elementai, kiekvienas liečiamas bent 48 px: numeris (tipas), svoris su „kg“, „×“ ir pakartojimai, RPE, varnelė (pvz., 101,25 kg × 12, RPE 9,5):
 
 ```text
 Krūtinės spaudimas treniruokliu             poilsis 1:24
 Praėjusį kartą: 60 × 12, 12, 12 · RPE 8,5
- 1   60 kg   × 12   RPE 8,5   [✓]
- 2   60 kg   × 12   RPE –     [ ]
+ [1] [ 60 ] kg × [12] [RPE 8,5] [✓]
+ [2] [ 60 ] kg × [12] [RPE –  ] [ ]
+     [−]      žingsnis 1,25 kg      [+]     ← tik palietus svorio arba pakartojimų lauką
  + serija
 ```
 
 - Nauja serija užpildoma ankstesnės serijos arba praėjusios treniruotės skaičiais. Neužpildytos vertės rodomos pilkai ir tampa tikromis tik pažymėjus.
-- Svorio mygtukai − / + keičia per pratimo žingsnį.
+- Mygtukai − / + nerodomi nuolat. Palietus svorio arba pakartojimų lauką, po ta eilute atsiranda − / + tam laukui; juostoje matyti dabartinis žingsnis. Visoje treniruotėje atidaryta tik viena juosta. Spaudžiant − / + juosta lieka atidaryta ir klaviatūra iš naujo neiššoka; pažymėjus seriją juosta užsidaro. Reikšmę galima įrašyti ir ranka.
+- Svorio − / + žingsnis pagal nutylėjimą 1,25 kg (60 + vienas paspaudimas = 61,25). Jis keičiamas kiekvienam pratimui, pratimo meniu ir nustatymuose: 0,5; 1; 1,25; 2; 2,5; 5; 10 kg. Pakartojimų žingsnis visada 1.
+- Mygtukų žingsnis ir įrangos žingsnis (`step_kg` faile `data/train/pratimai.csv`) yra skirtingi dalykai. Įrangos žingsnį ateityje naudos svorio siūlymai; jis nekeičia mygtukų.
 - Pakartojimai – sveikas skaičius nuo 1. Serijos be pakartojimų ar su 0 pažymėti negalima. Jei pažymėtos serijos pakartojimai ištrinami, išėjus iš lauko grąžinamas ankstesnis skaičius.
 - Treniruotę galima atšaukti („Atšaukti treniruotę“) po patvirtinimo; ji išmetama kartu su pažymėtomis serijomis.
 - RPE pasirenkamas iš 6–10 kas 0,5. Jis siūlomas kiekvienai serijai: pažymėjus seriją atsiranda RPE pasirinkimas. Jis neprivalomas: serija pažymima ir be jo, tada RPE lieka `null`. Be RPE svorio siūlymas neskaičiuojamas.

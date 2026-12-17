@@ -76,14 +76,24 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(press).toContainText('1:30 (numatytasis)');
       await press.getByRole('button', { name: `${lt.settings.restPlus}: Krūtinės spaudimas treniruokliu` }).click();
       await expect(press).toContainText('1:45');
-      await expect(press).not.toContainText('numatytasis');
+      await expect(press).not.toContainText('1:45 (numatytasis)');
       await assertFits(page, 44);
       await page.screenshot({ path: `${SHOT_DIR}/13-nustatymai-${scheme}.png` });
+
+      // The weight − / + step is set per exercise here too (default 1,25 kg).
+      await expect(press).toContainText('1,25 kg (numatytasis)');
+      await press.getByRole('button', { name: `${lt.workout.stepPlus}: Krūtinės spaudimas treniruokliu` }).click();
+      await expect(press).toContainText('2 kg');
+      await expect(page.getByRole('group', { name: 'Hantelių spaudimas virš galvos', exact: true }).first()).toContainText('1,25 kg (numatytasis)');
 
       // The same setting is used in the workout screen.
       await page.getByRole('tab', { name: lt.tabs.today }).click();
       await page.getByRole('button', { name: 'Stūmimas', exact: true }).click();
       await expect(page.getByRole('group', { name: 'Krūtinės spaudimas treniruokliu', exact: true }).filter({ hasText: 'Poilsis 1:45' })).toBeVisible();
+      const chest = page.getByRole('group', { name: 'Krūtinės spaudimas treniruokliu', exact: true }).filter({ hasText: 'Poilsis 1:45' });
+      await chest.getByRole('textbox', { name: lt.workout.weightLabel }).first().fill('60');
+      await chest.getByRole('button', { name: lt.workout.weightPlus }).first().click();
+      await expect(chest.getByRole('textbox', { name: lt.workout.weightLabel }).first()).toHaveValue('62'); // step 2 kg from Settings
     });
   });
 }

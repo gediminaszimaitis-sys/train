@@ -1,0 +1,13 @@
+{
+  // TRAIN: static site on Cloudflare Workers Static Assets (same account as EAT, separate Worker).
+  // Built from the `main` branch only (set in the Cloudflare dashboard); the build command is `npm run build:web`.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "train",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  },
+  "workers_dev": true,
+  "preview_urls": false
+}

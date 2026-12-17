@@ -123,7 +123,7 @@ export default function WorkoutScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { padding: 12, gap: SPACING.sm + 4 },
+  content: { padding: 8, gap: SPACING.sm + 4 },
   title: { fontSize: 24, fontWeight: '700' },
   head: { gap: 4 },
   title2: { fontSize: 17, fontWeight: '700' },

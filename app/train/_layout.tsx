@@ -1,9 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
+import { View } from 'react-native';
 
 import { MIN_TOUCH } from '@/theme/layout';
 import { useTheme } from '@/theme/use-theme';
 import { SketchProvider } from '@/train/data/sketch-store';
+import { UpdateBanner } from '@/train/components/update-banner';
 import { trainLt } from '@/train/i18n/lt';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -20,6 +22,8 @@ export default function TrainTabsLayout() {
   const { colors } = useTheme();
   return (
     <SketchProvider>
+      <View style={{ flex: 1 }}>
+        <UpdateBanner />
       <Tabs
         screenOptions={{
           headerShown: false,
@@ -42,6 +46,7 @@ export default function TrainTabsLayout() {
           />
         ))}
       </Tabs>
+      </View>
     </SketchProvider>
   );
 }

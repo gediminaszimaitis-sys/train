@@ -235,6 +235,9 @@ describe('workout draft', () => {
     const d = make();
     const s = d.exercises[0].sets[0];
     expect(stepWeight(s, 2.5, 1)).toBe(62.5);
+    expect(stepWeight({ ...s, weight: 60 }, 1.25, 1)).toBe(61.25); // default step, one press
+    expect(stepWeight({ ...s, weight: 60 }, 1.25, -1)).toBe(58.75);
+    expect(stepWeight({ ...s, weight: 101.25 }, 0.5, 1)).toBe(101.75);
     expect(stepWeight(s, 5, -1)).toBe(55);
     expect(stepWeight({ ...s, hint: { weight: null, reps: null } }, 2.5, -1)).toBe(0);
     expect(stepReps(s, 1)).toBe(13);

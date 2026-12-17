@@ -23,6 +23,16 @@
 | 2026-12-16 | Pakartojimai – sveikas skaičius 1–1000; kitos reikšmės (0, kablelis, tuščia) yra `null`. Pažymėtai serijai ištrynus pakartojimus, išėjus iš lauko grąžinamas skaičius, buvęs įeinant į lauką (ne tarpinis, pvz. „1“ trinant „12“) | Savininko pataisa TR-0.2; SPEC „Treniruotės ekranas“ papildytas |
 | 2026-12-16 | Pratimo keitimas: pažymėtos serijos lieka prie senojo pratimo, naujas atsiranda po juo su likusiomis serijomis (jei likusių nėra – viena tuščia); be pažymėtų serijų – keičiama vietoje | Savininko pataisa TR-0.2; SPEC L6 patikslintas |
 | 2026-12-16 | „Atšaukti treniruotę“ turi patvirtinimą ekrane (ne naršyklės langas) ir išmeta visą treniruotę. Patvirtinimas užima ekraną vietoje pratimų sąrašo, kad abu mygtukai matytųsi be slinkimo; jis priklauso konkrečiai treniruotei, todėl nauja treniruotė prasideda be jo | Savininko pataisa TR-0.2 |
+| 2026-12-17 | Viena serija – viena eilutė 360 px: numeris, svoris + „kg“, „×“ + pakartojimai, RPE, varnelė; visi liečiami elementai bent 48 px (laukų plotis 66 ir 48 px, RPE mygtukas 52 px). Mygtukai − / + nerodomi nuolat, o atsiranda po eilute palietus lauką; atidaryta viena juosta visoje treniruotėje | Savininko pakeitimas po bandymo telefone; keičia 2026-12-16 dviejų eilučių sprendimą |
+| 2026-12-17 | Svorio − / + žingsnis pagal nutylėjimą 1,25 kg, keičiamas kiekvienam pratimui: 0,5; 1; 1,25; 2; 2,5; 5; 10 kg. Tai mygtukų žingsnis, ne įrangos `step_kg` (CSV nekeičiamas, jį naudos svorio siūlymai); duomenų modelyje – `button_step_kg` (įrangos `step_kg` – žr. 2026-12-17 įrašą žemiau) | Savininko sprendimas |
+| 2026-12-17 | Įrangos žingsnis `step_kg` duomenų modelyje: `train_exercises.step_kg` (pradinė reikšmė iš `pratimai.csv`) ir neprivalomas savininko pakeitimas `train_exercise_settings.step_kg`; mygtukų žingsnis lieka `button_step_kg` | Savininko pataisa: po TR-0.2 papildymo įrangos žingsniui nebuvo vietos modelyje. Pakeistas tik `ARCHITEKTURA.md`; lentelės kuriamos TR-1.1 |
+| 2026-12-17 | Talpinimas: Cloudflare Workers Static Assets su GitHub integracija (ne Pages), kaip EAT. Atskiras Worker `train` tame pačiame Cloudflare paskyroje; `wrangler.jsonc` (`assets.directory ./dist`, `not_found_handling single-page-application`, `workers_dev true`, `preview_urls false`). Kuriama tik iš `main` šakos. `eatntrain` saugykla nekeičiama | Savininko sprendimas TR-0.3 |
+| 2026-12-17 | Viešas adresas rodo tik išgalvotus eskizų duomenis su ženklu „Eskizas“. Raktų nėra: jų nėra nei kode, nei `dist/` | TR-0.3: adresą gali atidaryti bet kas; tikri duomenys atsiras tik po prisijungimo (TR-0.4) |
+| 2026-12-17 | Programa telefone išsaugoma service worker'iu (`sw.js`, kuriamas `scripts/postbuild-web.mjs` po `expo export`; versija – failų santrauka, `version.json`). Nauja versija įsidiegia fone ir **laukia**: rodomas mygtukas „Yra nauja versija – atnaujinti“, bet ne per aktyvią treniruotę (`src/train/domain/update-policy.ts`). Registruojasi tik surinktoje svetainėje, ne `npm run web` | TR-0.3: telefonas negali likti ant senos versijos, o atnaujinimas negali pertraukti treniruotės. Tikrina e2e testas (`e2e/pwa.spec.ts`) |
+| 2026-12-17 | Telefono bandymo ekrane (Nustatymai → „Telefono galimybių bandymas“) aiškiai atskirta: ką programa patikrino pati ir ką gali patvirtinti tik savininkas (taip / ne). iPhone elgsena laikoma neveikiančia ar nežinoma, kol savininkas neatsako; ekrano budėjimo užklausos priėmimas ar garso paleidimas nereiškia, kad telefone tai veikia | CLAUDE.md: iPhone elgsenų, kurių negalima patikrinti, neskelbti veikiančiomis |
+| 2026-12-17 | Piktograma: žalias kvadratas su baltu štanga (`scripts/make-icons.py`, `public/icons/*`, `assets/images/icon.png`, `favicon.png`); tai laikina, galima keisti | TR-0.3 reikia manifesto ir piktogramos |
+| 2026-12-17 | Service worker saugo programos apvalkalą po adresu „/“ (ne `/index.html`) ir niekada nesaugo nukreipto (`redirected`) atsakymo; failai su „@“ kelyje prašomi `%40` forma, bet saugomi pagal tikrą kelią. Cloudflare Workers Static Assets nukreipia (307) `/index.html` į „/“ ir „@“ į `%40`; išsaugotas nukreipimas naršyklėje duoda `net::ERR_FAILED` | Rasta peržiūros metu; atkartota su `wrangler dev`, patikrinta: atidarymas, perkrovimas, atidarymas be ryšio. E2E testų serveris (`e2e/static-server.ts`) elgiasi taip pat, o testas be pataisos krito |
+| 2026-12-17 | Ekrano budėjimas bandomas atskiru 2 min. bandymu (mygtukas Nustatymuose): budėjimas laikomas įjungtas, rodomas likęs laikas, nutraukimas pranešamas. Vien užklausos priėmimas nelaikomas įrodymu | Savininko pataisa TR-0.3; telefono „Auto-Lock“ bandymo metu – 30 s arba 1 min. |
 
 ## Bendro karkaso pakeitimai
 
@@ -35,3 +45,17 @@ Pradžia: `eatntrain` commit `88196ed` (0.1 karkasas). Čia įrašyk kiekvieną 
 | 2026-12-16 | `.env.example`, `scripts/db-types.mjs` | Nuoroda į TR-0.4 vietoj EAT užduoties 0.3 |
 | 2026-12-16 | `e2e/screens.spec.ts`, `src/__tests__/i18n.test.ts` | Tikrina TRAIN ekranus ir tekstus; EAT ekranų testai pašalinti |
 | 2026-12-16 | `src/platform/query-param.ts` (+ `.web.ts`) | Naujas: skaito `?bukle=` adreso parametrą būsenų peržiūrai; naršyklės galimybė už sąsajos pagal CLAUDE.md. Kiti bendri failai (`src/components`, `src/theme`) nekeisti |
+| 2026-12-17 | `app.json` | `web.lang = "lt"` (dokumento kalba) |
+| 2026-12-17 | `package.json` | `build:web` po `expo export` paleidžia `scripts/postbuild-web.mjs` (versija ir service worker) |
+| 2026-12-17 | `tsconfig.json` | `types` papildyta `node` (e2e testų statiniam serveriui) |
+| 2026-12-17 | `assets/images/icon.png`, `assets/images/favicon.png` | Pakeistos TRAIN piktogramomis |
+| 2026-12-17 | `src/platform/pwa.ts` (+ `.web.ts`), `src/platform/capabilities.ts` (+ `.web.ts`, `capability-types.ts`) | Nauji: service worker ir naršyklės galimybių tikrinimas už sąsajos |
+| 2026-12-17 | `public/` (`index.html`, `manifest.webmanifest`, `_headers`, `icons/`) | Nauji: Expo šablonas su manifestu ir iPhone žymomis, talpyklos antraštės. Pastaba: `output: single` ignoruoja `app/+html.tsx`, todėl naudojamas `public/index.html` |
+
+## TR-0.3 telefono bandymo rezultatai
+
+Užpildoma po savininko bandymo: iOS versija, kas patvirtinta „taip“, kas „ne“, kas nebandyta. Kol nėra savininko atsakymų, niekas čia nelaikoma veikiančiu.
+
+| Data | iOS versija | Rezultatai |
+| --- | --- | --- |
+| – | – | Dar nebandyta |
