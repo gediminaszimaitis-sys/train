@@ -4,7 +4,7 @@ Būsenos: `[ ]` nepradėta, `[~]` daroma, `[x]` savininko patvirtinta. Viena už
 
 ## 0 etapas. Pagrindas
 
-### [~] TR-0.1 Karkasas: pašalinti EAT, palikti bendrą pagrindą
+### [x] TR-0.1 Karkasas: pašalinti EAT, palikti bendrą pagrindą
 Saugykla yra `eatntrain` 0.1 karkaso kopija. Reikia tvarkingos tuščios TRAIN programos.
 
 Pašalinti:
@@ -27,8 +27,12 @@ Sukurti:
 
 **Baigta, kai:** `npm run check` ir `npm run test:e2e` praeina; `/` atidaro „Šiandien“; kode ir konfigūracijoje neliko EAT ekranų, tekstų ar nuorodų į ištrintus failus (minėti EAT galima tik `CLAUDE.md` ir `docs/train/` sujungimo aprašymuose).
 
-### [ ] TR-0.2 Ekranų eskizai su išgalvotais duomenimis
+### [x] TR-0.2 Ekranų eskizai su išgalvotais duomenimis
 - Daugiausia dėmesio treniruotės ekranui pagal SPEC; jis spaudomas, bet duomenų nesaugo.
+- Treniruotės ekranas: praėjusio karto skaičiai užpildyti iš anksto, varnelė serijai, svoris − / + arba ranka, laikmatis pažymėjus seriją, pratimo pridėjimas, keitimas ir perkėlimas, serijos tipas (apšilimas), pastaba, pabaigoje bendras RPE ir santrauka.
+- Šiandien: pradėti iš rutinos arba tuščią, įrašyti bėgimą ar dviratį. Istorija: sąrašas ir viena treniruotė. Pažanga: pratimo grafikas ir savaitės serijos pagal raumenį. Nustatymai: pratimai, rutinos, poilsio laikas.
+- Nedaryti: duomenų išsaugojimo, Supabase, Hevy importo, svorio siūlymų.
+- Testas: 3 pratimų treniruotė 360 px lange, šviesia ir tamsia tema.
 - **Baigta, kai:** savininkas išgalvotai „atlieka“ 3 pratimus ir patvirtina ekraną. Iki tol duomenų bazės nekurti.
 
 ### [ ] TR-0.3 Paskelbimas ir iPhone galimybių bandymas
