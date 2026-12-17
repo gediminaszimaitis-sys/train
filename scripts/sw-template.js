@@ -10,8 +10,12 @@ self.addEventListener('install', (event) => {
       const cache = await caches.open(CACHE);
       await Promise.all(
         FILES.map(async (file) => {
-          const res = await fetch(file, { cache: 'reload' });
+          // The host redirects paths containing "@" to the "%40" form, so ask for that form directly:
+          // a redirected response cannot be stored. It is kept under the original path, which is what the page requests.
+          const res = await fetch(file.split('/').map(encodeURIComponent).join('/'), { cache: 'reload' });
           if (!res.ok) throw new Error('Precache failed: ' + file + ' ' + res.status);
+          // A redirected response must never be stored: the browser refuses to use it for a page load (net::ERR_FAILED).
+          if (res.redirected) throw new Error('Precache failed: ' + file + ' was redirected');
           await cache.put(file, res);
         }),
       );
@@ -42,8 +46,8 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE);
-      // Every page address is the same single-page app, so it opens offline too.
-      if (req.mode === 'navigate') return (await cache.match('/index.html')) || fetch(req);
+      // Every page address is the same single-page app, kept under "/" (the host redirects /index.html to "/").
+      if (req.mode === 'navigate') return (await cache.match('/')) || fetch(req);
       return (await cache.match(req, { ignoreSearch: true })) || fetch(req);
     })(),
   );

@@ -25,6 +25,19 @@ export async function serveCopyOfDist() {
   cpSync("dist", dir, { recursive: true });
   const server: Server = createServer((req, res) => {
     const path = decodeURIComponent((req.url ?? "/").split("?")[0]);
+    // Cloudflare Workers Static Assets redirects /index.html to "/" (307); a cached redirect breaks later page loads.
+    if (path === '/index.html') {
+      res.writeHead(307, { Location: '/' });
+      res.end();
+      return;
+    }
+    // It also rewrites "@" in file paths to "%40" with a 307, which the font and icon files from node_modules rely on.
+    const rawPath = (req.url ?? '/').split('?')[0];
+    if (rawPath.includes('@')) {
+      res.writeHead(307, { Location: rawPath.replaceAll('@', '%40') });
+      res.end();
+      return;
+    }
     const safe = normalize(path).replace(/^(\.\.[/\\])+/, "");
     let file = join(dir, safe);
     let body: Buffer;

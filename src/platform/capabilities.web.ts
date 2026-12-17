@@ -91,7 +91,7 @@ export async function runCheck(id: CheckId): Promise<CheckResult> {
           n.startsWith("train-"),
         );
         if (names.length === 0) return fail("no-cache");
-        const shell = await caches.match("/index.html");
+        const shell = await caches.match("/");
         if (!shell) return fail("shell-missing");
         return navigator.serviceWorker.controller
           ? ok("controlling")
@@ -180,5 +180,31 @@ export async function copyText(text: string): Promise<boolean> {
     return true;
   } catch {
     return false;
+  }
+}
+
+type Sentinel = { release: () => Promise<void>; addEventListener: (t: 'release', l: () => void) => void };
+
+export async function acquireWakeLock(onLost: () => void): Promise<{ status: CheckResult['status']; detail: string; release: () => void }> {
+  const none = () => {};
+  const wl = (navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<Sentinel> } }).wakeLock;
+  if (!wl) return { status: 'unsupported', detail: 'missing', release: none };
+  try {
+    const lock = await wl.request('screen');
+    let released = false;
+    // The phone fires "release" when it takes the lock back; our own release() must not count as lost.
+    lock.addEventListener('release', () => {
+      if (!released) onLost();
+    });
+    return {
+      status: 'ok',
+      detail: 'acquired',
+      release: () => {
+        released = true;
+        void lock.release().catch(none);
+      },
+    };
+  } catch (e) {
+    return { status: 'fail', detail: errName(e), release: none };
   }
 }

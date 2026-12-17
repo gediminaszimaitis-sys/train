@@ -1,3 +1,4 @@
+import { wakeTestAt, wakeTestLost } from '../domain/wake-test';
 import {
   buildReport,
   EMPTY_RESULTS,
@@ -72,5 +73,17 @@ describe("phone test results", () => {
       `Pyptelėjimą girdėjau užrakinus telefoną: ${t.answerNone}`,
     );
     expect(text).not.toContain(`: ${t.yes}`);
+  });
+});
+
+describe('wake test', () => {
+  it('ends by its fixed end time', () => {
+    const run = { phase: 'running', endsAt: 1000 } as const;
+    expect(wakeTestAt(run, 999)).toBe(run);
+    expect(wakeTestAt(run, 1000)).toEqual({ phase: 'done' });
+  });
+  it('reports a lock the phone took back, and ignores it when not running', () => {
+    expect(wakeTestLost({ phase: 'running', endsAt: 120_000 }, 31_400, 0)).toEqual({ phase: 'lost', afterS: 31 });
+    expect(wakeTestLost({ phase: 'done' }, 5, 0)).toEqual({ phase: 'done' });
   });
 });

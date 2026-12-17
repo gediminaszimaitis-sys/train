@@ -57,9 +57,19 @@ test("opens with no connection after the first visit", async ({ browser }) => {
     await page.evaluate(() => navigator.serviceWorker.ready);
     await expect
       .poll(() =>
-        page.evaluate(async () => !!(await caches.match("/index.html"))),
+        page.evaluate(async () => !!(await caches.match("/"))),
       )
       .toBe(true);
+    // Nothing redirected may be kept: the browser refuses to open a page from a stored redirect.
+    const redirected = await page.evaluate(async () => {
+      const out: string[] = [];
+      for (const key of await caches.keys()) {
+        const cache = await caches.open(key);
+        for (const req of await cache.keys()) if ((await cache.match(req))?.redirected) out.push(req.url);
+      }
+      return out;
+    });
+    expect(redirected).toEqual([]);
     await page.reload(); // now controlled by the service worker
     await expect
       .poll(() => page.evaluate(() => !!navigator.serviceWorker.controller))
@@ -145,4 +155,32 @@ test("a new version waits, is offered outside workouts only, and takes over when
     await context.close();
     await site.close();
   }
+});
+
+test('the 2-minute wake test reports a lock the phone took back, and can be restarted', async ({ page }) => {
+  await page.addInitScript(() => {
+    const listeners: (() => void)[] = [];
+    (window as unknown as { __loseLock: () => void }).__loseLock = () => listeners.splice(0).forEach((l) => l());
+    Object.defineProperty(navigator, 'wakeLock', {
+      configurable: true,
+      value: {
+        request: async () => ({
+          release: async () => {},
+          addEventListener: (_t: string, l: () => void) => listeners.push(l),
+        }),
+      },
+    });
+  });
+  await page.goto('/train/nustatymai');
+  const start = page.getByRole('button', { name: lt.phoneTest.wakeStart, exact: true });
+  await start.scrollIntoViewIfNeeded();
+  await start.click();
+  await expect(page.getByText(/^Budėjimas įjungtas, liko 1:5\d|^Budėjimas įjungtas, liko 2:00/)).toBeVisible();
+  await page.evaluate(() => (window as unknown as { __loseLock: () => void }).__loseLock());
+  await expect(page.getByText(/Telefonas nutraukė budėjimą po \d+ s/)).toBeVisible();
+  await expect(page.getByText(/Budėjimas įjungtas, liko/)).toHaveCount(0);
+  await start.click();
+  await expect(page.getByText(/Budėjimas įjungtas, liko/)).toBeVisible();
+  await page.getByRole('button', { name: lt.phoneTest.wakeStop, exact: true }).click();
+  await expect(start).toBeVisible();
 });

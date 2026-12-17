@@ -215,6 +215,18 @@ export const trainLt = {
     updateAvailable: "Yra nauja versija.",
     updateError: "Nepavyko patikrinti (gal nėra ryšio).",
     updateUnsupported: "Atnaujinimai čia nepalaikomi.",
+    wakeTitle: "Ekrano budėjimo bandymas",
+    wakeBody:
+      "Prieš bandymą Nustatymai → Ekranas ir ryškumas → Automatinis užrakinimas pasirinkite 30 sek. arba 1 min. Paspauskite mygtuką ir 2 min. nelieskite telefono, bet nepalikite programos.",
+    wakeStart: "Pradėti 2 min. budėjimo bandymą",
+    wakeStop: "Nutraukti bandymą",
+    wakeLeft: (clock: string) => `Budėjimas įjungtas, liko ${clock}`,
+    wakeDone:
+      "Bandymas baigtas: telefonas leido laikyti ekraną įjungtą visą laiką. Dabar atsakykite žemiau, ar ekranas tikrai nepritemo.",
+    wakeLost: (s: number) =>
+      `Telefonas nutraukė budėjimą po ${s} s (arba ekranas buvo užrakintas). Grįžus į programą bandymą reikia pradėti iš naujo.`,
+    wakeFailed: (d: string) => `Budėjimo įjungti nepavyko (${d}).`,
+    wakeUnsupported: "Ši naršyklė ekrano budėjimo nepalaiko.",
     timerTitle: "Laikmatis ir garsas",
     timerBody:
       "Paspauskite „Pradėti 30 s“, tuoj pat užrakinkite telefoną ir palaukite. Praėjus 30 s turėtų pasigirsti pyptelėjimas. Atrakinę pažiūrėkite, ar laikmatis rodo tiesą.",
@@ -234,7 +246,7 @@ export const trainLt = {
       iconName:
         "Piktograma ir pavadinimas „TRAIN“ pagrindiniame ekrane atrodo tinkamai",
       awake:
-        "Ekranas neužgeso per 2 min., kol programa buvo atidaryta ir nelietėte",
+        "Per 2 min. budėjimo bandymą ekranas nepritemo ir neužgeso (nelietėte)",
       beepUnlocked:
         "Pyptelėjimą girdėjau (telefonas atrakintas, garsas įjungtas)",
       beepLocked: "Pyptelėjimą girdėjau užrakinus telefoną",
@@ -243,7 +255,7 @@ export const trainLt = {
       dataKept: "Uždarius ir vėl atidarius programą bandymo užrašas išliko",
     },
     questionHints: {
-      awake: "Palikite šį ekraną atidarytą 2 min.",
+      awake: "Naudokite „Pradėti 2 min. budėjimo bandymą“ aukščiau.",
       offline:
         "Pirmiau bent kartą atidarykite su internetu, tada įjunkite lėktuvo režimą ir atidarykite iš pagrindinio ekrano.",
       dataKept:

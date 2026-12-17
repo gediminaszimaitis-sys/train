@@ -265,7 +265,15 @@ for (const scheme of ['light', 'dark'] as const) {
       await tick(page, PRESS, '1').click();
       await expect(tick(page, PRESS, '1')).toBeChecked();
       await r.click();
+      // The field selects all its text after focus (selectTextOnFocus). Wait until that has happened, otherwise
+      // the selection can land after "End" and the first Backspace would delete everything.
+      await expect
+        .poll(() => r.evaluate((el: HTMLInputElement) => `${el.selectionStart}-${el.selectionEnd}`))
+        .toBe('0-2');
       await r.press('End');
+      await expect
+        .poll(() => r.evaluate((el: HTMLInputElement) => `${el.selectionStart}-${el.selectionEnd}`))
+        .toBe('2-2');
       await r.press('Backspace'); // "1"
       await expect(r).toHaveValue('1');
       await r.press('Backspace'); // ""

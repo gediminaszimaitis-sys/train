@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 
 import {
+  acquireWakeLock,
   CHECK_IDS,
   copyText,
   loadStored,
@@ -22,6 +23,7 @@ import {
   type CheckResult,
   type StoredResults,
 } from "../domain/capability-report";
+import { WAKE_TEST_S, wakeTestAt, wakeTestLost, type WakeTestState } from '../domain/wake-test';
 import { formatClock, remainingSeconds } from "../domain/rest-timer";
 import { trainLt as lt } from "../i18n/lt";
 import { useNow } from "./use-now";
@@ -60,7 +62,9 @@ export function CapabilityTest() {
   const [hiddenFor, setHiddenFor] = useState<number | null>(null);
   const hiddenSince = useRef<number | null>(null);
   const [copyMsg, setCopyMsg] = useState<string | null>(null);
-  const now = useNow(timerEnd !== null);
+  const [wake, setWake] = useState<WakeTestState>({ phase: 'idle' });
+  const wakeRelease = useRef<() => void>(() => {});
+  const now = useNow(timerEnd !== null || wake.phase === 'running');
 
   const update = useCallback((next: StoredResults) => {
     setResults(next);
@@ -113,10 +117,40 @@ export function CapabilityTest() {
     scheduleBeep(TIMER_S);
   }
 
+  function stopWake() {
+    wakeRelease.current();
+    wakeRelease.current = () => {};
+  }
+
+  async function startWake() {
+    stopWake();
+    const startedAt = Date.now();
+    const r = await acquireWakeLock(() => setWake((w) => wakeTestLost(w, Date.now(), startedAt)));
+    if (r.status === 'ok') {
+      wakeRelease.current = r.release;
+      setWake({ phase: 'running', endsAt: startedAt + WAKE_TEST_S * 1000 });
+    } else {
+      setWake({ phase: 'failed', detail: r.status === 'unsupported' ? 'unsupported' : r.detail });
+    }
+  }
+
   async function copy() {
     const text = buildReport(results, checks, CHECK_IDS, reportLabels, version);
     setCopyMsg((await copyText(text)) ? t.copied : t.copyFailed);
   }
+
+  // The test ends by its fixed end time (derived, not counted), then the lock is given back.
+  const wakeView = wakeTestAt(wake, now);
+  const wakeDone = wakeView.phase === 'done';
+  useEffect(() => {
+    if (wakeDone) {
+      wakeRelease.current();
+      wakeRelease.current = () => {};
+    }
+  }, [wakeDone]);
+  const wakeLeft = wakeView.phase === 'running' ? remainingSeconds(wakeView.endsAt, now) : 0;
+
+  useEffect(() => () => wakeRelease.current(), []);
 
   const left = timerEnd === null ? null : remainingSeconds(timerEnd, now);
   const reportText = buildReport(
@@ -190,6 +224,34 @@ export function CapabilityTest() {
         {updateMsg ? (
           <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>
             {updateMsg}
+          </Text>
+        ) : null}
+      </Card>
+
+      <Card label={t.wakeTitle}>
+        <Text style={[styles.heading, { color: colors.text }]}>{t.wakeTitle}</Text>
+        <Muted>{t.wakeBody}</Muted>
+        {wakeView.phase === 'running' ? (
+          <Btn
+            label={t.wakeStop}
+            onPress={() => {
+              stopWake();
+              setWake({ phase: 'idle' });
+            }}
+          />
+        ) : (
+          <Btn variant="primary" label={t.wakeStart} onPress={() => void startWake()} />
+        )}
+        {wakeView.phase === 'running' ? (
+          <Text accessibilityLiveRegion="polite" style={[styles.clock, { color: colors.text }]}>
+            {t.wakeLeft(formatClock(wakeLeft))}
+          </Text>
+        ) : null}
+        {wakeView.phase === 'done' ? <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>{t.wakeDone}</Text> : null}
+        {wakeView.phase === 'lost' ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger }}>{`✗ ${t.wakeLost(wakeView.afterS)}`}</Text> : null}
+        {wakeView.phase === 'failed' ? (
+          <Text accessibilityLiveRegion="polite" style={{ color: colors.danger }}>
+            {wakeView.detail === 'unsupported' ? t.wakeUnsupported : t.wakeFailed(wakeView.detail)}
           </Text>
         ) : null}
       </Card>

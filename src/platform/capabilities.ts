@@ -21,3 +21,8 @@ export function saveStored(_value: string): void {}
 export async function copyText(_text: string): Promise<boolean> {
   return false;
 }
+
+/** Keeps the screen awake until `release()`. `onLost` runs if the phone ends it (e.g. the screen was locked or the app hidden). */
+export async function acquireWakeLock(_onLost: () => void): Promise<{ status: CheckResult['status']; detail: string; release: () => void }> {
+  return { status: 'unsupported', detail: 'native', release: () => {} };
+}
