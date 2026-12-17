@@ -23,6 +23,8 @@
 | 2026-12-16 | Pakartojimai – sveikas skaičius 1–1000; kitos reikšmės (0, kablelis, tuščia) yra `null`. Pažymėtai serijai ištrynus pakartojimus, išėjus iš lauko grąžinamas skaičius, buvęs įeinant į lauką (ne tarpinis, pvz. „1“ trinant „12“) | Savininko pataisa TR-0.2; SPEC „Treniruotės ekranas“ papildytas |
 | 2026-12-16 | Pratimo keitimas: pažymėtos serijos lieka prie senojo pratimo, naujas atsiranda po juo su likusiomis serijomis (jei likusių nėra – viena tuščia); be pažymėtų serijų – keičiama vietoje | Savininko pataisa TR-0.2; SPEC L6 patikslintas |
 | 2026-12-16 | „Atšaukti treniruotę“ turi patvirtinimą ekrane (ne naršyklės langas) ir išmeta visą treniruotę. Patvirtinimas užima ekraną vietoje pratimų sąrašo, kad abu mygtukai matytųsi be slinkimo; jis priklauso konkrečiai treniruotei, todėl nauja treniruotė prasideda be jo | Savininko pataisa TR-0.2 |
+| 2026-12-17 | Viena serija – viena eilutė 360 px: numeris, svoris + „kg“, „×“ + pakartojimai, RPE, varnelė; visi liečiami elementai bent 48 px (laukų plotis 66 ir 48 px, RPE mygtukas 52 px). Mygtukai − / + nerodomi nuolat, o atsiranda po eilute palietus lauką; atidaryta viena juosta visoje treniruotėje | Savininko pakeitimas po bandymo telefone; keičia 2026-12-16 dviejų eilučių sprendimą |
+| 2026-12-17 | Svorio − / + žingsnis pagal nutylėjimą 1,25 kg, keičiamas kiekvienam pratimui: 0,5; 1; 1,25; 2; 2,5; 5; 10 kg. Tai mygtukų žingsnis, ne įrangos `step_kg` (CSV nekeičiamas, jį naudos svorio siūlymai); duomenų modelyje – `button_step_kg` | Savininko sprendimas |
 
 ## Bendro karkaso pakeitimai
 

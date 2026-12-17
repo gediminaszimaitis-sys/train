@@ -59,5 +59,5 @@ export function NumberField({ value, placeholder = null, onChange, label, max = 
 }
 
 const styles = StyleSheet.create({
-  input: { borderWidth: 1, borderRadius: 10, textAlign: 'center', fontSize: 18, fontWeight: '600', paddingHorizontal: 2 },
+  input: { borderWidth: 1, borderRadius: 10, textAlign: 'center', fontSize: 17, fontWeight: '600', paddingHorizontal: 2 },
 });

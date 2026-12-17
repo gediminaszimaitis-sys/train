@@ -62,13 +62,13 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.screenshot({ path: `${SHOT_DIR}/4-serija-rpe-poilsis-${scheme}.png` });
       await picker.getByRole('button', { name: 'RPE 8,5', exact: true }).click();
       await expect(picker).toBeHidden();
-      await expect(setRow(page, PRESS, '1').getByText('RPE 8,5')).toBeVisible();
+      await expect(setRow(page, PRESS, '1').getByRole('button', { name: 'RPE 8,5', exact: true })).toBeVisible();
 
       // Set 2: ticked without RPE – allowed, RPE stays unknown.
       await tick(page, PRESS, '2').click();
       await expect(tick(page, PRESS, '2')).toBeChecked();
       await setRow(page, PRESS, '2').getByRole('group', { name: lt.workout.rpePrompt }).getByRole('button', { name: lt.workout.rpeClose }).click();
-      await expect(setRow(page, PRESS, '2').getByText(lt.workout.rpeNone)).toBeVisible();
+      await expect(setRow(page, PRESS, '2').getByRole('button', { name: `${lt.workout.rpeButton}: ${lt.workout.rpeClear.toLowerCase()}` })).toBeVisible();
 
       // Set 3: typed with a comma in the weight.
       await weight(page, PRESS, '3').fill('67,5');
@@ -88,8 +88,9 @@ for (const scheme of ['light', 'dark'] as const) {
       await reps(page, SHOULDER, '1').fill('8');
       await tick(page, SHOULDER, '1').click();
       await expect(weight(page, SHOULDER, '1')).toHaveValue('22,5');
+      await weight(page, SHOULDER, '2').click(); // touching the field opens the − / + bar
       await setRow(page, SHOULDER, '2').getByRole('button', { name: lt.workout.weightPlus }).click();
-      await expect(weight(page, SHOULDER, '2')).toHaveValue('22,5'); // grey 20 + one step of 2.5
+      await expect(weight(page, SHOULDER, '2')).toHaveValue('21,25'); // grey 20 + the default step 1.25
       await tick(page, SHOULDER, '2').click();
       await expect(tick(page, SHOULDER, '2')).toBeChecked();
 
@@ -225,6 +226,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
       // The − button stops at 1.
       await r.fill('1');
+      await r.click(); // opens the reps bar
       await setRow(page, PRESS, '1').getByRole('button', { name: lt.workout.repsMinus }).click();
       await expect(r).toHaveValue('1');
 
@@ -347,6 +349,133 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.getByRole('button', { name: 'Kojos', exact: true })).toBeVisible();
       await page.getByRole('tab', { name: lt.tabs.workout }).click();
       await expect(page.getByText(lt.screens.workout.emptyTitle)).toBeVisible();
+    });
+
+    test('one set is one row at 360 px: 101,25 kg × 12, RPE 9,5', async ({ page }) => {
+      await page.goto('/train');
+      await page.getByRole('button', { name: 'Stūmimas', exact: true }).click();
+      await weight(page, PRESS, '1').fill('101,25');
+      await reps(page, PRESS, '1').fill('12');
+      await tick(page, PRESS, '1').click();
+      await setRow(page, PRESS, '1').getByRole('group', { name: lt.workout.rpePrompt }).getByRole('button', { name: 'RPE 9,5', exact: true }).click();
+      const row = setRow(page, PRESS, '1');
+      await expect(row.getByRole('button', { name: 'RPE 9,5', exact: true })).toBeVisible();
+      await expect(weight(page, PRESS, '1')).toHaveValue('101,25');
+      await tick(page, PRESS, '1').click(); // untick so the bar-free row can be measured; ticked state is checked below
+      await tick(page, PRESS, '1').click();
+      await expect(tick(page, PRESS, '1')).toBeChecked();
+      // The tick opens the RPE picker again; close it so only the row is measured.
+      const picker = row.getByRole('group', { name: lt.workout.rpePrompt });
+      if (await picker.isVisible()) await picker.getByRole('button', { name: lt.workout.rpeClose }).click();
+
+      const parts = [
+        row.getByRole('button', { name: /keisti tipą/ }),
+        weight(page, PRESS, '1'),
+        reps(page, PRESS, '1'),
+        row.getByRole('button', { name: 'RPE 9,5', exact: true }),
+        tick(page, PRESS, '1'),
+      ];
+      const boxes = [];
+      for (const p of parts) {
+        const b = await p.boundingBox();
+        expect(b).not.toBeNull();
+        boxes.push(b!);
+      }
+      // All in one row (same top), left to right in order, inside the 360 px screen, each at least 48 px high.
+      for (const b of boxes) {
+        expect(Math.abs(b.y - boxes[0].y)).toBeLessThanOrEqual(1);
+        expect(b.height).toBeGreaterThanOrEqual(47.5);
+        expect(b.x).toBeGreaterThanOrEqual(0);
+        expect(b.x + b.width).toBeLessThanOrEqual(360);
+      }
+      for (let i = 1; i < boxes.length; i++) expect(boxes[i].x).toBeGreaterThanOrEqual(boxes[i - 1].x + boxes[i - 1].width - 0.5);
+      // Touch targets that are buttons are at least 48 px wide too.
+      for (const i of [0, 3, 4]) expect(boxes[i].width).toBeGreaterThanOrEqual(47.5);
+      // "kg" and "×" are on the same row, and the numbers are not cut off.
+      await expect(row.getByText(lt.units.kg, { exact: true })).toBeVisible();
+      await expect(row.getByText('×', { exact: true })).toBeVisible();
+      for (const input of [weight(page, PRESS, '1'), reps(page, PRESS, '1')]) {
+        expect(await input.evaluate((el) => (el as HTMLInputElement).scrollWidth <= (el as HTMLInputElement).clientWidth)).toBe(true);
+      }
+      await assertFits(page);
+      await page.screenshot({ path: `${SHOT_DIR}/15-viena-eilute-${scheme}.png` });
+    });
+
+    test('the − / + bar opens on touching a field, stays while used, one at a time, closes on tick', async ({ page }) => {
+      await page.goto('/train');
+      await page.getByRole('button', { name: 'Stūmimas', exact: true }).click();
+      const bars = page.getByRole('group', { name: /keitimas$/ });
+      const minusPlus = page.getByRole('button', { name: /^(Sumažinti|Padidinti) (svorį|pakartojimus)$/ });
+
+      // Not shown all the time.
+      await expect(minusPlus).toHaveCount(0);
+
+      // Touching the weight field opens the bar under that row, with the current step visible.
+      await weight(page, PRESS, '1').fill('60');
+      await expect(bars).toHaveCount(1);
+      const row1 = await setRow(page, PRESS, '1').getByRole('button', { name: /keisti tipą/ }).boundingBox();
+      const plus = setRow(page, PRESS, '1').getByRole('button', { name: lt.workout.weightPlus });
+      expect((await plus.boundingBox())!.y).toBeGreaterThan(row1!.y + row1!.height - 1);
+      await expect(setRow(page, PRESS, '1').getByText('žingsnis 1,25 kg')).toBeVisible();
+      await assertFits(page);
+      await page.screenshot({ path: `${SHOT_DIR}/16-juosta-svoris-${scheme}.png` });
+
+      // 60 + one press = 61,25; the bar stays open and the keyboard is not asked for again (field not focused).
+      await plus.click();
+      await expect(weight(page, PRESS, '1')).toHaveValue('61,25');
+      await expect(bars).toHaveCount(1);
+      await expect(weight(page, PRESS, '1')).not.toBeFocused();
+      await plus.click();
+      await expect(weight(page, PRESS, '1')).toHaveValue('62,5');
+      await setRow(page, PRESS, '1').getByRole('button', { name: lt.workout.weightMinus }).click();
+      await expect(weight(page, PRESS, '1')).toHaveValue('61,25');
+      await expect(bars).toHaveCount(1);
+
+      // Touching a reps field in another exercise moves the one open bar there.
+      await reps(page, SHOULDER, '2').click();
+      await expect(bars).toHaveCount(1);
+      await expect(setRow(page, SHOULDER, '2').getByRole('group', { name: lt.workout.repsBar })).toBeVisible();
+      await expect(setRow(page, PRESS, '1').getByRole('group', { name: /keitimas$/ })).toBeHidden();
+      await expect(setRow(page, SHOULDER, '2').getByText(`${lt.workout.stepLabel} 1`, { exact: true })).toBeVisible();
+      await page.screenshot({ path: `${SHOT_DIR}/17-juosta-pakartojimai-${scheme}.png` });
+
+      // Ticking the set closes the bar.
+      await tick(page, SHOULDER, '2').click();
+      await expect(tick(page, SHOULDER, '2')).toBeChecked();
+      await expect(bars).toHaveCount(0);
+
+      // Typing by hand still works.
+      await weight(page, PRESS, '2').fill('62.5');
+      await expect(weight(page, PRESS, '2')).toHaveValue('62.5');
+    });
+
+    test('the weight step is per exercise: 0.5–10 kg, default 1,25', async ({ page }) => {
+      await page.goto('/train');
+      await page.getByRole('button', { name: 'Stūmimas', exact: true }).click();
+      await card(page, PRESS).getByRole('button', { name: `${lt.workout.menu}: ${PRESS}` }).click();
+      const menu = card(page, PRESS);
+      await expect(menu).toContainText('1,25 kg');
+      await menu.getByRole('button', { name: `${lt.workout.stepPlus}: ${PRESS}` }).click();
+      await expect(menu).toContainText('2 kg');
+      await menu.getByRole('button', { name: `${lt.workout.stepPlus}: ${PRESS}` }).click();
+      await menu.getByRole('button', { name: `${lt.workout.stepPlus}: ${PRESS}` }).click();
+      await expect(menu).toContainText('5 kg');
+
+      await weight(page, PRESS, '1').fill('60');
+      await setRow(page, PRESS, '1').getByRole('button', { name: lt.workout.weightPlus }).click();
+      await expect(weight(page, PRESS, '1')).toHaveValue('65');
+      await expect(setRow(page, PRESS, '1').getByText('žingsnis 5 kg')).toBeVisible();
+
+      // Another exercise keeps the default.
+      await weight(page, SHOULDER, '1').fill('20');
+      await setRow(page, SHOULDER, '1').getByRole('button', { name: lt.workout.weightPlus }).click();
+      await expect(weight(page, SHOULDER, '1')).toHaveValue('21,25');
+
+      // The ends of the list: 0,5 and 10.
+      for (let i = 0; i < 6; i++) await menu.getByRole('button', { name: `${lt.workout.stepPlus}: ${PRESS}` }).click();
+      await expect(menu).toContainText('10 kg');
+      for (let i = 0; i < 8; i++) await menu.getByRole('button', { name: `${lt.workout.stepMinus}: ${PRESS}` }).click();
+      await expect(menu).toContainText('0,5 kg');
     });
   });
 }

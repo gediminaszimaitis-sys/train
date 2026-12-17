@@ -43,7 +43,7 @@ Bendra: `id uuid`, `user_id uuid`, `created_at`, `updated_at`. Vaikinės lentel�
 | `train_exercises` | `user_id` (tuščias – bendras pratimas), `name_lt`, `kind` (strength, time, cardio), `load_kind` (external, per_hand, bodyweight, assisted, none), `equipment`, `archived_at` |
 | `train_exercise_muscles` | `exercise_id`, `muscle`, `share` (1 arba 0,5) |
 | `train_exercise_aliases` | `user_id`, `source`, `external_name`, `exercise_id` |
-| `train_exercise_settings` | `user_id`, `exercise_id`, `rep_min`, `rep_max`, `target_rpe`, `rest_s`, `step_kg` |
+| `train_exercise_settings` | `user_id`, `exercise_id`, `rep_min`, `rep_max`, `target_rpe`, `rest_s`, `button_step_kg` (svorio − / + mygtukų žingsnis, pagal nutylėjimą 1,25) |
 | `train_routines` | `name`, `position`, `archived_at` |
 | `train_routine_exercises` | `routine_id`, `exercise_id`, `position`, `sets`, `superset_group`, `note` |
 | `train_workouts` | `name`, `status` (active, done), `started_at`, `ended_at`, `local_date`, `routine_id`, `session_rpe`, `note`, `source`, `external_key`, `revision`, `deleted_at` |
@@ -56,6 +56,8 @@ Bendra: `id uuid`, `user_id uuid`, `created_at`, `updated_at`. Vaikinės lentel�
 | `train_notes` | `workout_id` arba `week_start`, `body`, `origin` (owner, ai) |
 
 Ribos bazėje: svoris 0–1000, pakartojimai 0–1000, RPE 1–10 kas 0,5 (arba `null`), `ended_at ≥ started_at`. Unikalu: (`user_id`, `source`, `external_key`).
+
+Du skirtingi žingsniai: `button_step_kg` (`train_exercise_settings`) yra mygtukų − / + žingsnis, o įrangos žingsnis `step_kg` ateina iš `data/train/pratimai.csv` ir jį naudos svorio siūlymai. Jų nesumaišyti.
 
 Kūno svorį ir apimtis registruoja EAT. TRAIN jų neregistruoja ir lentelės nekuria; po sujungimo skaitys iš EAT `measurements`.
 

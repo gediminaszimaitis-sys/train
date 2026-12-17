@@ -13,27 +13,28 @@ export type SketchExercise = {
   id: string;
   nameLt: string;
   loadKind: LoadKind;
-  stepKg: number;
+  /** Equipment step (like `step_kg` in pratimai.csv). Not the weight-button step: see domain/weight-step.ts. */
+  equipmentStepKg: number;
   muscles: MuscleMap;
 };
 
 export const EXERCISES: SketchExercise[] = [
-  { id: 'chest-press-machine', nameLt: 'Krūtinės spaudimas treniruokliu', loadKind: 'external', stepKg: 5, muscles: { primary: 'chest', secondary: ['triceps', 'front_delt'] } },
-  { id: 'bench-press-db', nameLt: 'Hantelių spaudimas gulint', loadKind: 'per_hand', stepKg: 2.5, muscles: { primary: 'chest', secondary: ['triceps', 'front_delt'] } },
-  { id: 'shoulder-press-db', nameLt: 'Hantelių spaudimas virš galvos', loadKind: 'per_hand', stepKg: 2.5, muscles: { primary: 'front_delt', secondary: ['triceps', 'side_delt'] } },
-  { id: 'lateral-raise-db', nameLt: 'Hantelių kėlimas į šonus', loadKind: 'per_hand', stepKg: 1, muscles: { primary: 'side_delt', secondary: [] } },
-  { id: 'triceps-rope-pushdown', nameLt: 'Tricepso tiesimas žemyn su virve', loadKind: 'external', stepKg: 2.5, muscles: { primary: 'triceps', secondary: [] } },
-  { id: 'lat-pulldown', nameLt: 'Viršutinio bloko trauka žemyn', loadKind: 'external', stepKg: 5, muscles: { primary: 'back', secondary: ['biceps'] } },
-  { id: 'barbell-row', nameLt: 'Štangos trauka pasilenkus', loadKind: 'external', stepKg: 2.5, muscles: { primary: 'back', secondary: ['biceps', 'rear_delt'] } },
-  { id: 'bicep-curl-db', nameLt: 'Bicepso lenkimas su hanteliais', loadKind: 'per_hand', stepKg: 2.5, muscles: { primary: 'biceps', secondary: ['forearms'] } },
-  { id: 'squat-barbell', nameLt: 'Pritūpimai su štanga', loadKind: 'external', stepKg: 2.5, muscles: { primary: 'quads', secondary: ['glutes', 'lower_back'] } },
-  { id: 'leg-press-machine', nameLt: 'Kojų spaudimas treniruokliu', loadKind: 'external', stepKg: 10, muscles: { primary: 'quads', secondary: ['glutes'] } },
-  { id: 'rdl-db', nameLt: 'Rumuniška trauka su hanteliais', loadKind: 'per_hand', stepKg: 2.5, muscles: { primary: 'hamstrings', secondary: ['glutes', 'lower_back'] } },
-  { id: 'calf-raise-machine', nameLt: 'Blauzdų kėlimas treniruokliu', loadKind: 'external', stepKg: 5, muscles: { primary: 'calves', secondary: [] } },
+  { id: 'chest-press-machine', nameLt: 'Krūtinės spaudimas treniruokliu', loadKind: 'external', equipmentStepKg: 5, muscles: { primary: 'chest', secondary: ['triceps', 'front_delt'] } },
+  { id: 'bench-press-db', nameLt: 'Hantelių spaudimas gulint', loadKind: 'per_hand', equipmentStepKg: 2.5, muscles: { primary: 'chest', secondary: ['triceps', 'front_delt'] } },
+  { id: 'shoulder-press-db', nameLt: 'Hantelių spaudimas virš galvos', loadKind: 'per_hand', equipmentStepKg: 2.5, muscles: { primary: 'front_delt', secondary: ['triceps', 'side_delt'] } },
+  { id: 'lateral-raise-db', nameLt: 'Hantelių kėlimas į šonus', loadKind: 'per_hand', equipmentStepKg: 1, muscles: { primary: 'side_delt', secondary: [] } },
+  { id: 'triceps-rope-pushdown', nameLt: 'Tricepso tiesimas žemyn su virve', loadKind: 'external', equipmentStepKg: 2.5, muscles: { primary: 'triceps', secondary: [] } },
+  { id: 'lat-pulldown', nameLt: 'Viršutinio bloko trauka žemyn', loadKind: 'external', equipmentStepKg: 5, muscles: { primary: 'back', secondary: ['biceps'] } },
+  { id: 'barbell-row', nameLt: 'Štangos trauka pasilenkus', loadKind: 'external', equipmentStepKg: 2.5, muscles: { primary: 'back', secondary: ['biceps', 'rear_delt'] } },
+  { id: 'bicep-curl-db', nameLt: 'Bicepso lenkimas su hanteliais', loadKind: 'per_hand', equipmentStepKg: 2.5, muscles: { primary: 'biceps', secondary: ['forearms'] } },
+  { id: 'squat-barbell', nameLt: 'Pritūpimai su štanga', loadKind: 'external', equipmentStepKg: 2.5, muscles: { primary: 'quads', secondary: ['glutes', 'lower_back'] } },
+  { id: 'leg-press-machine', nameLt: 'Kojų spaudimas treniruokliu', loadKind: 'external', equipmentStepKg: 10, muscles: { primary: 'quads', secondary: ['glutes'] } },
+  { id: 'rdl-db', nameLt: 'Rumuniška trauka su hanteliais', loadKind: 'per_hand', equipmentStepKg: 2.5, muscles: { primary: 'hamstrings', secondary: ['glutes', 'lower_back'] } },
+  { id: 'calf-raise-machine', nameLt: 'Blauzdų kėlimas treniruokliu', loadKind: 'external', equipmentStepKg: 5, muscles: { primary: 'calves', secondary: [] } },
 ];
 
 export const exerciseById = (id: string): SketchExercise =>
-  EXERCISES.find((e) => e.id === id) ?? { id, nameLt: id, loadKind: 'external', stepKg: 2.5, muscles: { primary: 'chest', secondary: [] } };
+  EXERCISES.find((e) => e.id === id) ?? { id, nameLt: id, loadKind: 'external', equipmentStepKg: 2.5, muscles: { primary: 'chest', secondary: [] } };
 
 export const musclesOf = (id: string): MuscleMap | undefined => EXERCISES.find((e) => e.id === id)?.muscles;
 
@@ -112,7 +113,7 @@ const BASE: Record<string, { w: number; reps: number; rpe: (number | null)[] }> 
 
 function sessionSets(exerciseId: string, week: number, first: boolean): SetResult[] {
   const b = BASE[exerciseId];
-  const step = exerciseById(exerciseId).stepKg;
+  const step = exerciseById(exerciseId).equipmentStepKg;
   const w = b.w + Math.floor((week + 1) / 2) * step;
   const sets: SetResult[] = [];
   if (first) sets.push({ type: 'warmup', weight: Math.round((w * 0.5) / step) * step, reps: 10, rpe: null });

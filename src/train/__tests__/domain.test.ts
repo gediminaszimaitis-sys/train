@@ -1,6 +1,7 @@
 import { cardioMetricKind, paceSecPerKm, speedKmh } from '../domain/cardio';
 import { bestE1rm, e1rm, formatLastTime, sessionLoad, weekStartOf, weeklyMuscleSets, type SetResult } from '../domain/metrics';
 import { formatDecimal, normalizeSearch, parseDecimal } from '../domain/numbers';
+import { DEFAULT_WEIGHT_STEP_KG, isAllowedWeightStep, shiftWeightStep, WEIGHT_STEP_OPTIONS } from '../domain/weight-step';
 import { clampRest, DEFAULT_REST_S, formatClock, remainingSeconds } from '../domain/rest-timer';
 
 describe('numbers', () => {
@@ -100,5 +101,23 @@ describe('metrics', () => {
     expect(formatLastTime(sets, formatDecimal)).toBe('60 × 12, 12, 12 · RPE 8,5');
     expect(formatLastTime([set(60, 12), set(62.5, 10)], formatDecimal)).toBe('60 × 12 · 62,5 × 10 · RPE –');
     expect(formatLastTime([set(30, 10, 7, 'warmup')], formatDecimal)).toBe('');
+  });
+});
+
+describe('weight button step', () => {
+  it('defaults to 1.25 kg and offers 0.5, 1, 1.25, 2, 2.5, 5, 10', () => {
+    expect(DEFAULT_WEIGHT_STEP_KG).toBe(1.25);
+    expect([...WEIGHT_STEP_OPTIONS]).toEqual([0.5, 1, 1.25, 2, 2.5, 5, 10]);
+  });
+  it('moves through the options and stops at the ends', () => {
+    expect(shiftWeightStep(1.25, 1)).toBe(2);
+    expect(shiftWeightStep(1.25, -1)).toBe(1);
+    expect(shiftWeightStep(0.5, -1)).toBe(0.5);
+    expect(shiftWeightStep(10, 1)).toBe(10);
+    expect(shiftWeightStep(3, 1)).toBe(2); // unknown value snaps to the default first
+  });
+  it('accepts only the listed steps', () => {
+    expect(isAllowedWeightStep(2.5)).toBe(true);
+    expect(isAllowedWeightStep(3)).toBe(false);
   });
 });

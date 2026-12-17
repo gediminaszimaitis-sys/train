@@ -2,13 +2,16 @@ import { createContext, useContext, useMemo, useReducer, type ReactNode } from '
 
 import type { CardioKind, CardioType } from '../domain/cardio';
 import { clampRest, DEFAULT_REST_S } from '../domain/rest-timer';
+import { DEFAULT_WEIGHT_STEP_KG, isAllowedWeightStep } from '../domain/weight-step';
 import {
   addExercise, addSet, countUndone, createDraft, finishDraft, moveExercise, removeSet, rememberReps, replaceExercise, restoreReps,
   setNote, toggleSet, updateSet, type Draft, type DraftSet,
 } from '../domain/workout-draft';
-import { INITIAL_REST, lastTime, ROUTINES } from './sketch-data';
+import { EXERCISES, INITIAL_REST, lastTime, ROUTINES } from './sketch-data';
 
 export type RestTimer = { endsAt: number; totalS: number; exerciseId: string };
+/** The one open − / + bar of the whole workout. */
+export type StepBar = { key: string; setId: string; field: 'weight' | 'reps' };
 export type CardioEntry = {
   id: string;
   kind: CardioKind;
@@ -23,6 +26,8 @@ type State = {
   draft: Draft | null;
   rest: RestTimer | null;
   restByExercise: Record<string, number>;
+  stepByExercise: Record<string, number>;
+  bar: StepBar | null;
   cardio: CardioEntry[];
 };
 
@@ -40,6 +45,9 @@ type Action =
   | { t: 'toggleSet'; key: string; setId: string; now: number }
   | { t: 'note'; key: string; note: string }
   | { t: 'setRest'; exerciseId: string; seconds: number }
+  | { t: 'setStep'; exerciseId: string; step: number }
+  | { t: 'openBar'; bar: StepBar }
+  | { t: 'closeBar' }
   | { t: 'adjustRest'; deltaS: number; now: number }
   | { t: 'skipRest' }
   | { t: 'requestFinish' }
@@ -61,10 +69,16 @@ function reduce(state: State, a: Action): State {
         startedAt: a.now,
         lastTime,
       });
-      return { ...state, draft, rest: null };
+      return { ...state, draft, rest: null, bar: null };
     }
     case 'discard':
-      return { ...state, draft: null, rest: null };
+      return { ...state, draft: null, rest: null, bar: null };
+    case 'setStep':
+      return isAllowedWeightStep(a.step) ? { ...state, stepByExercise: { ...state.stepByExercise, [a.exerciseId]: a.step } } : state;
+    case 'openBar':
+      return { ...state, bar: a.bar };
+    case 'closeBar':
+      return { ...state, bar: null };
     case 'cardio':
       return { ...state, cardio: [a.entry, ...state.cardio] };
     case 'setRest': {
@@ -91,21 +105,29 @@ function reduce(state: State, a: Action): State {
     case 'toggleSet': {
       const { draft, ticked } = toggleSet(d, a.key, a.setId);
       if (!ticked) return { ...state, draft };
+      // Ticking a set closes the − / + bar.
       // The rest timer starts when a set is ticked and counts to a fixed end time.
       const exerciseId = draft.exercises.find((e) => e.key === a.key)?.exerciseId ?? '';
       const totalS = state.restByExercise[exerciseId] ?? DEFAULT_REST_S;
-      return { ...state, draft, rest: { endsAt: a.now + totalS * 1000, totalS, exerciseId } };
+      return { ...state, draft, bar: null, rest: { endsAt: a.now + totalS * 1000, totalS, exerciseId } };
     }
     case 'requestFinish': return { ...state, draft: { ...d, status: 'finishing' } };
     case 'cancelFinish': return { ...state, draft: { ...d, status: 'active' } };
     case 'sessionRpe': return { ...state, draft: { ...d, sessionRpe: a.rpe } };
     case 'sessionNote': return { ...state, draft: { ...d, note: a.note } };
-    case 'finish': return { ...state, draft: finishDraft(d, a.now), rest: null };
+    case 'finish': return { ...state, draft: finishDraft(d, a.now), rest: null, bar: null };
   }
   return state;
 }
 
-const initial: State = { draft: null, rest: null, restByExercise: INITIAL_REST, cardio: [] };
+const initial: State = {
+  draft: null,
+  rest: null,
+  restByExercise: INITIAL_REST,
+  stepByExercise: Object.fromEntries(EXERCISES.map((e) => [e.id, DEFAULT_WEIGHT_STEP_KG])),
+  bar: null,
+  cardio: [],
+};
 
 type Api = {
   state: State;
@@ -123,6 +145,9 @@ type Api = {
   restoreReps: (key: string, setId: string) => void;
   setNote: (key: string, note: string) => void;
   setRest: (exerciseId: string, seconds: number) => void;
+  setStep: (exerciseId: string, step: number) => void;
+  openBar: (bar: StepBar) => void;
+  closeBar: () => void;
   adjustRest: (deltaS: number) => void;
   skipRest: () => void;
   requestFinish: () => void;
@@ -155,6 +180,9 @@ export function SketchProvider({ children }: { children: ReactNode }) {
       restoreReps: (key, setId) => dispatch({ t: 'restoreReps', key, setId }),
       setNote: (key, note) => dispatch({ t: 'note', key, note }),
       setRest: (exerciseId, seconds) => dispatch({ t: 'setRest', exerciseId, seconds }),
+      setStep: (exerciseId, step) => dispatch({ t: 'setStep', exerciseId, step }),
+      openBar: (bar) => dispatch({ t: 'openBar', bar }),
+      closeBar: () => dispatch({ t: 'closeBar' }),
       adjustRest: (deltaS) => dispatch({ t: 'adjustRest', deltaS, now: Date.now() }),
       skipRest: () => dispatch({ t: 'skipRest' }),
       requestFinish: () => dispatch({ t: 'requestFinish' }),
