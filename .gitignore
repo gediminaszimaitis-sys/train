@@ -27,3 +27,6 @@ private/
 test-results/
 playwright-report/
 coverage/
+
+# Cloudflare local dev state
+.wrangler/
