@@ -17,7 +17,8 @@
     },
     "web": {
       "output": "single",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/favicon.png",
+      "lang": "lt"
     },
     "plugins": [
       "expo-router",

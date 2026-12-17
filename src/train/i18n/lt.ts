@@ -179,5 +179,90 @@ export const trainLt = {
     soundTitle: 'Poilsio signalas',
     soundBody: 'Laikmatis skaičiuojamas pagal pabaigos laiką, todėl užrakinus telefoną nesustoja. Užrakintame telefone garso signalas negarantuojamas.',
   },
+  update: {
+    banner: "Yra nauja versija",
+    button: "Yra nauja versija – atnaujinti",
+    hint: "Atnaujinus programa persikraus. Treniruotės metu šis pranešimas nerodomas.",
+  },
+  phoneTest: {
+    title: "Telefono galimybių bandymas",
+    intro:
+      "Skirta TR-0.3: sužinoti, ką programa tikrai gali jūsų telefone. Atidarykite programą iš pagrindinio ekrano ir atlikite žingsnius iš eilės.",
+    iosLabel:
+      "Telefono iOS versija (Nustatymai → Bendrieji → Apie → iOS versija)",
+    iosPlaceholder: "pvz., 18.2",
+    programTitle: "Ką programa patikrino pati",
+    programHint:
+      "Tai tik programos matomi dalykai. Jie nerodo, kad telefonas elgiasi taip, kaip reikia: tą žinote tik jūs, žemiau.",
+    runAll: "Patikrinti dabar",
+    running: "Tikrinama…",
+    notChecked: "dar netikrinta",
+    checks: {
+      secure: "Saugus ryšys (https)",
+      standalone: "Atidaryta iš pagrindinio ekrano",
+      serviceWorker: "Programa išsaugota telefone (veiks be ryšio)",
+      localStorage: "Vietinė saugykla: įrašyta ir perskaityta",
+      indexedDb: "Duomenų bazė telefone: įrašyta ir perskaityta",
+      persist: "Telefonas žada nešalinti duomenų",
+      wakeLock: "Ekrano budėjimas: užklausa priimta",
+      audio: "Garso paleidimas: pradėtas",
+      online: "Ryšys su internetu",
+    },
+    statuses: { ok: "gerai", fail: "nepavyko", unsupported: "nepalaikoma" },
+    versionLabel: "Programos versija",
+    checkUpdate: "Ieškoti naujos versijos",
+    updateNone: "Naujesnės versijos nėra.",
+    updateAvailable: "Yra nauja versija.",
+    updateError: "Nepavyko patikrinti (gal nėra ryšio).",
+    updateUnsupported: "Atnaujinimai čia nepalaikomi.",
+    timerTitle: "Laikmatis ir garsas",
+    timerBody:
+      "Paspauskite „Pradėti 30 s“, tuoj pat užrakinkite telefoną ir palaukite. Praėjus 30 s turėtų pasigirsti pyptelėjimas. Atrakinę pažiūrėkite, ar laikmatis rodo tiesą.",
+    timerStart: "Pradėti 30 s",
+    timerReset: "Nustatyti iš naujo",
+    timerDone: "Laikas baigėsi",
+    timerLeft: (clock: string) => `Liko ${clock}`,
+    hiddenFor: (s: number) =>
+      `Ekranas buvo užrakintas arba paslėptas apie ${s} s.`,
+    beepNow: "Pypteti dabar",
+    ownerTitle: "Ką turite patvirtinti jūs",
+    ownerHint:
+      "Programa to negali žinoti. Atsakykite tik tada, kai išbandėte; neatsakyta lieka „nebandyta“.",
+    yes: "Taip",
+    no: "Ne",
+    questions: {
+      iconName:
+        "Piktograma ir pavadinimas „TRAIN“ pagrindiniame ekrane atrodo tinkamai",
+      awake:
+        "Ekranas neužgeso per 2 min., kol programa buvo atidaryta ir nelietėte",
+      beepUnlocked:
+        "Pyptelėjimą girdėjau (telefonas atrakintas, garsas įjungtas)",
+      beepLocked: "Pyptelėjimą girdėjau užrakinus telefoną",
+      timerAfterLock: "Atrakinus laikmatis parodė teisingą laiką",
+      offline: "Su lėktuvo režimu programa atsidarė ir rodė ekranus",
+      dataKept: "Uždarius ir vėl atidarius programą bandymo užrašas išliko",
+    },
+    questionHints: {
+      awake: "Palikite šį ekraną atidarytą 2 min.",
+      offline:
+        "Pirmiau bent kartą atidarykite su internetu, tada įjunkite lėktuvo režimą ir atidarykite iš pagrindinio ekrano.",
+      dataKept:
+        "Įrašykite užrašą žemiau, visiškai uždarykite programą ir atidarykite iš naujo.",
+    },
+    noteLabel: "Bandymo užrašas (lieka telefone)",
+    notePlaceholder: "bet kas, pvz., „bandymas 1“",
+    reportTitle: "TRAIN telefono bandymas",
+    copy: "Kopijuoti rezultatus",
+    copied: "Nukopijuota. Įklijuokite į pokalbį.",
+    copyFailed:
+      "Nepavyko nukopijuoti. Pažymėkite ir nukopijuokite tekstą žemiau.",
+    reportHeading: "Rezultatų tekstas",
+    ios: "iOS versija",
+    notEntered: "neįvesta",
+    programSection: "Programos patikra:",
+    ownerSection: "Savininko patvirtinimai:",
+    answerNone: "nebandyta",
+    publicNote: "Programa viešoje svetainėje rodo tik išgalvotus duomenis.",
+  },
   stateLabels: { loading: 'krovimosi', error: 'klaidos', empty: 'tuščia', offline: 'be ryšio' },
 } as const;
