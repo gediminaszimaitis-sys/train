@@ -73,6 +73,8 @@ export const trainLt = {
     weightBar: 'Svorio keitimas',
     repsBar: 'Pakartojimų keitimas',
     stepLabel: 'žingsnis',
+    selectField: 'pasirinkti (rodyti − / +)',
+    barHint: 'Palieskite skaičių dar kartą, kad įrašytumėte ranka',
     menuStep: 'Svorio žingsnis',
     stepMinus: 'Sumažinti svorio žingsnį',
     stepPlus: 'Padidinti svorio žingsnį',

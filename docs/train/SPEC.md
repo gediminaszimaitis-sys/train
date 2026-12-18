@@ -78,7 +78,12 @@ Praėjusį kartą: 60 × 12, 12, 12 · RPE 8,5
 ```
 
 - Nauja serija užpildoma ankstesnės serijos arba praėjusios treniruotės skaičiais. Neužpildytos vertės rodomos pilkai ir tampa tikromis tik pažymėjus.
-- Mygtukai − / + nerodomi nuolat. Palietus svorio arba pakartojimų lauką, po ta eilute atsiranda − / + tam laukui; juostoje matyti dabartinis žingsnis. Visoje treniruotėje atidaryta tik viena juosta. Spaudžiant − / + juosta lieka atidaryta ir klaviatūra iš naujo neiššoka; pažymėjus seriją juosta užsidaro. Reikšmę galima įrašyti ir ranka.
+- Mygtukai − / + nerodomi nuolat. Svorio ir pakartojimų laukams reikia dviejų palietimų:
+  - Pirmas palietimas tik pasirenka lauką: po ta eilute atsiranda − / + tam laukui, pasirinktas laukas aiškiai pažymimas (storesnis rėmelis), klaviatūra neatsidaro ir laukas fokuso negauna. Juostoje matyti dabartinis žingsnis ir užuomina „Palieskite skaičių dar kartą, kad įrašytumėte ranka“.
+  - Antras palietimas ant to paties lauko atidaro skaičių klaviatūrą, o esamas skaičius pažymimas, kad jį būtų galima iškart pakeisti.
+  - Palietus kitą lauką (toje pačioje eilutėje ar kitame pratime), juosta persikelia prie jo, vėl be klaviatūros. Visoje treniruotėje atidaryta tik viena juosta.
+  - Spaudžiant − / + juosta lieka atidaryta, o klaviatūra neiššoka ir nesusiskleidžia. Pažymėjus seriją juosta užsidaro.
+  - Techniškai: iPhone klaviatūrą atidaro tik palietimas tiesiai į įvesties lauką, todėl iki antro palietimo lauką dengia permatomas sluoksnis (laukas fokuso negauna), o pasirinkus jį sluoksnis dingsta ir antras palietimas pataiko į tikrą lauką be jokio `setTimeout`.
 - Svorio − / + žingsnis pagal nutylėjimą 1,25 kg (60 + vienas paspaudimas = 61,25). Jis keičiamas kiekvienam pratimui, pratimo meniu ir nustatymuose: 0,5; 1; 1,25; 2; 2,5; 5; 10 kg. Pakartojimų žingsnis visada 1.
 - Mygtukų žingsnis ir įrangos žingsnis (`step_kg` faile `data/train/pratimai.csv`) yra skirtingi dalykai. Įrangos žingsnį ateityje naudos svorio siūlymai; jis nekeičia mygtukų.
 - Pakartojimai – sveikas skaičius nuo 1. Serijos be pakartojimų ar su 0 pažymėti negalima. Jei pažymėtos serijos pakartojimai ištrinami, išėjus iš lauko grąžinamas ankstesnis skaičius.

@@ -33,6 +33,7 @@
 | 2026-12-17 | Piktograma: žalias kvadratas su baltu štanga (`scripts/make-icons.py`, `public/icons/*`, `assets/images/icon.png`, `favicon.png`); tai laikina, galima keisti | TR-0.3 reikia manifesto ir piktogramos |
 | 2026-12-17 | Service worker saugo programos apvalkalą po adresu „/“ (ne `/index.html`) ir niekada nesaugo nukreipto (`redirected`) atsakymo; failai su „@“ kelyje prašomi `%40` forma, bet saugomi pagal tikrą kelią. Cloudflare Workers Static Assets nukreipia (307) `/index.html` į „/“ ir „@“ į `%40`; išsaugotas nukreipimas naršyklėje duoda `net::ERR_FAILED` | Rasta peržiūros metu; atkartota su `wrangler dev`, patikrinta: atidarymas, perkrovimas, atidarymas be ryšio. E2E testų serveris (`e2e/static-server.ts`) elgiasi taip pat, o testas be pataisos krito |
 | 2026-12-17 | Ekrano budėjimas bandomas atskiru 2 min. bandymu (mygtukas Nustatymuose): budėjimas laikomas įjungtas, rodomas likęs laikas, nutraukimas pranešamas. Vien užklausos priėmimas nelaikomas įrodymu | Savininko pataisa TR-0.3; telefono „Auto-Lock“ bandymo metu – 30 s arba 1 min. |
+| 2026-12-18 | Svorio ir pakartojimų laukai keičiami dviem palietimais: pirmas pasirenka lauką ir rodo − / + juostą be klaviatūros (laukas fokuso negauna, pažymimas storesniu rėmeliu), antras atidaro klaviatūrą su pažymėtu skaičiumi. Palietus kitą lauką juosta persikelia. Juostoje užuomina „Palieskite skaičių dar kartą, kad įrašytumėte ranka“. Laukas iki antro palietimo uždengtas permatomu sluoksniu, o pasirinkus jį sluoksnis dingsta (be `setTimeout`) | Savininko bandymas iPhone (iOS 27.2.1): palietus lauką iššokdavo klaviatūra, o paspaudus + ar − susiskleisdavo ir ekranas šokinėjo. Keičia 2026-12-17 sprendimą, kad juosta atsiranda palietus lauką |
 
 ## Bendro karkaso pakeitimai
 
@@ -58,4 +59,4 @@ Užpildoma po savininko bandymo: iOS versija, kas patvirtinta „taip“, kas �
 
 | Data | iOS versija | Rezultatai |
 | --- | --- | --- |
-| – | – | Dar nebandyta |
+| 2026-12-18 | 27.2.1 | Savininko bandymas iPhone: programos patikra „Telefonas žada nešalinti duomenų“ – gerai. Kitų punktų (budėjimas, garsas, laikmatis, be ryšio) rezultatų dar nėra. Pastaba: bandymo metu rastas − / + klaviatūros šokinėjimas, žr. 2026-12-18 sprendimą |

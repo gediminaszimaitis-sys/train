@@ -92,6 +92,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.getByRole('group', { name: 'Krūtinės spaudimas treniruokliu', exact: true }).filter({ hasText: 'Poilsis 1:45' })).toBeVisible();
       const chest = page.getByRole('group', { name: 'Krūtinės spaudimas treniruokliu', exact: true }).filter({ hasText: 'Poilsis 1:45' });
       await chest.getByRole('textbox', { name: lt.workout.weightLabel }).first().fill('60');
+      await chest.getByRole('textbox', { name: lt.workout.weightLabel }).first().click({ force: true }); // first touch: opens the − / + bar
       await chest.getByRole('button', { name: lt.workout.weightPlus }).first().click();
       await expect(chest.getByRole('textbox', { name: lt.workout.weightLabel }).first()).toHaveValue('62'); // step 2 kg from Settings
     });
