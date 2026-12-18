@@ -39,6 +39,8 @@ jobs:
       - run: npm ci
       - run: npx supabase start
       - run: npm run test:db
+      # The committed types must be what the migrations produce.
+      - run: npm run db:types && git diff --exit-code src/train/data/database.types.ts
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e:auth
         env:

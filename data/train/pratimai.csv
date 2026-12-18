@@ -14,6 +14,7 @@ Chest Press (Band),Krūtinės spaudimas su guma,strength,external,band,5,chest,t
 Chest Press (Machine),Krūtinės spaudimas treniruokliu,strength,external,machine,5,chest,triceps|front_delt
 Chest Supported Incline Row (Dumbbell),Hantelių trauka atsirėmus į suolą,strength,per_hand,dumbbell,2.5,back,biceps|rear_delt
 Crunch (Machine),Pilvo lenkimas treniruokliu,strength,external,machine,5,abs,
+Cycling,Dviratis,cardio,none,none,,,
 Dead Hang,Kabėjimas ant skersinio,time,bodyweight,bodyweight,,forearms,back
 Deadlift High Pull,Mirties trauka su aukštu traukimu,strength,external,barbell,2.5,traps,glutes|hamstrings|side_delt
 Decline Crunch,Pilvo lenkimas ant nuožulnaus suolo,strength,bodyweight,bodyweight,2.5,abs,
