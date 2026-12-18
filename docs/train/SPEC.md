@@ -93,6 +93,14 @@ Praėjusį kartą: 60 × 12, 12, 12 · RPE 8,5
 - Treniruotės metu ekranas neužgęsta. Laikmatis skaičiuojamas pagal pabaigos laiką, todėl užrakinus telefoną nesustoja. Užrakintame telefone garso signalas negarantuojamas – tai parodoma nustatymuose.
 - Baigiant prašoma bendro treniruotės RPE (1–10). Jis reikalingas savaitės krūviui ir nėra serijų vidurkis.
 
+### Ekranas ir garsas treniruotės metu (sprendimas po TR-0.3 bandymo, kuriama TR-1.4)
+
+Patikrinta tikrame iPhone (iOS 27.2.1, programa atidaryta iš pradžios ekrano):
+- Ekrano budėjimas per 2 min. veikia: per aktyvią treniruotę programa laiko ekraną budintį. Nustatymuose tai galima išjungti. Grįžus į programą (telefonas ar programa buvo paslėpti) budėjimas paprašomas iš naujo.
+- Poilsio pabaigoje skamba garsas, kai telefonas atrakintas ir garsas įjungtas.
+- Užrakintame telefone garsas negirdimas, todėl signalas užrakintame telefone nežadamas ir nerodomas kaip galimybė. Poilsio laikmatis skaičiuojamas pagal pabaigos laiką, todėl atrakinus rodo teisingą likusį laiką ar pranešimą, kad poilsis baigėsi.
+- Atidarymas lėktuvo režimu ir vietinė saugykla veikia.
+
 ## Hevy importas
 
 Savininkas failą įkelia per programos ekraną. Į git jis nekeliamas. Išgalvotas pavyzdys – `src/train/__tests__/fixtures/hevy-pavyzdys.csv`.
