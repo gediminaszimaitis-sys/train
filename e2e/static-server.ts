@@ -20,9 +20,9 @@ const TYPES: Record<string, string> = {
 };
 
 /** Serves a private copy of dist/ like Cloudflare does (single-page fallback), so a test can "deploy" a new version into it. */
-export async function serveCopyOfDist() {
+export async function serveCopyOfDist(source = "dist") {
   const dir = mkdtempSync(join(tmpdir(), "train-dist-"));
-  cpSync("dist", dir, { recursive: true });
+  cpSync(source, dir, { recursive: true });
   const server: Server = createServer((req, res) => {
     const path = decodeURIComponent((req.url ?? "/").split("?")[0]);
     // Cloudflare Workers Static Assets redirects /index.html to "/" (307); a cached redirect breaks later page loads.
