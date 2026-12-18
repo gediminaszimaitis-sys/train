@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { authStorage } from '@/platform/auth-storage';
 import { AuthGate } from '../components/auth-gate';
 import { AuthProvider, SIGNED_IN_MARK, useAuth } from '../data/auth';
-import { classifySignInError, startStatus, validateSignIn } from '../domain/auth';
+import { checkResult, classifySignInError, hasUsableStoredSession, startStatus, statusAfterCheck, statusAfterEvent, validateSignIn } from '../domain/auth';
 import { trainLt as lt } from '../i18n/lt';
 
 describe('sign-in rules', () => {
@@ -22,12 +22,34 @@ describe('sign-in rules', () => {
     expect(classifySignInError(null)).toBe('error');
   });
 
-  it('never signs the owner out just because there is no connection', () => {
-    expect(startStatus({ configured: false, hasSession: false, sawSignIn: false })).toBe('notConfigured');
-    expect(startStatus({ configured: true, hasSession: true, sawSignIn: false })).toBe('signedIn');
-    // Offline after a token expired: no session could be loaded, but this phone has signed in before.
-    expect(startStatus({ configured: true, hasSession: false, sawSignIn: true })).toBe('signedIn');
-    expect(startStatus({ configured: true, hasSession: false, sawSignIn: false })).toBe('signedOut');
+  it('opens at once from what is saved on the phone', () => {
+    expect(startStatus({ configured: false, hasStoredSession: false, sawSignIn: false })).toBe('notConfigured');
+    expect(startStatus({ configured: true, hasStoredSession: true, sawSignIn: false })).toBe('signedIn');
+    expect(startStatus({ configured: true, hasStoredSession: false, sawSignIn: true })).toBe('signedIn');
+    expect(startStatus({ configured: true, hasStoredSession: false, sawSignIn: false })).toBe('signedOut');
+    expect(hasUsableStoredSession(null)).toBe(false);
+    expect(hasUsableStoredSession('{broken')).toBe(false);
+    expect(hasUsableStoredSession('{"refresh_token":"abc"}')).toBe(true);
+  });
+
+  it('a missing connection never changes the status; a refused or missing session asks to sign in again', () => {
+    expect(checkResult({ session: null, error: { name: 'AuthRetryableFetchError', status: 0 } })).toBe('network');
+    expect(checkResult({ session: null, error: { status: 400, code: 'refresh_token_not_found' } })).toBe('none');
+    expect(checkResult({ session: null, error: null })).toBe('none');
+    expect(checkResult({ session: {}, error: null })).toBe('session');
+    expect(statusAfterCheck('signedIn', 'network')).toBe('signedIn');
+    expect(statusAfterCheck('needsSignIn', 'network')).toBe('needsSignIn');
+    expect(statusAfterCheck('signedIn', 'none')).toBe('needsSignIn');
+    expect(statusAfterCheck('needsSignIn', 'session')).toBe('signedIn');
+    expect(statusAfterCheck('signedOut', 'none')).toBe('signedOut');
+  });
+
+  it('only the owner signing out leads to the sign-in screen', () => {
+    expect(statusAfterEvent('signedIn', 'SIGNED_OUT', false)).toBe('needsSignIn');
+    expect(statusAfterEvent('signedOut', 'SIGNED_OUT', false)).toBe('signedOut');
+    expect(statusAfterEvent('needsSignIn', 'SIGNED_IN', true)).toBe('signedIn');
+    expect(statusAfterEvent('signedIn', 'TOKEN_REFRESHED', true)).toBe('signedIn');
+    expect(statusAfterEvent('signedIn', 'INITIAL_SESSION', false)).toBe('signedIn');
   });
 });
 
@@ -38,7 +60,7 @@ const mockAuth = {
   signOut: jest.fn().mockResolvedValue({ error: null }),
   onAuthStateChange: jest.fn(),
 };
-jest.mock('../data/supabase', () => ({ getSupabase: () => ({ auth: mockAuth }) }));
+jest.mock('../data/supabase', () => ({ getSupabase: () => ({ auth: mockAuth }), SESSION_KEY: 'train.auth.session' }));
 
 let emit: (event: string, session: unknown) => void = () => {};
 const wrapper = ({ children }: { children: ReactNode }) => <AuthProvider>{children}</AuthProvider>;
@@ -61,12 +83,50 @@ describe('AuthProvider', () => {
     expect(result.current.status).toBe('signedOut');
   });
 
-  it('opens the app when the phone has signed in before but the session cannot be loaded (offline)', async () => {
+  it('opens the app at once, without waiting for the session check', async () => {
     authStorage.setItem(SIGNED_IN_MARK, 'savininkas@example.test');
-    mockAuth.getSession.mockRejectedValue(new Error('network'));
+    mockAuth.getSession.mockReturnValue(new Promise(() => {})); // never answers, as when the connection is dead
+    const { result } = await renderHook(() => useAuth(), { wrapper });
+    expect(result.current.status).toBe('signedIn');
+  });
+
+  it('keeps the app open when the check fails for lack of a connection', async () => {
+    authStorage.setItem(SIGNED_IN_MARK, 'savininkas@example.test');
+    mockAuth.getSession.mockResolvedValue({ data: { session: null }, error: { name: 'AuthRetryableFetchError', status: 0 } });
     const { result } = await renderHook(() => useAuth(), { wrapper });
     await act(async () => {});
     expect(result.current.status).toBe('signedIn');
+  });
+
+  it('asks to sign in again when the server refuses the session, and the same when the session is gone', async () => {
+    authStorage.setItem(SIGNED_IN_MARK, 'savininkas@example.test');
+    mockAuth.getSession.mockResolvedValue({ data: { session: null }, error: { status: 400, code: 'refresh_token_not_found' } });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
+    await act(async () => {});
+    expect(result.current.status).toBe('needsSignIn');
+    mockAuth.getSession.mockResolvedValue({ data: { session: null }, error: null });
+    const second = await renderHook(() => useAuth(), { wrapper });
+    await act(async () => {});
+    expect(second.result.current.status).toBe('needsSignIn');
+  });
+
+  it('a sign-out the server does is not the owner signing out; signing in again clears it', async () => {
+    authStorage.setItem(SIGNED_IN_MARK, 'savininkas@example.test');
+    mockAuth.getSession.mockResolvedValue({ data: { session: { user: { email: 'savininkas@example.test' } } }, error: null });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
+    await act(async () => {});
+    expect(result.current.status).toBe('signedIn');
+    await act(async () => emit('SIGNED_OUT', null));
+    expect(result.current.status).toBe('needsSignIn');
+    await act(async () => result.current.openLogin());
+    expect(result.current.loginOpen).toBe(true);
+    await act(async () => emit('SIGNED_IN', { user: { email: 'savininkas@example.test' } }));
+    expect(result.current.status).toBe('signedIn');
+    expect(result.current.loginOpen).toBe(false);
+    await act(async () => result.current.signOut());
+    expect(result.current.status).toBe('signedOut');
+    await act(async () => emit('SIGNED_OUT', null));
+    expect(result.current.status).toBe('signedOut');
   });
 
   it('signs in, remembers it, and signs out locally', async () => {

@@ -8,22 +8,64 @@ export function validateSignIn(email: string, password: string): 'email' | 'pass
   return null;
 }
 
+type ErrorLike = { status?: number; name?: string; code?: string } | null | undefined;
+
+/** A missing connection (as opposed to the server saying no). */
+export function isNetworkError(error: ErrorLike): boolean {
+  return !!error && (error.name === 'AuthRetryableFetchError' || error.status === 0 || error.status === undefined);
+}
+
 /** Maps what the server or the network said to something the owner can act on. */
-export function classifySignInError(error: { status?: number; name?: string; code?: string } | null | undefined): SignInProblem {
+export function classifySignInError(error: ErrorLike): SignInProblem {
   if (!error) return 'error';
-  if (error.name === 'AuthRetryableFetchError' || error.status === 0 || error.status === undefined) return 'offline';
+  if (isNetworkError(error)) return 'offline';
   if (error.code === 'invalid_credentials' || error.status === 400 || error.status === 401) return 'invalid';
   return 'error';
 }
 
-export type AuthStatus = 'loading' | 'signedOut' | 'signedIn' | 'notConfigured';
-
 /**
- * Decides what to show at start. A saved "has signed in" mark keeps the app open when the connection is missing:
- * being offline must never sign the owner out. Only an explicit sign-out, or the server refusing the session, does.
+ * signedIn: the session is (or is assumed to be) good. needsSignIn: the server refused the session or it is gone;
+ * the app and the phone's data stay usable, but data cannot be sent until the owner signs in again.
+ * signedOut: only the owner's own "Sign out", or a phone that never signed in.
  */
-export function startStatus(input: { configured: boolean; hasSession: boolean; sawSignIn: boolean }): AuthStatus {
+export type AuthStatus = 'signedOut' | 'signedIn' | 'needsSignIn' | 'notConfigured';
+
+/** Decided at once from what is saved on the phone: no network request may delay opening the app. */
+export function startStatus(input: { configured: boolean; hasStoredSession: boolean; sawSignIn: boolean }): AuthStatus {
   if (!input.configured) return 'notConfigured';
-  if (input.hasSession || input.sawSignIn) return 'signedIn';
-  return 'signedOut';
+  return input.hasStoredSession || input.sawSignIn ? 'signedIn' : 'signedOut';
+}
+
+/** What the background session check found. A network error says nothing about the session. */
+export type SessionCheck = 'session' | 'none' | 'network';
+
+export function checkResult(result: { session: unknown; error: ErrorLike }): SessionCheck {
+  if (result.session) return 'session';
+  return isNetworkError(result.error) ? 'network' : 'none';
+}
+
+export function statusAfterCheck(prev: AuthStatus, check: SessionCheck): AuthStatus {
+  if (prev === 'notConfigured' || prev === 'signedOut') return prev;
+  if (check === 'session') return 'signedIn';
+  if (check === 'none') return 'needsSignIn';
+  return prev; // no connection: keep what we had
+}
+
+/** Auth events. Only the owner's own sign-out leads to the sign-in screen; a server-side sign-out asks to sign in again. */
+export function statusAfterEvent(prev: AuthStatus, event: string, hasSession: boolean): AuthStatus {
+  if (prev === 'notConfigured') return prev;
+  if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION' || event === 'USER_UPDATED') && hasSession) return 'signedIn';
+  if (event === 'SIGNED_OUT') return prev === 'signedOut' ? prev : 'needsSignIn';
+  return prev;
+}
+
+/** Reads the saved session without any network call. */
+export function hasUsableStoredSession(raw: string | null): boolean {
+  if (!raw) return false;
+  try {
+    const v = JSON.parse(raw) as { refresh_token?: unknown };
+    return typeof v.refresh_token === 'string' && v.refresh_token.length > 0;
+  } catch {
+    return false;
+  }
 }

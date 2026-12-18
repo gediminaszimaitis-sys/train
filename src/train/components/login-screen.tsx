@@ -9,7 +9,7 @@ import { trainLt as lt } from '../i18n/lt';
 import { Btn, Muted } from './ui';
 
 /** Email and password, no link by e-mail: on iPhone such a link would open in Safari, not in the installed app. */
-export function LoginScreen() {
+export function LoginScreen({ relogin = false }: { relogin?: boolean }) {
   const { colors } = useTheme();
   const auth = useAuth();
   const [email, setEmail] = useState('');
@@ -31,7 +31,7 @@ export function LoginScreen() {
   const inputStyle = [styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }];
   return (
     <Screen title={lt.auth.title}>
-      <Muted>{lt.auth.intro}</Muted>
+      <Muted>{relogin ? lt.auth.reloginIntro : lt.auth.intro}</Muted>
       <View style={styles.field}>
         <Text style={[styles.label, { color: colors.text }]}>{lt.auth.email}</Text>
         <TextInput
@@ -68,6 +68,7 @@ export function LoginScreen() {
         <Text accessibilityRole="alert" role="alert" style={[styles.error, { color: colors.danger }]}>{'⚠ ' + lt.auth.errors[problem]}</Text>
       ) : null}
       <Btn variant="primary" size={56} label={busy ? lt.auth.submitting : lt.auth.submit} disabled={busy} onPress={() => void submit()} />
+      {relogin ? <Btn label={lt.auth.reloginBack} onPress={auth.closeLogin} /> : null}
     </Screen>
   );
 }

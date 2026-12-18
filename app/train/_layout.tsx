@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { MIN_TOUCH } from '@/theme/layout';
 import { useTheme } from '@/theme/use-theme';
+import { ReloginBanner } from '@/train/components/relogin-banner';
 import { AuthGate } from '@/train/components/auth-gate';
 import { AuthProvider } from '@/train/data/auth';
 import { SketchProvider } from '@/train/data/sketch-store';
@@ -27,6 +28,7 @@ export default function TrainTabsLayout() {
     <AuthGate>
     <SketchProvider>
       <View style={{ flex: 1 }}>
+        <ReloginBanner />
         <UpdateBanner />
       <Tabs
         screenOptions={{

@@ -11,12 +11,20 @@ export function AccountSection() {
   const { colors } = useTheme();
   const auth = useAuthOptional();
   const [confirm, setConfirm] = useState(false);
-  if (!auth || auth.status !== 'signedIn') return null;
+  if (!auth || (auth.status !== 'signedIn' && auth.status !== 'needsSignIn')) return null;
   return (
     <View style={{ gap: 10 }}>
       <SectionTitle>{lt.auth.account}</SectionTitle>
       <Card label={lt.auth.account}>
         {auth.email && auth.email.includes('@') ? <Text style={{ color: colors.text, fontSize: 16 }}>{lt.auth.signedInAs(auth.email)}</Text> : null}
+        {auth.status === 'needsSignIn' ? (
+          <>
+            <Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: 15, fontWeight: '600' }}>{'⚠ ' + lt.auth.stateNeedsSignIn}</Text>
+            <Btn variant="primary" label={lt.auth.reloginButton} onPress={auth.openLogin} />
+          </>
+        ) : (
+          <Text style={{ color: colors.text, fontSize: 15 }}>{'✓ ' + lt.auth.stateSignedIn}</Text>
+        )}
         <Muted>{lt.auth.sketchNote}</Muted>
         {confirm ? (
           <View style={{ gap: 8 }}>
