@@ -43,12 +43,12 @@ Sukurti:
 - **Baigta, kai:** žinoma, kas veikia tikrame telefone. Jei be ryšio neatsidaro, sustoti ir pasiūlyti kitą sprendimą.
 - **Rezultatas (iOS 27.2.1):** viskas veikia, išskyrus garsą užrakintame telefone. Adresas: https://train.ntx-crm.workers.dev. Žr. `SPRENDIMAI.md`.
 
-### [~] TR-0.4 Supabase ir prisijungimas
+### [x] TR-0.4 Supabase ir prisijungimas
 - Iš savininko: atskiras TRAIN Supabase projektas ES regione. Prieš tai paklausti, kiek aktyvių nemokamų projektų jis jau turi: riba – 2.
 - Prisijungimas el. paštu, sesija išlieka; sukūrus savininko paskyrą, nauja registracija išjungiama.
 - Bandymams – vietinė Supabase. Patikrinti, ar naujam projektui reikia aiškių `grant` teisių Data API.
 - Sprendimai: prisijungimas el. paštu ir slaptažodžiu (ne nuoroda iš laiško); paskyrą savininkas susikuria pats; be ryšio neatjungti; migracijas į tikrą bazę taiko tik savininkas.
-- Padaryta (vietinė Supabase): konfigūracija, lentelė `train_profiles` su RLS, prisijungimo ekranas, atsijungimas, testai. Liko: savininkas sukuria Supabase projektą ES regione ir paskyrą, Cloudflare kintamieji, migracijos pritaikymas, bandymas telefone.
+- Padaryta: konfigūracija, lentelė `train_profiles` su RLS (pritaikyta tikroje bazėje, eu-west-1), prisijungimo ekranas, atsijungimas, testai, Cloudflare kintamieji, bandymas telefone. Likęs patikrinimas: atidarymas be ryšio po ilgesnio laiko (savininkas patikrins).
 - **Baigta, kai:** savininkas prisijungia telefone per HTTPS nuorodą, o RLS testas praeina.
 
 ## 1 etapas. Perėjimas nuo Hevy
