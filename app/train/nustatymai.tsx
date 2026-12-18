@@ -4,6 +4,7 @@ import { Screen } from '@/components/screen';
 import { useTheme } from '@/theme/use-theme';
 import { EXERCISES, exerciseById, ROUTINES } from '@/train/data/sketch-data';
 import { useSketch } from '@/train/data/sketch-store';
+import { AccountSection } from '@/train/components/account-section';
 import { CapabilityTest } from '@/train/components/capability-test';
 import { previewState } from '@/train/components/state-preview';
 import { Btn, Card, Muted, SectionTitle, SketchBadge } from '@/train/components/ui';
@@ -61,6 +62,8 @@ export default function SettingsScreen() {
 
           <SectionTitle>{lt.settings.soundTitle}</SectionTitle>
           <Muted>{lt.settings.soundBody}</Muted>
+
+          <AccountSection />
 
           <CapabilityTest />
         </>

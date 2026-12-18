@@ -30,3 +30,8 @@ coverage/
 
 # Cloudflare local dev state
 .wrangler/
+
+# Supabase local state
+supabase/.temp/
+supabase/.branches/
+dist-auth/

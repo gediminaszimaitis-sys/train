@@ -26,3 +26,22 @@ jobs:
           name: e2e-screenshots
           path: test-results/
           if-no-files-found: ignore
+
+  # Database and sign-in tests against a local Supabase (Docker is available on the runner).
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx supabase start
+      - run: npm run test:db
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e:auth
+        env:
+          CI: 'true'
+      - run: npx supabase stop
+        if: always()

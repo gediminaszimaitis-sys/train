@@ -4,6 +4,8 @@ import { View } from 'react-native';
 
 import { MIN_TOUCH } from '@/theme/layout';
 import { useTheme } from '@/theme/use-theme';
+import { AuthGate } from '@/train/components/auth-gate';
+import { AuthProvider } from '@/train/data/auth';
 import { SketchProvider } from '@/train/data/sketch-store';
 import { UpdateBanner } from '@/train/components/update-banner';
 import { trainLt } from '@/train/i18n/lt';
@@ -21,6 +23,8 @@ const tabs: { name: string; title: string; icon: IconName }[] = [
 export default function TrainTabsLayout() {
   const { colors } = useTheme();
   return (
+    <AuthProvider>
+    <AuthGate>
     <SketchProvider>
       <View style={{ flex: 1 }}>
         <UpdateBanner />
@@ -48,5 +52,7 @@ export default function TrainTabsLayout() {
       </Tabs>
       </View>
     </SketchProvider>
+    </AuthGate>
+    </AuthProvider>
   );
 }

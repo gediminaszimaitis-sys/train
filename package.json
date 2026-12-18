@@ -12,10 +12,13 @@
     "check": "npm run typecheck && npm run lint && npm run test",
     "build:web": "expo export --platform web && node scripts/postbuild-web.mjs",
     "test:e2e": "playwright test",
-    "db:types": "node scripts/db-types.mjs"
+    "db:types": "node scripts/db-types.mjs",
+    "test:db": "node --test scripts/test-db.mjs",
+    "test:e2e:auth": "node scripts/e2e-auth.mjs"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.1.1",
+    "@supabase/supabase-js": "^2.120.1",
     "expo": "~58.1.4",
     "expo-constants": "~58.0.16",
     "expo-font": "~58.0.12",

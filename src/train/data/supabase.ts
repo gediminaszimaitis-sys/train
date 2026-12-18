@@ -1,0 +1,20 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+
+import { authStorage } from '@/platform/auth-storage';
+
+// Only the public address and the publishable key live in the app. The secret / service_role key never does.
+const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
+const publishableKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
+let client: SupabaseClient | null | undefined;
+
+/** `null` while the app is not connected to a database (sketch mode, as in TR-0.2/0.3). */
+export function getSupabase(): SupabaseClient | null {
+  if (client !== undefined) return client;
+  client = url && publishableKey
+    ? createClient(url, publishableKey, {
+        auth: { storage: authStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+      })
+    : null;
+  return client;
+}
