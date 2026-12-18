@@ -64,6 +64,17 @@ P1 – būtina pereiti nuo Hevy. P2 – patarėjas ir Claude jungtis. P3 – pla
 | S5 | Savaitės planas | Jėgos, kardio ir poilsio dienos; įspėjama, kai sunkios kojos ir intensyvus bėgimas greta | P3 |
 | S6 | Ryšys su EAT | EAT gauna treniruočių dienas pagal `docs/train/ARCHITEKTURA.md` sutartį | Po sujungimo |
 
+## Prisijungimas (TR-0.4)
+
+- El. paštas ir slaptažodis. Nuorodos iš laiško nenaudojamos: iPhone ji atsidarytų Safari, o ne pradžios ekrano programoje.
+- Registracijos nėra. Paskyrą savininkas susikuria pats Supabase skydelyje.
+- Prisijungus vieną kartą, programa atsidaro ir be ryšio. Programa rodoma iškart (per 2 s), pagal tai, kas išsaugota telefone: nė viena tinklo užklausa jos neprilaiko. Sesija tikrinama fone; kai ryšys grįžta, pasenęs prisijungimas atsinaujina pats.
+- Būsenos: **prisijungta**; **reikia prisijungti iš naujo** (serveris atmetė sesiją arba sesijos telefone nebėra); **atsijungta** (tik savininko paspaustas „Atsijungti“ su patvirtinimu, arba telefonas, kuris dar niekada neprisijungė). Ryšio trūkumas niekada nekeičia būsenos. Savaiminis serverio atjungimas niekada neišmeta į prisijungimo ekraną.
+- „Reikia prisijungti iš naujo“: programa ir telefone esantys duomenys lieka pasiekiami, treniruotė nenutraukiama. Viršuje matoma juosta „Prisijunkite iš naujo, kad duomenys būtų išsiųsti“ su mygtuku į prisijungimą (ekranas atsidaro virš programos ir jį galima uždaryti). „Nustatymai → Paskyra“ rodo tikrą būseną. Prisijungus iš naujo juosta dingsta.
+- Pirmą kartą be ryšio prisijungti negalima, ir tai pasakoma.
+- Klaidos rodomos žodžiais: neteisingas el. paštas ar slaptažodis, nėra ryšio, kita klaida. Yra krovimosi būsena.
+- Be nustatytos duomenų bazės programa lieka eskizo režime be prisijungimo.
+
 ## Treniruotės ekranas
 
 Svarbiausias ekranas. Viena eilutė – viena serija. 360 px plotyje telpa visi elementai, kiekvienas liečiamas bent 48 px: numeris (tipas), svoris su „kg“, „×“ ir pakartojimai, RPE, varnelė (pvz., 101,25 kg × 12, RPE 9,5):
