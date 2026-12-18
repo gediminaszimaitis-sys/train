@@ -1,29 +1,17 @@
-import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import {
-  applyUpdate,
-  registerServiceWorker,
-  subscribeUpdate,
-} from "@/platform/pwa";
+import { applyUpdate } from "@/platform/pwa";
 import { useTheme } from "@/theme/use-theme";
-import { useSketch } from "@/train/data/sketch-store";
-import { shouldShowUpdate } from "@/train/domain/update-policy";
+import { useUpdate } from "@/train/data/update";
+import { shouldOfferUpdate } from "@/train/domain/update-policy";
 import { trainLt as lt } from "@/train/i18n/lt";
 import { Btn } from "./ui";
 
 /** Offers the new app version, but never in the middle of a workout. */
 export function UpdateBanner() {
   const { colors } = useTheme();
-  const s = useSketch();
-  const [available, setAvailable] = useState(false);
-
-  useEffect(() => {
-    registerServiceWorker();
-    return subscribeUpdate(setAvailable);
-  }, []);
-
-  if (!shouldShowUpdate(available, s.state.draft)) return null;
+  const { available, workoutActive } = useUpdate();
+  if (!shouldOfferUpdate(available, workoutActive)) return null;
   return (
     <View
       accessibilityRole="alert"

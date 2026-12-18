@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
 import { trainLt as lt } from '../src/train/i18n/lt';
+import { serveCopyOfDist } from '../e2e/static-server';
 
 const admin = createClient(process.env.EXPO_PUBLIC_SUPABASE_URL!, process.env.TRAIN_TEST_SUPABASE_SECRET_KEY!, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -179,4 +180,50 @@ test('no saved session but the phone has signed in before: same banner, app stay
   await page.reload();
   await appIsOpen(page);
   await expect(reloginBanner(page)).toBeVisible({ timeout: 5000 });
+});
+
+test('a new version is offered on the sign-in screen and after signing in, but never during a workout', async ({ browser }) => {
+  const site = await serveCopyOfDist('dist-auth');
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
+  const page = await context.newPage();
+  const banner = page.getByRole('button', { name: lt.update.button, exact: true });
+  try {
+    await page.goto(`${site.url}/train`);
+    await expect(page.getByRole('heading', { name: lt.auth.title, exact: true })).toBeVisible();
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+    await expect(banner).toHaveCount(0);
+
+    // A new build is published while the owner is still on the sign-in screen.
+    site.publishNewVersion('nauja-versija-456');
+    await page.evaluate(async () => {
+      await (await navigator.serviceWorker.getRegistration())!.update();
+    });
+    await expect(banner).toBeVisible();
+    await expect(page.getByRole('heading', { name: lt.auth.title, exact: true })).toBeVisible();
+
+    // Signing in keeps the prompt; starting a workout hides it, finishing or cancelling brings it back.
+    await emailField(page).fill(email);
+    await passwordField(page).fill(password);
+    await signInButton(page).click();
+    await appIsOpen(page);
+    await expect(banner).toBeVisible();
+    await page.getByRole('tab', { name: lt.tabs.today }).click();
+    await page.getByRole('button', { name: lt.today.startEmpty, exact: true }).click();
+    await expect(page).toHaveURL(/\/train\/treniruote$/);
+    await expect(banner).toHaveCount(0);
+    await page.getByRole('button', { name: lt.workout.cancel, exact: true }).click();
+    await page.getByRole('button', { name: lt.workout.cancelYes, exact: true }).click();
+    await expect(banner).toBeVisible();
+
+    // Taking the new version reloads into it; the owner stays signed in.
+    await banner.click();
+    await appIsOpen(page);
+    await page.getByRole('tab', { name: lt.tabs.settings }).click();
+    await expect(page.getByText(new RegExp(`^${lt.phoneTest.versionLabel}: `))).toContainText('nauja-versija-456', { timeout: 15_000 });
+    await expect(banner).toHaveCount(0);
+  } finally {
+    await context.close();
+    await site.close();
+  }
 });
