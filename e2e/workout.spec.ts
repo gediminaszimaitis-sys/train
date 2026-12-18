@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { trainLt as lt } from '../src/train/i18n/lt';
 import { assertFits, SHOT_DIR } from './helpers';
@@ -15,6 +15,13 @@ const weight = (page: Page, exercise: string, label: string) =>
   setRow(page, exercise, label).getByRole('textbox', { name: lt.workout.weightLabel, exact: true });
 const reps = (page: Page, exercise: string, label: string) =>
   setRow(page, exercise, label).getByRole('textbox', { name: lt.workout.repsLabel, exact: true });
+/** First touch on a number field: selects it and opens the − / + bar. The real input is covered, so no focus and no keyboard. */
+const select = (field: Locator) => field.click({ force: true });
+/** Second touch on the same field lands on the real input: it gets focus and its number is selected. */
+const openKeyboard = async (field: Locator) => {
+  await select(field);
+  await field.click();
+};
 
 for (const scheme of ['light', 'dark'] as const) {
   test.describe(`${scheme} theme`, () => {
@@ -88,7 +95,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await reps(page, SHOULDER, '1').fill('8');
       await tick(page, SHOULDER, '1').click();
       await expect(weight(page, SHOULDER, '1')).toHaveValue('22,5');
-      await weight(page, SHOULDER, '2').click(); // touching the field opens the − / + bar
+      await select(weight(page, SHOULDER, '2')); // touching the field opens the − / + bar
       await setRow(page, SHOULDER, '2').getByRole('button', { name: lt.workout.weightPlus }).click();
       await expect(weight(page, SHOULDER, '2')).toHaveValue('21,25'); // grey 20 + the default step 1.25
       await tick(page, SHOULDER, '2').click();
@@ -217,7 +224,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
       // 0 is not a number of reps: the field falls back to the grey value from last time (12), which is what gets ticked.
       await r.fill('0');
-      await w.click();
+      await select(w);
       await expect(r).toHaveValue('');
       await expect(r).toHaveAttribute('placeholder', '12');
       await tick(page, PRESS, '1').click();
@@ -226,7 +233,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
       // The − button stops at 1.
       await r.fill('1');
-      await r.click(); // opens the reps bar
+      await select(r); // opens the reps bar
       await setRow(page, PRESS, '1').getByRole('button', { name: lt.workout.repsMinus }).click();
       await expect(r).toHaveValue('1');
 
@@ -235,24 +242,24 @@ for (const scheme of ['light', 'dark'] as const) {
       await w.fill('60');
       await tick(page, PRESS, '1').click();
       await expect(tick(page, PRESS, '1')).toBeChecked();
-      await r.click();
+      await openKeyboard(r);
       await r.press('End');
       await r.press('Backspace');
       await r.press('Backspace');
       await expect(r).toHaveValue('');
-      await w.click(); // leave the field
+      await select(w); // leave the field
       await expect(r).toHaveValue('9');
       await expect(tick(page, PRESS, '1')).toBeChecked();
-      await r.click();
+      await openKeyboard(r);
       await r.press('End');
       await r.press('Backspace');
       await r.press('0');
-      await w.click();
+      await select(w);
       await expect(r).toHaveValue('9');
 
       // A new number typed over is kept.
       await r.fill('7');
-      await w.click();
+      await select(w);
       await expect(r).toHaveValue('7');
       await assertFits(page);
     });
@@ -264,7 +271,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await r.fill('12');
       await tick(page, PRESS, '1').click();
       await expect(tick(page, PRESS, '1')).toBeChecked();
-      await r.click();
+      await openKeyboard(r);
       // The field selects all its text after focus (selectTextOnFocus). Wait until that has happened, otherwise
       // the selection can land after "End" and the first Backspace would delete everything.
       await expect
@@ -278,7 +285,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(r).toHaveValue('1');
       await r.press('Backspace'); // ""
       await expect(r).toHaveValue('');
-      await weight(page, PRESS, '1').click(); // leave the field
+      await select(weight(page, PRESS, '1')); // leave the field
       await expect(r).toHaveValue('12');
       await expect(tick(page, PRESS, '1')).toBeChecked();
     });
@@ -409,18 +416,28 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.screenshot({ path: `${SHOT_DIR}/15-viena-eilute-${scheme}.png` });
     });
 
-    test('the − / + bar opens on touching a field, stays while used, one at a time, closes on tick', async ({ page }) => {
+    test('the − / + bar opens on the first touch (no keyboard), the second touch opens the keyboard', async ({ page }) => {
       await page.goto('/train');
       await page.getByRole('button', { name: 'Stūmimas', exact: true }).click();
       const bars = page.getByRole('group', { name: /keitimas$/ });
       const minusPlus = page.getByRole('button', { name: /^(Sumažinti|Padidinti) (svorį|pakartojimus)$/ });
+      const typing = () => page.evaluate(() => document.activeElement?.tagName === 'INPUT');
+      const selection = (f: Locator) => f.evaluate((el: HTMLInputElement) => `${el.selectionStart}-${el.selectionEnd}`);
+      const border = (f: Locator) => f.evaluate((el) => getComputedStyle(el).borderTopWidth);
 
-      // Not shown all the time.
+      // Not shown all the time, and no field is marked.
       await expect(minusPlus).toHaveCount(0);
+      await expect(weight(page, PRESS, '1')).not.toBeFocused();
 
-      // Touching the weight field opens the bar under that row, with the current step visible.
+      // First touch: the bar opens under that row with the hint; the chosen field is marked; the input has no focus.
       await weight(page, PRESS, '1').fill('60');
+      await select(weight(page, PRESS, '1'));
       await expect(bars).toHaveCount(1);
+      await expect(weight(page, PRESS, '1')).not.toBeFocused();
+      expect(await typing()).toBe(false);
+      expect(await border(weight(page, PRESS, '1'))).toBe('3px');
+      expect(await border(reps(page, PRESS, '1'))).toBe('1px');
+      await expect(setRow(page, PRESS, '1').getByText(lt.workout.barHint)).toBeVisible();
       const row1 = await setRow(page, PRESS, '1').getByRole('button', { name: /keisti tipą/ }).boundingBox();
       const plus = setRow(page, PRESS, '1').getByRole('button', { name: lt.workout.weightPlus });
       expect((await plus.boundingBox())!.y).toBeGreaterThan(row1!.y + row1!.height - 1);
@@ -428,7 +445,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await assertFits(page);
       await page.screenshot({ path: `${SHOT_DIR}/16-juosta-svoris-${scheme}.png` });
 
-      // 60 + one press = 61,25; the bar stays open and the keyboard is not asked for again (field not focused).
+      // − / + work and still leave the field without focus (so the keyboard never pops up or collapses).
       await plus.click();
       await expect(weight(page, PRESS, '1')).toHaveValue('61,25');
       await expect(bars).toHaveCount(1);
@@ -437,14 +454,33 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(weight(page, PRESS, '1')).toHaveValue('62,5');
       await setRow(page, PRESS, '1').getByRole('button', { name: lt.workout.weightMinus }).click();
       await expect(weight(page, PRESS, '1')).toHaveValue('61,25');
+      expect(await typing()).toBe(false);
+
+      // Second touch on the same field lands on the real input: it gets focus and its number is selected.
+      await weight(page, PRESS, '1').click();
+      await expect(weight(page, PRESS, '1')).toBeFocused();
+      // The browser selects the text a moment after focus (Safari needs that), so wait for it.
+      await expect.poll(() => selection(weight(page, PRESS, '1'))).toBe('0-5');
       await expect(bars).toHaveCount(1);
+      await page.screenshot({ path: `${SHOT_DIR}/18-juosta-ranka-${scheme}.png` });
+
+      // Touching the reps of the same set moves the bar there: focus is gone, no keyboard.
+      await select(reps(page, PRESS, '1'));
+      await expect(setRow(page, PRESS, '1').getByRole('group', { name: lt.workout.repsBar })).toBeVisible();
+      await expect(bars).toHaveCount(1);
+      await expect(weight(page, PRESS, '1')).not.toBeFocused();
+      await expect(reps(page, PRESS, '1')).not.toBeFocused();
+      expect(await typing()).toBe(false);
+      expect(await border(weight(page, PRESS, '1'))).toBe('1px');
+      expect(await border(reps(page, PRESS, '1'))).toBe('3px');
 
       // Touching a reps field in another exercise moves the one open bar there.
-      await reps(page, SHOULDER, '2').click();
+      await select(reps(page, SHOULDER, '2'));
       await expect(bars).toHaveCount(1);
       await expect(setRow(page, SHOULDER, '2').getByRole('group', { name: lt.workout.repsBar })).toBeVisible();
       await expect(setRow(page, PRESS, '1').getByRole('group', { name: /keitimas$/ })).toBeHidden();
       await expect(setRow(page, SHOULDER, '2').getByText(`${lt.workout.stepLabel} 1`, { exact: true })).toBeVisible();
+      expect(await typing()).toBe(false);
       await page.screenshot({ path: `${SHOT_DIR}/17-juosta-pakartojimai-${scheme}.png` });
 
       // Ticking the set closes the bar.
@@ -455,6 +491,19 @@ for (const scheme of ['light', 'dark'] as const) {
       // Typing by hand still works.
       await weight(page, PRESS, '2').fill('62.5');
       await expect(weight(page, PRESS, '2')).toHaveValue('62.5');
+    });
+
+    test('a number can be replaced right after the second touch', async ({ page }) => {
+      await page.goto('/train');
+      await page.getByRole('button', { name: 'Stūmimas', exact: true }).click();
+      const w = weight(page, PRESS, '1');
+      await w.fill('65');
+      await select(w);
+      await w.click();
+      await expect(w).toBeFocused();
+      await expect.poll(() => w.evaluate((el: HTMLInputElement) => `${el.selectionStart}-${el.selectionEnd}`)).toBe('0-2');
+      await w.pressSequentially('72,5');
+      await expect(w).toHaveValue('72,5');
     });
 
     test('the weight step is per exercise: 0.5–10 kg, default 1,25', async ({ page }) => {
@@ -470,12 +519,14 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(menu).toContainText('5 kg');
 
       await weight(page, PRESS, '1').fill('60');
+      await select(weight(page, PRESS, '1'));
       await setRow(page, PRESS, '1').getByRole('button', { name: lt.workout.weightPlus }).click();
       await expect(weight(page, PRESS, '1')).toHaveValue('65');
       await expect(setRow(page, PRESS, '1').getByText('žingsnis 5 kg')).toBeVisible();
 
       // Another exercise keeps the default.
       await weight(page, SHOULDER, '1').fill('20');
+      await select(weight(page, SHOULDER, '1'));
       await setRow(page, SHOULDER, '1').getByRole('button', { name: lt.workout.weightPlus }).click();
       await expect(weight(page, SHOULDER, '1')).toHaveValue('21,25');
 

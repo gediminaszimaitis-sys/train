@@ -35,12 +35,13 @@ Sukurti:
 - Testas: 3 pratimų treniruotė 360 px lange, šviesia ir tamsia tema.
 - **Baigta, kai:** savininkas išgalvotai „atlieka“ 3 pratimus ir patvirtina ekraną. Iki tol duomenų bazės nekurti.
 
-### [~] TR-0.3 Paskelbimas ir iPhone galimybių bandymas
+### [x] TR-0.3 Paskelbimas ir iPhone galimybių bandymas
 - Talpinimas: Cloudflare Workers Static Assets su GitHub integracija (kaip EAT), atskiras Worker `train`, kuriamas tik iš `main`. Viešas adresas rodo tik išgalvotus duomenis. Duomenų bazės dar nereikia.
 - Nauja versija neužstringa: service worker'is, „Yra nauja versija – atnaujinti“ ne per treniruotę.
 - Manifestas ir ikona; ekrano budėjimas, laikmatis užrakinus telefoną, garsas, vietinė saugykla, atidarymas lėktuvo režimu.
 - Savininkas bando programą įdėjęs į pradžios ekraną (Nustatymai → „Telefono galimybių bandymas“: kas patikrinta programos, o ką patvirtina savininkas). Rezultatai su iOS versija – `docs/train/SPRENDIMAI.md`.
 - **Baigta, kai:** žinoma, kas veikia tikrame telefone. Jei be ryšio neatsidaro, sustoti ir pasiūlyti kitą sprendimą.
+- **Rezultatas (iOS 27.2.1):** viskas veikia, išskyrus garsą užrakintame telefone. Adresas: https://train.ntx-crm.workers.dev. Žr. `SPRENDIMAI.md`.
 
 ### [ ] TR-0.4 Supabase ir prisijungimas
 - Iš savininko: atskiras TRAIN Supabase projektas ES regione. Prieš tai paklausti, kiek aktyvių nemokamų projektų jis jau turi: riba – 2.
@@ -63,6 +64,8 @@ Sukurti:
 - **Baigta, kai:** savininkas iš savo istorijos susikuria 3 rutinas ir randa bet kurią 2025 m. treniruotę.
 
 ### [ ] TR-1.4 Treniruotės registravimas (L1–L6, L8)
+- Per aktyvią treniruotę laikyti ekraną budintį (Wake Lock, pakartotinai paprašyti grįžus į programą); nustatymuose galima išjungti.
+- Poilsio pabaigoje paleisti garsą, kai ekranas atrakintas. Užrakintame telefone signalo nežadėti (iOS 27.2.1 jo neleido); po atrakinimo laikmatis rodo teisingą laiką (pagal pabaigos laiką).
 - **Baigta, kai:** visa treniruotė atlikta tik TRAIN, o programą uždarius įpusėjus viskas išlieka.
 
 ### [ ] TR-1.5 Darbas be interneto ir sinchronizavimas (L7)

@@ -78,7 +78,12 @@ Praėjusį kartą: 60 × 12, 12, 12 · RPE 8,5
 ```
 
 - Nauja serija užpildoma ankstesnės serijos arba praėjusios treniruotės skaičiais. Neužpildytos vertės rodomos pilkai ir tampa tikromis tik pažymėjus.
-- Mygtukai − / + nerodomi nuolat. Palietus svorio arba pakartojimų lauką, po ta eilute atsiranda − / + tam laukui; juostoje matyti dabartinis žingsnis. Visoje treniruotėje atidaryta tik viena juosta. Spaudžiant − / + juosta lieka atidaryta ir klaviatūra iš naujo neiššoka; pažymėjus seriją juosta užsidaro. Reikšmę galima įrašyti ir ranka.
+- Mygtukai − / + nerodomi nuolat. Svorio ir pakartojimų laukams reikia dviejų palietimų:
+  - Pirmas palietimas tik pasirenka lauką: po ta eilute atsiranda − / + tam laukui, pasirinktas laukas aiškiai pažymimas (storesnis rėmelis), klaviatūra neatsidaro ir laukas fokuso negauna. Juostoje matyti dabartinis žingsnis ir užuomina „Palieskite skaičių dar kartą, kad įrašytumėte ranka“.
+  - Antras palietimas ant to paties lauko atidaro skaičių klaviatūrą, o esamas skaičius pažymimas, kad jį būtų galima iškart pakeisti.
+  - Palietus kitą lauką (toje pačioje eilutėje ar kitame pratime), juosta persikelia prie jo, vėl be klaviatūros. Visoje treniruotėje atidaryta tik viena juosta.
+  - Spaudžiant − / + juosta lieka atidaryta, o klaviatūra neiššoka ir nesusiskleidžia. Pažymėjus seriją juosta užsidaro.
+  - Techniškai: iPhone klaviatūrą atidaro tik palietimas tiesiai į įvesties lauką, todėl iki antro palietimo lauką dengia permatomas sluoksnis (laukas fokuso negauna), o pasirinkus jį sluoksnis dingsta ir antras palietimas pataiko į tikrą lauką be jokio `setTimeout`.
 - Svorio − / + žingsnis pagal nutylėjimą 1,25 kg (60 + vienas paspaudimas = 61,25). Jis keičiamas kiekvienam pratimui, pratimo meniu ir nustatymuose: 0,5; 1; 1,25; 2; 2,5; 5; 10 kg. Pakartojimų žingsnis visada 1.
 - Mygtukų žingsnis ir įrangos žingsnis (`step_kg` faile `data/train/pratimai.csv`) yra skirtingi dalykai. Įrangos žingsnį ateityje naudos svorio siūlymai; jis nekeičia mygtukų.
 - Pakartojimai – sveikas skaičius nuo 1. Serijos be pakartojimų ar su 0 pažymėti negalima. Jei pažymėtos serijos pakartojimai ištrinami, išėjus iš lauko grąžinamas ankstesnis skaičius.
@@ -87,6 +92,14 @@ Praėjusį kartą: 60 × 12, 12, 12 · RPE 8,5
 - Poilsio laikas pagal nutylėjimą 1 min. 30 s (90 s). Jis keičiamas kiekvienam pratimui (žingsnis 15 s) treniruotės ekrane ir nustatymuose.
 - Treniruotės metu ekranas neužgęsta. Laikmatis skaičiuojamas pagal pabaigos laiką, todėl užrakinus telefoną nesustoja. Užrakintame telefone garso signalas negarantuojamas – tai parodoma nustatymuose.
 - Baigiant prašoma bendro treniruotės RPE (1–10). Jis reikalingas savaitės krūviui ir nėra serijų vidurkis.
+
+### Ekranas ir garsas treniruotės metu (sprendimas po TR-0.3 bandymo, kuriama TR-1.4)
+
+Patikrinta tikrame iPhone (iOS 27.2.1, programa atidaryta iš pradžios ekrano):
+- Ekrano budėjimas per 2 min. veikia: per aktyvią treniruotę programa laiko ekraną budintį. Nustatymuose tai galima išjungti. Grįžus į programą (telefonas ar programa buvo paslėpti) budėjimas paprašomas iš naujo.
+- Poilsio pabaigoje skamba garsas, kai telefonas atrakintas ir garsas įjungtas.
+- Užrakintame telefone garsas negirdimas, todėl signalas užrakintame telefone nežadamas ir nerodomas kaip galimybė. Poilsio laikmatis skaičiuojamas pagal pabaigos laiką, todėl atrakinus rodo teisingą likusį laiką ar pranešimą, kad poilsis baigėsi.
+- Atidarymas lėktuvo režimu ir vietinė saugykla veikia.
 
 ## Hevy importas
 

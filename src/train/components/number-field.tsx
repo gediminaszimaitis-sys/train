@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { useTheme } from '@/theme/use-theme';
 import { formatDecimal, parseDecimal } from '../domain/numbers';
@@ -18,10 +18,19 @@ type Props = {
   integer?: boolean;
   onFocus?: () => void;
   onBlur?: () => void;
+  /**
+   * Two-touch mode (set rows). Until `selected`, a transparent cover takes the touch: the first touch only calls
+   * `onSelect` and the real input gets no focus, so no keyboard. Once selected the cover is gone, so the second touch
+   * lands directly on the real input; iPhone only opens the keyboard from a touch on the input itself.
+   */
+  selected?: boolean;
+  onSelect?: () => void;
+  /** Spoken name of the cover while the field is not selected. */
+  selectLabel?: string;
 };
 
 /** Accepts both "62,5" and "62.5". Unknown stays null, never 0. */
-export function NumberField({ value, placeholder = null, onChange, label, max = 1000, width = 60, height = WORKOUT_TOUCH, integer = false, onFocus, onBlur }: Props) {
+export function NumberField({ value, placeholder = null, onChange, label, max = 1000, width = 60, height = WORKOUT_TOUCH, integer = false, onFocus, onBlur, selected = false, onSelect, selectLabel }: Props) {
   const { colors } = useTheme();
   const [text, setText] = useState(formatDecimal(value));
 
@@ -32,7 +41,10 @@ export function NumberField({ value, placeholder = null, onChange, label, max = 
     if (parseDecimal(text) !== value && !(value === null && text.trim() === '')) setText(formatDecimal(value));
   }
 
-  return (
+  const twoTouch = onSelect !== undefined;
+  const covered = twoTouch && !selected;
+
+  const input = (
     <TextInput
       accessibilityLabel={label}
       aria-label={label}
@@ -41,6 +53,7 @@ export function NumberField({ value, placeholder = null, onChange, label, max = 
       placeholder={formatDecimal(placeholder)}
       placeholderTextColor={colors.textMuted}
       selectTextOnFocus
+      pointerEvents={covered ? 'none' : 'auto'}
       onChangeText={(t) => {
         if (integer && !/^\d*$/.test(t)) return;
         setText(t);
@@ -53,8 +66,29 @@ export function NumberField({ value, placeholder = null, onChange, label, max = 
         onBlur?.();
         setText(formatDecimal(value));
       }}
-      style={[styles.input, { width, height, color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
+      style={[
+        styles.input,
+        { width, height, color: colors.text, borderColor: selected ? colors.primary : colors.border, borderWidth: selected ? 3 : 1, backgroundColor: colors.background },
+      ]}
     />
+  );
+  if (!twoTouch) return input;
+  return (
+    <View style={{ width, height }}>
+      {input}
+      {covered ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={selectLabel ?? label}
+          onPress={() => {
+            // A field that still has the keyboard open must let go of it: the bar moves, the keyboard does not follow.
+            Keyboard.dismiss();
+            onSelect?.();
+          }}
+          style={StyleSheet.absoluteFill}
+        />
+      ) : null}
+    </View>
   );
 }
 

@@ -67,7 +67,7 @@ export function SetRow({ sets, index, stepKg, onChange, onToggle, onRemove, onRe
         >
           <Text style={[styles.badgeText, { color: colors.text }]}>{badge}</Text>
         </Pressable>
-        <NumberField label={lt.workout.weightLabel} value={set.weight} placeholder={set.hint.weight} onChange={(weight) => onChange({ weight })} onFocus={() => onOpenBar('weight')} width={66} />
+        <NumberField label={lt.workout.weightLabel} value={set.weight} placeholder={set.hint.weight} onChange={(weight) => onChange({ weight })} selected={barField === 'weight'} onSelect={() => onOpenBar('weight')} selectLabel={`${lt.workout.weightLabel}: ${lt.workout.selectField}`} width={66} />
         <Text style={[styles.unit, { color: colors.textMuted }]}>{lt.units.kg}</Text>
         <Text style={[styles.times, { color: colors.textMuted }]}>×</Text>
         <NumberField
@@ -77,7 +77,10 @@ export function SetRow({ sets, index, stepKg, onChange, onToggle, onRemove, onRe
           onChange={(reps) => { setNeedReps(false); onChange({ reps }); }}
           width={48}
           integer
-          onFocus={() => { onRepsEnter(); onOpenBar('reps'); }}
+          selected={barField === 'reps'}
+          onSelect={() => onOpenBar('reps')}
+          selectLabel={`${lt.workout.repsLabel}: ${lt.workout.selectField}`}
+          onFocus={onRepsEnter}
           onBlur={onRepsLeave}
         />
         <Pressable
@@ -102,7 +105,8 @@ export function SetRow({ sets, index, stepKg, onChange, onToggle, onRemove, onRe
       </View>
 
       {barField ? (
-        <View style={styles.bar} role="group" aria-label={barField === 'weight' ? lt.workout.weightBar : lt.workout.repsBar}>
+        <View style={styles.barBox} role="group" aria-label={barField === 'weight' ? lt.workout.weightBar : lt.workout.repsBar}>
+        <View style={styles.bar}>
           {barField === 'weight' ? (
             <>
               <Btn label="−" accessibilityLabel={lt.workout.weightMinus} onPress={() => onChange({ weight: stepWeight(set, stepKg, -1) })} />
@@ -116,6 +120,8 @@ export function SetRow({ sets, index, stepKg, onChange, onToggle, onRemove, onRe
               <Btn label="+" accessibilityLabel={lt.workout.repsPlus} onPress={() => onChange({ reps: stepReps(set, 1) })} />
             </>
           )}
+        </View>
+        <Text style={[styles.barHint, { color: colors.textMuted }]}>{lt.workout.barHint}</Text>
         </View>
       ) : null}
 
@@ -149,6 +155,8 @@ const styles = StyleSheet.create({
   rpeValue: { fontSize: 16, fontWeight: '700', lineHeight: 20 },
   check: { width: WORKOUT_TOUCH, height: WORKOUT_TOUCH, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   checkText: { fontSize: 24, fontWeight: '700' },
+  barBox: { gap: 4 },
+  barHint: { fontSize: 13, textAlign: 'center' },
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   barText: { fontSize: 16, fontWeight: '600', flex: 1, textAlign: 'center' },
   error: { fontSize: 14 },
