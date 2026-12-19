@@ -119,14 +119,18 @@ Savininkas failą įkelia per programos ekraną. Į git jis nekeliamas. Išgalvo
 Stulpeliai: `title, start_time, end_time, description, exercise_title, superset_id, exercise_notes, set_index, set_type, weight_kg, reps, distance_km, duration_seconds, rpe`.
 
 1. Laikas yra `14 Dec 2026, 06:40` be laiko juostos: laikyti Europe/Vilnius, įvertinti vasaros laiką.
-2. Treniruotė = `title` + `start_time`. Naujausios faile yra viršuje; pratimų ir serijų eilė treniruotės viduje – kaip faile.
-3. Tuščias laukas tampa `null`. `0` lieka `0`.
+2. Treniruotės raktas = tik pradžios laikas (`hevy:YYYY-MM-DDTHH:mm`, vietinis laikas, kaip faile); pavadinimas rakto nesudaro. Dvi treniruotės su ta pačia pradžia faile – klaida sąraše. Kardio įrašo raktas – treniruotės raktas + `#c0`, `#c1`… Naujausios faile yra viršuje; pratimų ir serijų eilė treniruotės viduje – kaip faile.
+   Senų serijų `completed_at` = treniruotės pabaigos laikas; poilsio analizė šaltinio `hevy` serijų nenaudoja (tikro poilsio laiko nėra).
+3. Tuščias laukas tampa `null`. `0` lieka `0`. Svoris tik kg (`weight_kg`), atstumas tik km (`distance_km`). Jei faile yra `weight_lbs`, `distance_miles` ar panašus vienetų stulpelis, visas importas atmetamas su aiškiu pranešimu ir niekas neperskaičiuojama.
 4. `set_type`: `normal`, `warmup`, `dropset`, `failure`. Nežinoma reikšmė – klaida sąraše, ne tylus praleidimas.
 5. Visos savininko istorijos serijos pažymėtos `normal`. Pirma serija, kurios RPE ≤ 7 ir svoris mažesnis už vėlesnes, tik siūloma pažymėti apšilimu. Nekeisti automatiškai.
 6. Eilutės, kurių pratimas yra `Running`, `Walking`, `Sprints` ar kitas `kind = cardio`, tampa kardio įrašais, susietais su ta treniruote.
 7. Peržiūra prieš įkėlimą: treniruočių, eilučių ir pratimų skaičius, laikotarpis, neatpažinti pratimai, įtartini įrašai (trukmė per 120 min., lentos pratimas trumpesnis nei 5 s).
 8. Neatpažintas pratimas susiejamas ranka arba sukuriamas naujas. Susiejimas įsimenamas.
-9. Pakartotas importas pagal išorinį raktą atpažįsta jau esamas treniruotes. Jei treniruotė TRAIN pusėje pataisyta, importas jos neperrašo.
+9. Pakartotas importas pagal išorinį raktą atpažįsta jau esamas treniruotes. Jei treniruotė TRAIN pusėje pataisyta, importas jos neperrašo; ranka ištrintos negrąžina.
+10. Reikšmės, kurių bazė nepriima (RPE ne kas 0,5, svoris daugiau nei 3 skaitmenys po kablelio ar virš 1000, trupmeniniai pakartojimai, nežinomas `set_type`, pabaiga prieš pradžią), rodomos kaip problemos; nieko tyliai neapvalinama. Treniruotė su problema neįkeliama.
+11. Nutrūkęs importas: įrašytos treniruotės lieka. Tą patį ar naujesnį failą galima įkelti ir užbaigti – esamos praleidžiamos, dublikatų nebūna. Atšaukus pratęstą importą atšaukiamas ir tas, kurį jis tęsė.
+12. Po importo failo sumos lyginamos su serverio sumomis (treniruotės, pratimai, serijos, kardio, pakartojimų, svorio, trukmės, atstumo sumos); nesutapimas rodomas, ne slepiamas.
 
 ## Skaičiavimai
 

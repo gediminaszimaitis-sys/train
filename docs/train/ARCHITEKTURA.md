@@ -76,6 +76,15 @@ Ištrynus treniruotę žymima tik ji (kad atkūrimas viską grąžintų kaip buv
 - Ranka ištrinta treniruotė turi `deleted_by = 'owner'` ir išlaiko raktą, todėl pakartotas importas jos negrąžina: raktas užimtas, importas ją praleidžia. Importas ją atpažįsta pagal eilutę su tuo raktu ir `deleted_by = 'owner'`.
 - Atšaukto importo eilutė neatkuriama (`not_restorable`); `train_imports` to paties failo (`file_hash`) antras įrašas leidžiamas tik po `undone_at`.
 
+### Hevy importas (TR-1.2)
+- Failas skaitomas telefone; serveris gauna tik paruoštas treniruotes per `train_save_workout`. Planavimas yra grynas kodas: `src/train/domain/hevy-import.ts` (+ `csv.ts`, `vilnius-time.ts`, `decimal.ts`, `uuid-v5.ts`).
+- **ID išvedami iš `import_id` + treniruotės rakto**, ne vien iš rakto: tas pats importas po nutrūkimo naudoja tuos pačius ID (pakartotas siuntimas = `duplicate`), o naujas importas po atšaukimo gauna naujus, nes atšauktos eilutės lieka su `deleted_at` ir `train_save_workout` joms grąžintų `deleted`. Dublikatus tarp importų stabdo unikalus `external_key`. Bazės testas: importas → atšaukimas → tas pats failas → viskas matoma → trečias kartas prideda 0.
+- **Nutrūkęs importas.** Naujas importas gali turėti `continues_import_id` (`train_imports`), rodantį į nebaigtą. Esamos gyvos treniruotės pagal raktą praleidžiamos. `train_undo_import` eina grandine ir atšaukia visus, ją sudarančius. Ekranas prie nebaigto importo rodo: „pradėtas <data> · įrašyta N iš M“ ir mygtukus: tęsti tuo pačiu failu, tęsti su kitu failu, atšaukti importą. Su kitu failu peržiūra sako, kiek ankstesnio importo treniruočių jau yra (jos praleidžiamos) ir kad tos, kurių naujame faile nėra, lieka.
+- `train_undo_import(p_import_id, p_include_edited)`: žymi `deleted_at`/`deleted_by = 'import'` gyvas treniruotes ir jų kardio; ranka pataisytos (`revision > 1`) lieka, nebent `p_include_edited`; ranka ištrintų nelieskia; kartojimas saugus (`already_undone`).
+- `train_hevy_summary(p_keys)` grąžina sumas iš `*_live` rodinių po importo patikrai; `compareTotals` lygina su failo sumomis.
+- **Skaitymas puslapiais.** Supabase API grąžina daugiausia 1000 eilučių (`max_rows`). Kas skaito visą istoriją ar kopiją (kopija, eksportas, importo patikra, Claude jungtis), skaito puslapiais su stabilia tvarka (`order id`, `range`) ir palygina su `train_data_counts()` (visos 11 lentelių, iš viso ir ištrintų). `train_schema_version()` grąžina naujausią migraciją; ją įrašo kopija.
+- Duomenų kopijos (JSON) turinys: visos lentelės, ir ištrintos eilutės, migracijos versija, eilučių skaičiai; „kopija paruošta“ rodoma tik kai skaičiai sutampa su serverio.
+
 ### Treniruotės siuntimas ir konfliktas
 Rašoma tik funkcijomis `train_save_workout`, `train_save_cardio`, `train_set_workout_deleted`, `train_set_cardio_deleted`; tiesioginis rašymas į darbo lenteles atmetamas. Jos veikia prisijungusio naudotojo teisėmis (RLS galioja), `user_id` imamas iš `auth.uid()`, o duomenyse jis ignoruojamas. Viskas vienoje transakcijoje.
 

@@ -119,17 +119,23 @@ isOneToOne: false
                   ]
                 },"train_imports": {
                   Row: {
-                    "counts": Json | null,"created_at": string,"file_hash": string,"id": string,"source": string,"undone_at": string | null,"updated_at": string,"user_id": string
+                    "continues_import_id": string | null,"counts": Json | null,"created_at": string,"file_hash": string,"id": string,"source": string,"undone_at": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "counts"?: Json | null,"created_at"?: string,"file_hash": string,"id"?: string,"source": string,"undone_at"?: string | null,"updated_at"?: string,"user_id": string
+                    "continues_import_id"?: string | null,"counts"?: Json | null,"created_at"?: string,"file_hash": string,"id"?: string,"source": string,"undone_at"?: string | null,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "counts"?: Json | null,"created_at"?: string,"file_hash"?: string,"id"?: string,"source"?: string,"undone_at"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "continues_import_id"?: string | null,"counts"?: Json | null,"created_at"?: string,"file_hash"?: string,"id"?: string,"source"?: string,"undone_at"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "train_imports_continues_fk"
+      columns: ["user_id","continues_import_id"]
+isOneToOne: false
+      referencedRelation: "train_imports"
+      referencedColumns: ["user_id","id"]
+    }
                   ]
                 },"train_profiles": {
                   Row: {
@@ -391,7 +397,13 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "train_local_date":
+            "train_data_counts":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"train_hevy_summary":
+{ Args: { "p_keys": (string)[] }; Returns: Json
+                           },
+"train_local_date":
 { Args: { "ts": string }; Returns: string
                            },
 "train_num":
@@ -402,6 +414,9 @@ isOneToOne: false
                            },
 "train_save_workout":
 { Args: { "p": Json }; Returns: Json
+                           },
+"train_schema_version":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "train_set_cardio_deleted":
 { Args: { "p_base_revision": number,"p_change_id": string,"p_deleted": boolean,"p_id": string }; Returns: Json
@@ -414,6 +429,9 @@ isOneToOne: false
                            },
 "train_txt":
 { Args: { "j": Json,"k": string }; Returns: string
+                           },
+"train_undo_import":
+{ Args: { "p_import_id": string,"p_include_edited"?: boolean }; Returns: Json
                            },
 "train_uuid":
 { Args: { "j": Json,"k": string }; Returns: string
