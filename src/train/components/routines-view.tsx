@@ -48,11 +48,13 @@ export function RoutinesView() {
   const names = indexNames(res.data?.names ?? []);
   const all = res.data?.routines ?? [];
   const nextPosition = all.reduce((m, r) => Math.max(m, r.position + 1), 0);
-  // a routine from a workout opens once the list was read from the server (it goes after the last routine)
-  const seeded: Editing = seed && res.phase === 'ready' && res.canChange
-    ? { draft: { ...seed.draft, position: nextPosition }, original: null, notes: seed.notes, key: seed.draft.id }
-    : null;
-  const current = editing ?? seeded;
+  // A routine from a workout opens once the list was read from the server (it goes after the last routine). From then
+  // on it is an ordinary open editor: losing the connection afterwards must not close it or change its draft.
+  const seedReady = !!seed && !editing && res.phase === 'ready' && res.canChange;
+  if (seed && seedReady) {
+    setEditing({ draft: { ...seed.draft, position: nextPosition }, original: null, notes: seed.notes, key: seed.draft.id });
+    setSeed(null);
+  }
 
   async function archive(r: Routine, archived: boolean) {
     const sb = getSupabase();
@@ -80,15 +82,15 @@ export function RoutinesView() {
     }
   }
 
-  if (current) {
+  if (editing) {
     return (
       <Screen title={lt.rout.title}>
         <RoutineEditor
-          key={current.key}
-          initial={current.draft}
-          original={current.original}
+          key={editing.key}
+          initial={editing.draft}
+          original={editing.original}
           names={names}
-          notes={current.notes}
+          notes={editing.notes}
           onClose={(outcome) => {
             setEditing(null);
             setSeed(null);
@@ -96,6 +98,20 @@ export function RoutinesView() {
             if (outcome !== 'none') notifyChanged('routines');
           }}
         />
+      </Screen>
+    );
+  }
+
+  // The routine from the workout cannot be opened yet (no connection / still reading): say why, and let it be cancelled.
+  if (seed) {
+    return (
+      <Screen title={lt.rout.title}>
+        <Card label={lt.rout.seedWaitTitle}>
+          <Text accessibilityRole="alert" style={[styles.h, { color: colors.text }]}>{'⚠ ' + lt.rout.seedWaitTitle}</Text>
+          <Muted>{res.phase === 'loading' ? lt.rout.seedWaitLoading : lt.rout.seedWaitBody}</Muted>
+          <Btn label={lt.hist.retry} onPress={res.refresh} />
+          <Btn label={lt.rout.seedCancel} variant="plain" onPress={() => setSeed(null)} />
+        </Card>
       </Screen>
     );
   }
