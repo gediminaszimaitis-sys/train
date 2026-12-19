@@ -83,6 +83,7 @@ Ištrynus treniruotę žymima tik ji (kad atkūrimas viską grąžintų kaip buv
 - `train_undo_import(p_import_id, p_include_edited)`: žymi `deleted_at`/`deleted_by = 'import'` gyvas treniruotes ir jų kardio; ranka pataisytos (`revision > 1`) lieka, nebent `p_include_edited`; ranka ištrintų nelieskia; kartojimas saugus (`already_undone`).
 - `train_hevy_summary(p_keys)` grąžina sumas iš `*_live` rodinių po importo patikrai; `compareTotals` lygina su failo sumomis.
 - **Skaitymas puslapiais.** Supabase API grąžina daugiausia 1000 eilučių (`max_rows`). Kas skaito visą istoriją ar kopiją (kopija, eksportas, importo patikra, Claude jungtis), skaito puslapiais su stabilia tvarka (`order id`, `range`) ir palygina su `train_data_counts()` (visos 11 lentelių, iš viso ir ištrintų). `train_schema_version()` grąžina naujausią migraciją; ją įrašo kopija.
+- Importo ekranas (TR-1.2 B): `src/train/components/import-screen.tsx`; ryšys su serveriu – `src/train/data/hevy-import-client.ts` (puslapiavimas `readAll`, siuntimas su kartojimu, atšaukimas, suvestinė), kopija – `backup-client.ts`; telefone žyma apie nebaigtą importą – `import-marker.ts`.
 - Duomenų kopijos (JSON) turinys: visos lentelės, ir ištrintos eilutės, migracijos versija, eilučių skaičiai; „kopija paruošta“ rodoma tik kai skaičiai sutampa su serverio.
 
 ### Treniruotės siuntimas ir konfliktas
