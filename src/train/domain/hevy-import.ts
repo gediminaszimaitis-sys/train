@@ -115,6 +115,14 @@ export function importIds(importId: string) {
   };
 }
 
+/**
+ * The id of an exercise made for a Hevy name during one import, fixed on the phone BEFORE it is created: if the answer
+ * of the server is lost, creating it again finds the same row (a duplicate key means "already made"), never a second one.
+ */
+export function exerciseIdFor(importId: string, hevyName: string): string {
+  return uuidV5(`hevy-new-exercise|${importId}|${hevyName.trim().toLowerCase()}`, IMPORT_NAMESPACE);
+}
+
 type RawRow = { line: number; cells: Record<string, string> };
 type Instance = { name: string; ex: SavePayload['exercises'][number]; notes: Set<string>; groups: Set<string>; lastWeights: (bigint | null)[]; rpes: (number | null)[] };
 

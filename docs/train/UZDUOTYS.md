@@ -59,7 +59,8 @@ Sukurti:
 - **Baigta, kai:** testai apima `null`, svetimo įrašo prijungimą, pakartotą siuntimą ir `revision` konfliktą.
 
 ### [~] TR-1.2 Hevy importas (H1)
-- A dalis (bazė ir skaičiavimai): padaryta, laukia savininko patvirtinimo. B dalis (ekranai, siuntimas, kopija, e2e): dar ne.
+- A dalis (bazė ir skaičiavimai): padaryta, sujungta (PR #10), migracija pritaikyta tikroje bazėje.
+- B dalis (ekranai, siuntimas, tęsimas, atšaukimas, patikros lentelė, duomenų kopija, e2e): padaryta, laukia savininko patvirtinimo ir bandymo telefone. Kol iPhone neišbandytas, failo pasirinkimas, kopijos išsaugojimas iš pradžios ekrano programos ir budėjimas importo metu nelaikomi veikiančiais.
 - Pirma testai su `src/train/__tests__/fixtures/hevy-pavyzdys.csv`. Tikrą failą savininkas įkelia per programos ekraną.
 - **Baigta, kai:** peržiūros skaičiai sutampa su savininko turimais patikros skaičiais, o antras importas prideda 0 įrašų.
 

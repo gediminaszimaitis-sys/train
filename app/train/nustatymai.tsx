@@ -1,9 +1,12 @@
+import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Screen } from '@/components/screen';
 import { useTheme } from '@/theme/use-theme';
 import { EXERCISES, exerciseById, ROUTINES } from '@/train/data/sketch-data';
 import { useSketch } from '@/train/data/sketch-store';
+import { BackupSection } from '@/train/components/backup-section';
+import { getSupabase } from '@/train/data/supabase';
 import { AccountSection } from '@/train/components/account-section';
 import { CapabilityTest } from '@/train/components/capability-test';
 import { previewState } from '@/train/components/state-preview';
@@ -17,6 +20,7 @@ export default function SettingsScreen() {
   const { colors } = useTheme();
   const s = useSketch();
   const preview = previewState('settings');
+  const router = useRouter();
   return (
     <Screen title={lt.screens.settings.title}>
       {preview ?? (
@@ -62,6 +66,17 @@ export default function SettingsScreen() {
 
           <SectionTitle>{lt.settings.soundTitle}</SectionTitle>
           <Muted>{lt.settings.soundBody}</Muted>
+
+          {getSupabase() ? (
+            <View style={{ gap: 10 }}>
+              <SectionTitle>{lt.hevy.title}</SectionTitle>
+              <Card label={lt.hevy.title}>
+                <Muted>{lt.hevy.settingsIntro}</Muted>
+                <Btn variant="primary" label={lt.hevy.open} onPress={() => router.push('/train/importas')} />
+              </Card>
+              <BackupSection />
+            </View>
+          ) : null}
 
           <AccountSection />
 

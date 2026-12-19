@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { MIN_TOUCH } from '@/theme/layout';
 import { useTheme } from '@/theme/use-theme';
+import { ImportBanner } from '@/train/components/import-banner';
 import { ReloginBanner } from '@/train/components/relogin-banner';
 import { AuthGate } from '@/train/components/auth-gate';
 import { AuthProvider } from '@/train/data/auth';
@@ -11,6 +12,7 @@ import { SketchProvider } from '@/train/data/sketch-store';
 import { ActiveWorkoutReporter, UpdateProvider } from '@/train/data/update';
 import { UpdateBanner } from '@/train/components/update-banner';
 import { trainLt } from '@/train/i18n/lt';
+const lt = trainLt;
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -34,6 +36,7 @@ export default function TrainTabsLayout() {
               <ActiveWorkoutReporter />
               <View style={{ flex: 1 }}>
                 <ReloginBanner />
+                <ImportBanner />
                 <Tabs
                   screenOptions={{
                     headerShown: false,
@@ -55,6 +58,7 @@ export default function TrainTabsLayout() {
                       }}
                     />
                   ))}
+                  <Tabs.Screen name="importas" options={{ href: null, title: lt.hevy.title }} />
                 </Tabs>
               </View>
             </SketchProvider>

@@ -1,6 +1,6 @@
 /** Name-based UUIDs (version 5), the same on every device and in every test. Pure: no platform crypto. */
 
-function utf8(text: string): number[] {
+export function utf8(text: string): number[] {
   const out: number[] = [];
   for (const ch of text) {
     const c = ch.codePointAt(0) as number;

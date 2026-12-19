@@ -1,0 +1,86 @@
+import { useRef, useState } from 'react';
+import { Text, View } from 'react-native';
+
+import { canShareFile, saveTextFile, type SaveMethod } from '@/platform/file-io';
+import { useTheme } from '@/theme/use-theme';
+import { readBackup } from '../data/backup-client';
+import { currentUserId } from '../data/hevy-import-client';
+import { getSupabase } from '../data/supabase';
+import { backupFileName, type CountLine } from '../domain/backup';
+import { trainLt as lt } from '../i18n/lt';
+import { Btn, Card, Muted, SectionTitle } from './ui';
+
+type State =
+  | { kind: 'idle' }
+  | { kind: 'reading'; text: string }
+  | { kind: 'ready'; rows: number; version: string; name: string }
+  | { kind: 'mismatch'; lines: CountLine[] }
+  | { kind: 'error' };
+
+/** Downloadable copy of all the owner's data. "Ready" is shown only after every table's row count matched the server. */
+export function BackupSection() {
+  const { colors } = useTheme();
+  const [state, setState] = useState<State>({ kind: 'idle' });
+  const [saveNote, setSaveNote] = useState<string | null>(null);
+  const textRef = useRef<string | null>(null);
+  const sb = getSupabase();
+  if (!sb) return null;
+
+  async function prepare() {
+    if (!sb) return;
+    textRef.current = null;
+    setSaveNote(null);
+    setState({ kind: 'reading', text: '' });
+    try {
+      const uid = await currentUserId(sb);
+      const res = await readBackup(sb, uid, (t, n) => setState({ kind: 'reading', text: lt.hevy.backupReading(t, n) }));
+      if (!res.ok) return setState({ kind: 'mismatch', lines: res.lines.filter((l) => !l.ok) });
+      textRef.current = res.text;
+      const rows = res.lines.reduce((s, l) => s + l.read.total, 0);
+      setState({ kind: 'ready', rows, version: res.file.schema_version ?? '?', name: backupFileName(new Date(res.file.created_at)) });
+    } catch {
+      setState({ kind: 'error' });
+    }
+  }
+
+  // Straight from the tap: phones refuse sharing and downloads that start after a wait.
+  async function save(name: string, method: SaveMethod) {
+    if (!textRef.current) return;
+    const r = await saveTextFile(name, textRef.current, 'application/json', method);
+    setSaveNote(
+      r.status === 'done' ? lt.hevy.backupSaved
+        : r.status === 'cancelled' ? lt.hevy.backupCancelled
+          : r.status === 'unsupported' ? lt.hevy.backupUnsupported
+            : lt.hevy.backupSaveFailed,
+    );
+  }
+
+  const canShare = canShareFile('train-kopija.json', 'application/json');
+  return (
+    <View style={{ gap: 10 }}>
+      <SectionTitle>{lt.hevy.backupTitle}</SectionTitle>
+      <Card label={lt.hevy.backupTitle}>
+        <Muted>{lt.hevy.backupBody}</Muted>
+        {state.kind === 'reading' ? <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>{state.text || lt.hevy.reading}</Text> : null}
+        {state.kind === 'error' ? <Text accessibilityRole="alert" style={{ color: colors.danger, fontWeight: '600' }}>{'⚠ ' + lt.hevy.backupError}</Text> : null}
+        {state.kind === 'mismatch' ? (
+          <View accessibilityRole="alert" style={{ gap: 4 }}>
+            <Text style={{ color: colors.danger, fontWeight: '700' }}>{lt.hevy.backupMismatch}</Text>
+            {state.lines.map((l) => <Muted key={l.table}>{lt.hevy.backupMismatchLine(l.table, l.read.total, l.server.total)}</Muted>)}
+          </View>
+        ) : null}
+        {state.kind === 'ready' ? (
+          <View style={{ gap: 8 }}>
+            <Text accessibilityLiveRegion="polite" style={{ color: colors.text, fontWeight: '700', fontSize: 16 }}>{lt.hevy.backupReady}</Text>
+            <Muted>{lt.hevy.backupReadyBody(state.rows, state.version)}</Muted>
+            {canShare ? <Btn variant="primary" label={lt.hevy.backupShare} onPress={() => void save(state.name, 'share')} /> : null}
+            <Btn variant={canShare ? 'secondary' : 'primary'} label={lt.hevy.backupDownload} onPress={() => void save(state.name, 'download')} />
+            <Muted>{lt.hevy.backupShareHint}</Muted>
+            {saveNote ? <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>{saveNote}</Text> : null}
+          </View>
+        ) : null}
+        <Btn label={lt.hevy.backupPrepare} disabled={state.kind === 'reading'} onPress={() => void prepare()} />
+      </Card>
+    </View>
+  );
+}
