@@ -10,10 +10,21 @@ import { Btn, Card, Muted } from './ui';
 
 const minutes = (s: number | null): number | null => (s === null ? null : Math.round(s / 60));
 
-export function setText(s: DetailSet): string {
-  const load = s.weight_kg === null && s.reps === null && s.duration_s !== null
-    ? `${s.duration_s} s`
-    : `${s.weight_kg === null ? '–' : formatDecimal(s.weight_kg)} ${lt.units.kg} × ${s.reps ?? '–'}${s.duration_s !== null ? ` · ${s.duration_s} s` : ''}`;
+/** Where the weight is not the whole barbell/machine load, the words say so; an unknown weight is never written as 0 or "– kg". */
+export function setLoad(s: DetailSet, loadKind: string | undefined): string {
+  if (s.weight_kg === null && s.reps === null && s.duration_s !== null) return `${s.duration_s} s`;
+  const time = s.duration_s !== null ? ` · ${s.duration_s} s` : '';
+  if (s.weight_kg === null) return `${s.reps === null ? '–' : lt.hist.reps(s.reps)}${time}`;
+  const kg = `${formatDecimal(s.weight_kg)} ${lt.units.kg}`;
+  const head = loadKind === 'bodyweight' ? `+${kg}` : loadKind === 'assisted' ? `${lt.hist.assistedLoad} ${kg}` : kg;
+  return `${head} × ${s.reps ?? '–'}${time}`;
+}
+
+/** Under the exercise name: a one-hand weight is written for one hand. */
+export const loadNote = (loadKind: string | undefined): string | null => (loadKind === 'per_hand' ? lt.hist.perHand : null);
+
+export function setText(s: DetailSet, loadKind?: string): string {
+  const load = setLoad(s, loadKind);
   const rpe = s.rpe === null ? lt.workout.rpeNone : `RPE ${formatDecimal(s.rpe)}`;
   const type = s.set_type === 'normal' ? '' : ` · ${lt.setTypes[s.set_type as keyof typeof lt.setTypes] ?? s.set_type}`;
   return `${load} · ${rpe}${type}`;
@@ -33,14 +44,16 @@ export function cardioText(c: DetailCardio, names: NameIndex): string {
 function Exercise({ e, names }: { e: DetailExercise; names: NameIndex }) {
   const { colors } = useTheme();
   const name = names.get(e.exercise_id)?.name ?? lt.hist.unknownExercise;
+  const loadKind = names.get(e.exercise_id)?.loadKind;
   return (
     <Card label={name}>
       <Text style={[styles.exName, { color: colors.text }]}>{name}</Text>
+      {loadNote(loadKind) ? <Muted>{loadNote(loadKind)}</Muted> : null}
       {e.superset_group !== null ? <Muted>{lt.hist.superset(e.superset_group)}</Muted> : null}
       {e.pain ? <Text style={[styles.pain, { color: colors.danger }]}>{lt.hist.pain}</Text> : null}
       {e.sets.length === 0 ? <Muted>{lt.hist.noSets}</Muted> : null}
       {e.sets.map((s, i) => (
-        <Text key={s.id} style={[styles.line, { color: colors.text }]}>{lt.hist.setLine(i + 1, setText(s))}</Text>
+        <Text key={s.id} style={[styles.line, { color: colors.text }]}>{lt.hist.setLine(i + 1, setText(s, loadKind))}</Text>
       ))}
       {e.note ? <Muted>{`${lt.history.note}: ${e.note}`}</Muted> : null}
     </Card>
@@ -122,6 +135,7 @@ export function HistoryDetail({ row, names, onBack }: { row: HistoryRow; names: 
           <Text style={[styles.badgeText, { color: colors.textMuted }]}>{lt.hist.hevy}</Text>
         </View>
       ) : null}
+      {state.saveFailed ? <Muted>{'⚠ ' + lt.hist.saveFailed}</Muted> : null}
       {state.fromPhone && state.savedAt ? <Muted>{'⚠ ' + lt.hist.fromPhone(formatVilniusDateTime(state.savedAt))}</Muted> : null}
       {d.kind === 'workout' ? (
         <WorkoutBody d={d} names={names} />

@@ -352,3 +352,107 @@ test('dark theme: list, calendar and detail fit 360 px', async ({ browser }) => 
     await context.close();
   }
 });
+
+// ---- the phone's storage fails: what the server said is still shown, and the failure is told apart ----
+const faults = {
+  'opening the storage fails': () => {
+    indexedDB.open = () => {
+      const req: Record<string, unknown> = { error: new DOMException('boom', 'UnknownError') };
+      setTimeout(() => (req.onerror as ((e: unknown) => void) | undefined)?.({}), 0);
+      return req as unknown as IDBOpenDBRequest;
+    };
+  },
+  'the storage is full (QuotaExceededError)': () => {
+    IDBObjectStore.prototype.put = () => {
+      throw new DOMException('full', 'QuotaExceededError');
+    };
+  },
+  'opening the storage never answers': () => {
+    indexedDB.open = () => ({}) as unknown as IDBOpenDBRequest;
+  },
+} as const;
+
+async function brokenPhone(browser: Browser, fault: () => void) {
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
+  await context.addInitScript(fault);
+  return { context, page: await context.newPage() };
+}
+
+test('storage test data: bodyweight, assisted and one-hand sets', async () => {
+  const id = randomUUID();
+  const sets = (rows: [number | null, number][]) => rows.map(([w, r], i) => ({ id: randomUUID(), set_type: 'normal', weight_kg: w, reps: r, rpe: null, position: i }));
+  const { data, error } = await owner.rpc('train_save_workout', {
+    p: {
+      change_id: randomUUID(), base_revision: null,
+      workout: { id, name: 'Krūvio rūšys', status: 'done', started_at: '2023-05-05T07:00:00Z', ended_at: '2023-05-05T08:00:00Z', session_rpe: null, note: null, source: 'train', external_key: null, import_id: null },
+      exercises: [
+        { id: randomUUID(), exercise_id: '3cb111d6-a973-524b-960b-a34886fa3e59', pain: false, sets: sets([[null, 15], [10, 8]]) },
+        { id: randomUUID(), exercise_id: '40c7dade-51e2-5512-bafe-3eb4683c2fac', pain: false, sets: sets([[14, 8]]) },
+        { id: randomUUID(), exercise_id: '41b93c15-1f0c-58c4-96ce-9f7150a24eca', pain: false, sets: sets([[20, 10]]) },
+      ],
+      cardio: [],
+    },
+  });
+  expect(error).toBeNull();
+  expect(data.result).toBe('saved');
+});
+
+test('a set is written by how the exercise is loaded (bodyweight, assisted, one hand)', async ({ page }) => {
+  await signIn(page);
+  await openHistory(page);
+  await btn(page, '2023').click();
+  await btn(page, /^gegužė/).click();
+  await listRow(page, '2023-05-05', 'Krūvio rūšys').click();
+  await expect(page.getByText(/^1\. 15 kartojimų · /)).toBeVisible();
+  await expect(page.getByText(/^1\. 15 kartojimų/)).not.toContainText('kg');
+  await expect(page.getByText(/^2\. \+10 kg × 8 · /)).toBeVisible();
+  await expect(page.getByText(/^1\. pagalba 14 kg × 8 · /)).toBeVisible();
+  await expect(page.getByText(/^1\. 20 kg × 10 · /)).toBeVisible();
+  await expect(page.getByText(lt.hist.perHand, { exact: true })).toBeVisible();
+  await assertFits(page, 44);
+  await shot(page, 'serijos-pagal-krūvį', 'light');
+});
+
+for (const [name, fault] of Object.entries(faults)) {
+  test(`${name}: the history and a workout are still shown, the storage failure is told separately`, async ({ browser }) => {
+    const { context, page } = await brokenPhone(browser, fault);
+    try {
+      await signIn(page);
+      await openHistory(page);
+      // not "no connection", not "loading" for ever: the server was asked at once
+      await expect(page.getByText(lt.hist.fresh(''), { exact: false })).toBeVisible({ timeout: 12_000 });
+      await expect(page.getByText(lt.hist.noConnHint)).toHaveCount(0);
+      await expect(page.getByText(lt.hist.saveFailed)).toBeVisible({ timeout: 12_000 });
+      await btn(page, '2025').click();
+      await btn(page, /^birželis/).click();
+      await listRow(page, '2025-06-14', 'Kojų diena').click();
+      await expect(page.getByText('Pritūpimai su štanga').first()).toBeVisible({ timeout: 12_000 });
+      await expect(page.getByText(lt.hist.detailNoConnHint)).toHaveCount(0);
+      await expect(page.getByText(lt.hist.saveFailed)).toBeVisible({ timeout: 12_000 });
+      await assertFits(page, 44);
+      await shot(page, `saugykla-nepavyko-${Object.keys(faults).indexOf(name)}`, 'light');
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+test('signing out does not hang when the storage does not answer', async ({ browser }) => {
+  const { context, page } = await brokenPhone(browser, faults['opening the storage never answers']);
+  try {
+    await signIn(page);
+    await openHistory(page);
+    await expect(page.getByText(lt.hist.fresh(''), { exact: false })).toBeVisible({ timeout: 12_000 });
+    await page.getByRole('tab', { name: lt.tabs.settings }).click();
+    await page.getByRole('button', { name: lt.auth.signOut, exact: true }).click();
+    await page.getByRole('button', { name: lt.auth.signOutYes, exact: true }).click();
+    await expect(page.getByRole('heading', { name: lt.auth.title, exact: true })).toBeVisible({ timeout: 5000 });
+    // the session is gone from the phone, and the app takes the next owner without a reload
+    await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), SESSION_KEY), { timeout: 10_000 }).toBeNull();
+    await signIn(page, otherEmail);
+    await openHistory(page);
+    await expect(page.getByText(lt.hist.emptyTitle)).toBeVisible({ timeout: 20_000 });
+  } finally {
+    await context.close();
+  }
+});

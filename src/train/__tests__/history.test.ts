@@ -6,9 +6,12 @@ import { refreshHistory } from '../data/history-client';
 import { DataError } from '../data/hevy-import-client';
 import {
   assembleWorkout, calendarWeeks, dayCounts, formatVilniusDateTime, indexNames, latestMonth, monthsWithRows, rowsOfDay, rowsOfMonth,
-  searchRows, yearsWithRows, type Detail, type HistoryRow,
+  searchRows, yearsWithRows, type Detail, type DetailSet, type HistoryRow,
 } from '../domain/history';
+import { trainLt as lt } from '../i18n/lt';
 import { storedUserId } from '../domain/auth';
+import { withStoreLimit } from '@/platform/store-limit';
+import { loadNote, setText } from '../components/history-detail';
 
 const row = (over: Partial<HistoryRow>): HistoryRow => ({
   kind: 'workout', id: 'w', local_date: '2025-06-14', started_at: '2025-06-14T08:00:00Z', ended_at: null, status: 'done', name: null, note: null,
@@ -16,9 +19,9 @@ const row = (over: Partial<HistoryRow>): HistoryRow => ({
   has_pain: false, cardio_type: null, distance_m: null, avg_hr: null, ...over,
 });
 const names = indexNames([
-  { id: 'sq', name: 'Pritūpimai su štanga', kind: 'strength', aliases: ['Squat (Barbell)'] },
-  { id: 'bp', name: 'Štangos spaudimas gulint', kind: 'strength', aliases: ['Bench Press (Barbell)'] },
-  { id: 'run', name: 'Bėgimas', kind: 'cardio', aliases: ['Running'] },
+  { id: 'sq', name: 'Pritūpimai su štanga', kind: 'strength', loadKind: 'external', aliases: ['Squat (Barbell)'] },
+  { id: 'bp', name: 'Štangos spaudimas gulint', kind: 'strength', loadKind: 'external', aliases: ['Bench Press (Barbell)'] },
+  { id: 'run', name: 'Bėgimas', kind: 'cardio', loadKind: 'none', aliases: ['Running'] },
 ]);
 const rows = [
   row({ id: 'a', local_date: '2026-03-02', name: 'Stūmimas', exercise_ids: ['bp'] }),
@@ -147,7 +150,7 @@ const pager = (all: unknown[], failAt?: number) => (a: number, b: number) =>
   failAt !== undefined && a >= failAt ? { data: null, error: { message: 'Failed to fetch', code: '' } } : { data: all.slice(a, b + 1), error: null };
 
 describe('refreshing the history', () => {
-  const others = { train_exercises: pager([{ id: 'sq', name_lt: 'Pritūpimai', kind: 'strength' }]), train_exercise_aliases: pager([{ exercise_id: 'sq', external_name: 'Squat' }]) };
+  const others = { train_exercises: pager([{ id: 'sq', name_lt: 'Pritūpimai', kind: 'strength', load_kind: 'external' }]), train_exercise_aliases: pager([{ exercise_id: 'sq', external_name: 'Squat' }]) };
 
   it('reads every page and replaces the copy as a whole', async () => {
     const store = createMemoryStore();
@@ -192,5 +195,80 @@ describe('refreshing the history', () => {
     await writeCopy(store, 'u1', detailName('deleted'), { id: 'deleted', revision: 1 }, 'old');
     await refreshHistory(fakeSb({ train_history_summary: pager(make(3)), ...others }), store, 'u1');
     expect(await store.keys('train.cache.u1.detail.')).toEqual([copyKey('u1', detailName('r1'))]);
+  });
+});
+
+describe('a phone storage that fails does not hide what the server said', () => {
+  const others = { train_exercises: pager([{ id: 'sq', name_lt: 'Pritūpimai', kind: 'strength', load_kind: 'external' }]), train_exercise_aliases: pager([]) };
+  const broken = (): ReturnType<typeof createMemoryStore> => ({
+    get: async () => null,
+    set: async () => {
+      throw new DOMException('full', 'QuotaExceededError');
+    },
+    remove: async () => undefined,
+    keys: async () => [],
+  });
+
+  it('returns the rows and says they were not saved', async () => {
+    const fresh = await refreshHistory(fakeSb({ train_history_summary: pager(make(5)), ...others }), broken(), 'u1');
+    expect(fresh.rows).toHaveLength(5);
+    expect(fresh.saved).toBe(false);
+  });
+
+  it('says they were saved when the storage works', async () => {
+    const fresh = await refreshHistory(fakeSb({ train_history_summary: pager(make(5)), ...others }), createMemoryStore(), 'u1');
+    expect(fresh.saved).toBe(true);
+  });
+
+  it('a storage that never answers fails within the limit instead of waiting for ever', async () => {
+    const hung = withStoreLimit({ get: () => new Promise(() => undefined), set: () => new Promise(() => undefined), remove: () => new Promise(() => undefined), keys: () => new Promise(() => undefined) }, 20);
+    await expect(hung.keys('x')).rejects.toThrow('did not answer');
+    const fresh = await refreshHistory(fakeSb({ train_history_summary: pager(make(5)), ...others }), hung, 'u1');
+    expect(fresh.rows).toHaveLength(5);
+    expect(fresh.saved).toBe(false);
+  });
+
+  it('the format number changed, so copies without load_kind are not read', async () => {
+    expect(CACHE_FORMAT).toBeGreaterThanOrEqual(2);
+    const store = createMemoryStore();
+    await store.set(copyKey('u1', 'exercises'), { format: 1, userId: 'u1', savedAt: 'x', data: [] });
+    expect(await readCopy(store, 'u1', 'exercises')).toBeNull();
+    expect(await store.keys('')).toEqual([]);
+  });
+});
+
+describe('how a set is written, by how the exercise is loaded', () => {
+  const set = (o: Partial<DetailSet>): DetailSet => ({ id: 's', position: 0, set_type: 'normal', weight_kg: null, reps: null, duration_s: null, rpe: null, ...o }) as DetailSet;
+  const t = (o: Partial<DetailSet>, kind?: string) => setText(set(o), kind).split(' · ')[0];
+
+  it('an unknown weight is not written as a weight', () => {
+    expect(t({ reps: 15 }, 'bodyweight')).toBe('15 kartojimų');
+    expect(t({ reps: 15 }, 'external')).toBe('15 kartojimų');
+    expect(t({ reps: 15 })).toBe('15 kartojimų');
+    expect(setText(set({ reps: 15 }), 'bodyweight')).not.toContain('kg');
+    expect(setText(set({ reps: 15 }), 'bodyweight')).toContain(lt.workout.rpeNone);
+  });
+
+  it('Lithuanian plural of the repetitions', () => {
+    const f = (n: number) => t({ reps: n });
+    expect([f(1), f(2), f(9), f(10), f(11), f(20), f(21), f(22), f(30)]).toEqual([
+      '1 kartojimas', '2 kartojimai', '9 kartojimai', '10 kartojimų', '11 kartojimų', '20 kartojimų', '21 kartojimas', '22 kartojimai', '30 kartojimų',
+    ]);
+  });
+
+  it('body weight with added load, assisted, one hand and plain', () => {
+    expect(t({ weight_kg: 10, reps: 8 }, 'bodyweight')).toBe('+10 kg × 8');
+    expect(t({ weight_kg: 14, reps: 8 }, 'assisted')).toBe('pagalba 14 kg × 8');
+    expect(t({ weight_kg: 20, reps: 10 }, 'per_hand')).toBe('20 kg × 10');
+    expect(loadNote('per_hand')).toBe('viena ranka');
+    expect(loadNote('external')).toBeNull();
+    expect(loadNote('bodyweight')).toBeNull();
+    expect(t({ weight_kg: 100, reps: 5 }, 'external')).toBe('100 kg × 5');
+    expect(t({ weight_kg: 101.25, reps: 5 })).toBe('101,25 kg × 5');
+  });
+
+  it('time only, and nothing known', () => {
+    expect(t({ duration_s: 60 })).toBe('60 s');
+    expect(t({})).toBe('–');
   });
 });

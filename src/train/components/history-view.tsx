@@ -163,6 +163,7 @@ export function HistoryView() {
       <View style={styles.gap}>
         <Muted>{status}</Muted>
         {h.refreshing && stale ? <Muted>{lt.hist.refreshing}</Muted> : null}
+        {h.saveFailed ? <Muted>{'⚠ ' + lt.hist.saveFailed}</Muted> : null}
         {h.refreshFailed ? <Muted>{'⚠ ' + lt.hist.refreshFailed}</Muted> : null}
         {!h.refreshing ? <Btn label={stale ? lt.hist.retry : lt.hist.refresh} size={MIN_TOUCH} onPress={h.refresh} style={styles.back} /> : null}
         <TextInput

@@ -42,6 +42,8 @@ EAT – atskira programa; iki sujungimo ryšio nėra
 - Naudotojo id nuskaitomas ir be ryšio – iš išsaugotos sesijos (`storedUserId`).
 - Kopija pakeičiama tik perskaičius **visus** puslapius (po 1000 eilučių iš `train_history_summary`); nutrūkęs skaitymas senos kopijos nelieka sugadinęs. Po sėkmingo skaitymo pašalinamos ištrintos treniruotės ir tos, kurių `revision` pasikeitė.
 - Atsijungus visos kopijos ištrinamos (`clearAllCopies`); vėlyvas rašymas po atsijungimo atmetamas.
+- Telefono saugyklos klaida duomenų neslepia: kiekviena saugyklos operacija turi 3 s ribą (`withStoreLimit`), serveris klausiamas kartu su kopijos skaitymu, perskaityti duomenys rodomi prieš rašant kopiją, o nepavykęs rašymas rodomas atskirai („Nepavyko išsaugoti telefone…“). Atsijungimas dėl neatsakančios saugyklos neužstringa.
+- Kopijos formatas 2: pratimų kopijoje yra `load_kind`, pagal kurį rašoma serija (be svorio – „15 kartojimų“; kūno svoris – „+10 kg × 8“; pagalba – „pagalba 14 kg × 8“; viena ranka – prie pratimo pavadinimo).
 - Be ryšio: sąrašas iš kopijos; atidaryta anksčiau treniruotė rodoma; neatidaryta rodo „be ryšio“. Pasenęs prisijungimo raktas kopijos nekliudo (`isOnline()` ir laiko limitai 30 s / 20 s).
 
 ## Duomenų modelis

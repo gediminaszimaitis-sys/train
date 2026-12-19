@@ -36,16 +36,17 @@ export async function loadHistoryRows(sb: SupabaseClient): Promise<HistoryRow[]>
 
 /** Names of the exercises with the other (Hevy) names they are known by, so that a search finds either. */
 export async function loadExerciseNames(sb: SupabaseClient): Promise<ExerciseName[]> {
-  const exercises = await readAll<{ id: string; name_lt: string; kind: string }>((a, b) =>
-    sb.from('train_exercises').select('id,name_lt,kind').order('id').range(a, b));
+  const exercises = await readAll<{ id: string; name_lt: string; kind: string; load_kind: string }>((a, b) =>
+    sb.from('train_exercises').select('id,name_lt,kind,load_kind').order('id').range(a, b));
   const aliases = await readAll<{ exercise_id: string; external_name: string }>((a, b) =>
     sb.from('train_exercise_aliases').select('exercise_id,external_name').is('deleted_at', null).order('id').range(a, b));
   const byExercise = new Map<string, string[]>();
   for (const x of aliases) byExercise.set(x.exercise_id, [...(byExercise.get(x.exercise_id) ?? []), x.external_name]);
-  return exercises.map((e) => ({ id: e.id, name: e.name_lt, kind: e.kind, aliases: byExercise.get(e.id) ?? [] }));
+  return exercises.map((e) => ({ id: e.id, name: e.name_lt, kind: e.kind, loadKind: e.load_kind, aliases: byExercise.get(e.id) ?? [] }));
 }
 
-export type Fresh = { rows: HistoryRow[]; names: ExerciseName[]; savedAt: string };
+/** `saved: false`: the data were read, but the phone could not keep a copy (storage full, blocked or not answering). */
+export type Fresh = { rows: HistoryRow[]; names: ExerciseName[]; savedAt: string; saved: boolean };
 
 /**
  * Reads the whole list and the exercise names, and only then replaces the phone's copy. If any page fails the error is
@@ -54,16 +55,25 @@ export type Fresh = { rows: HistoryRow[]; names: ExerciseName[]; savedAt: string
  */
 export async function refreshHistory(
   sb: SupabaseClient, store: LocalStore, userId: string, now: () => Date = () => new Date(), stillSignedIn: () => boolean = () => true,
+  /** Called as soon as everything is read, before the copy is written: the screen must not wait for a slow phone storage. */
+  onRead?: (data: Omit<Fresh, 'saved'>) => void,
 ): Promise<Fresh> {
   const rows = await loadHistoryRows(sb);
   const names = await loadExerciseNames(sb);
   const savedAt = now().toISOString();
   // Signed out while reading: the owner's data must not be written to the phone after the copies were cleared.
   if (!stillSignedIn()) throw new DataError('signed out', false);
-  await writeCopy(store, userId, 'exercises', names, savedAt);
-  await writeCopy(store, userId, 'history', rows, savedAt);
-  await pruneDetails(store, userId, rows);
-  return { rows, names, savedAt };
+  onRead?.({ rows, names, savedAt });
+  // What the server said is always returned; a storage that fails only means there is no copy for later.
+  let saved = true;
+  try {
+    await writeCopy(store, userId, 'exercises', names, savedAt);
+    await writeCopy(store, userId, 'history', rows, savedAt);
+    await pruneDetails(store, userId, rows);
+  } catch {
+    saved = false;
+  }
+  return { rows, names, savedAt, saved };
 }
 
 const CHUNK = 40;

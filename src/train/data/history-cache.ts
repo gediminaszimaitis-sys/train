@@ -9,7 +9,7 @@ import type { Detail, HistoryRow } from '../domain/history';
  *  - removed on sign-out;
  *  - it is only a copy for showing. It is NOT where unsent workouts are kept (that is the send queue of TR-1.5).
  */
-export const CACHE_FORMAT = 1;
+export const CACHE_FORMAT = 2; // 2: exercise names carry load_kind (how a set is written)
 export const CACHE_PREFIX = 'train.cache.';
 
 export type Copy<T> = { format: number; userId: string; savedAt: string; data: T };

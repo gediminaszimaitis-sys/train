@@ -26,7 +26,7 @@ export type HistoryRow = {
   avg_hr: number | null;
 };
 
-export type ExerciseName = { id: string; name: string; kind: string; aliases: string[] };
+export type ExerciseName = { id: string; name: string; kind: string; loadKind: string; aliases: string[] };
 export type NameIndex = Map<string, ExerciseName>;
 
 export const indexNames = (list: ExerciseName[]): NameIndex => new Map(list.map((e) => [e.id, e]));
