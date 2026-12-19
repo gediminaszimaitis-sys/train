@@ -679,3 +679,95 @@ test('a routine made from a workout goes to the end of the list, not to the top'
   const made = (await admin.from('train_routines').select('position').eq('user_id', userId).eq('name', 'Paskutinė').single()).data as { position: number };
   expect(made.position).toBe(max + 1);
 });
+
+async function routineFromWorkoutClick(page: Page) {
+  await page.getByRole('tab', { name: lt.tabs.history }).click();
+  if (!(await btn(page, lt.rout.fromWorkout).isVisible())) {
+    // the workout is not open yet (the history screen keeps what was open the last time)
+    await btn(page, '2025').click();
+    await btn(page, /^birželis/).click();
+    await btn(page, `${lt.history.open}: 2025-06-14 Kojų diena`).click();
+  }
+  await btn(page, lt.rout.fromWorkout).click();
+}
+const READS = /\/rest\/v1\/train_routines\?/;
+const goOnline = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('online')));
+
+test('an open routine from a workout keeps its draft when the list can no longer be read', async ({ page }) => {
+  await signIn(page);
+  await routineFromWorkoutClick(page);
+  const name = field(page, lt.rout.nameLabel);
+  await expect(name).toBeVisible();
+  await name.fill('Juodraštis išlieka');
+
+  // the connection drops: the refresh fails
+  await page.route(READS, (route) => route.fulfill({ status: 400, json: { message: 'down' } }));
+  const failed = page.waitForResponse((r) => READS.test(r.url()));
+  await goOnline(page);
+  await failed;
+  await page.waitForTimeout(500);
+  await expect(name).toHaveValue('Juodraštis išlieka');
+  await expect(btn(page, lt.rout.cancel)).toBeVisible();
+
+  // it comes back: still the same draft, not the workout's name
+  await page.unroute(READS);
+  const read = page.waitForResponse((r) => READS.test(r.url()));
+  await goOnline(page);
+  await read;
+  await page.waitForTimeout(500);
+  await expect(name).toHaveValue('Juodraštis išlieka');
+  await btn(page, lt.rout.save).click();
+  await expect(page.getByText(lt.rout.saved)).toBeVisible();
+  expect((await serverRoutines()).filter((r) => r.name === 'Juodraštis išlieka')).toHaveLength(1);
+});
+
+test('a routine from a workout while the list cannot be read: it says why, can be cancelled, and opens by itself when the connection returns', async ({ page }) => {
+  await signIn(page);
+  await openRoutines(page);
+  const before = (await serverRoutines()).length;
+  await page.route(READS, (route) => route.fulfill({ status: 400, json: { message: 'down' } }));
+  const failed = page.waitForResponse((r) => READS.test(r.url()));
+  await goOnline(page);
+  await failed;
+  await expect(page.getByText('⚠ ' + lt.hist.refreshFailed)).toBeVisible();
+
+  await routineFromWorkoutClick(page);
+  await expect(page.getByText('⚠ ' + lt.rout.seedWaitTitle)).toBeVisible();
+  await expect(field(page, lt.rout.nameLabel)).toHaveCount(0);
+  await assertFits(page, 44);
+  await btn(page, lt.rout.seedCancel).click();
+  await expect(page.getByText('⚠ ' + lt.rout.seedWaitTitle)).toHaveCount(0);
+  await expect(field(page, lt.rout.nameLabel)).toHaveCount(0);
+
+  // again, and this time the connection returns
+  await routineFromWorkoutClick(page);
+  await expect(page.getByText('⚠ ' + lt.rout.seedWaitTitle)).toBeVisible();
+  await page.unroute(READS);
+  await goOnline(page);
+  await expect(field(page, lt.rout.nameLabel)).toHaveValue('Kojų diena', { timeout: 15_000 });
+  await btn(page, lt.rout.cancel).click();
+  expect((await serverRoutines()).length).toBe(before); // nothing was saved by any of this
+});
+
+test('leaving an "unsure whether saved" routine asks first, and the list then shows what the server wrote', async ({ page }) => {
+  await signIn(page);
+  await openRoutines(page);
+  await btn(page, lt.rout.create).click();
+  await field(page, lt.rout.nameLabel).fill('Išėjimas');
+  await btn(page, lt.rout.addExercise).click();
+  await field(page, lt.rout.pickSearch).fill('pritupimai su stanga');
+  await btn(page, SQUAT_NAME).click();
+  await page.route(/\/rpc\/train_save_routine/, async (route) => {
+    await route.fetch(); // written...
+    await route.abort('connectionreset'); // ...and the answer is lost
+  });
+  await btn(page, lt.rout.save).click();
+  await expect(page.getByText('⚠ ' + lt.rout.unsureTitle)).toBeVisible();
+  await page.unroute(/\/rpc\/train_save_routine/);
+
+  await btn(page, lt.rout.cancel).click();
+  await expect(page.getByText(lt.leave.title)).toBeVisible(); // not closed silently
+  await btn(page, lt.leave.go).click();
+  await expect(page.getByRole('group', { name: 'Išėjimas', exact: true }).last()).toBeVisible({ timeout: 15_000 });
+  expect((await serverRoutines()).filter((r) => r.name === 'Išėjimas')).toHaveLength(1);
+});
