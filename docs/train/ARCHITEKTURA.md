@@ -68,6 +68,9 @@ Ribos bazėje: svoris 0–1000, pakartojimai 0–1000, RPE 1–10 kas 0,5 (arba 
 - Treniruotė siunčiama visa: kas dingo iš siunčiamų duomenų, gauna `deleted_at` (pratimo serijos kartu); kas vėl siunčiama, atgyja. Visa treniruotė ir kardio ištrinami ar atkuriami funkcijomis `train_set_workout_deleted` ir `train_set_cardio_deleted`; vidus nekeičiamas.
 - `position` nėra unikalus: tvarka yra (`position`, `created_at`, `id`). Taip perkėlimas, apkeitimas ar grąžinimas niekada neužkliūva už pašalintos eilutės.
 
+### Ištrintos treniruotės vidus nerodomas
+Ištrynus treniruotę žymima tik ji (kad atkūrimas viską grąžintų kaip buvo), o jos pratimai, serijos ir kardio lieka be `deleted_at`. **Taisyklė: kardio, serija ar pratimas, kurio treniruotė ištrinta, niekur nerodomas ir neskaičiuojamas.** Todėl istorija, grafikai, savaitės skaičiavimai, eksportas, Claude jungtis ir bet kuri kita užklausa (TR-1.3, TR-1.6, TR-2.1 ir vėlesnės) skaito ne lenteles, o rodinius `train_workouts_live`, `train_workout_exercises_live`, `train_sets_live`, `train_cardio_live`. Jie slepia ir pašalintas eilutes, ir viską ištrintos treniruotės viduje; kardio be treniruotės lieka. Jie sukurti su `security_invoker`, todėl RLS galioja. Bazės testas tikrina, kad ištrynus kardio dingsta iš rodinio, o atkūrus grįžta.
+
 ### Importo atšaukimas
 - Unikalu (`user_id`, `source`, `external_key`), **išskyrus** eilutes su `deleted_by = 'import'`. Atšaukus importą (TR-1.2) pažymimos tik dar negrąžintos eilutės: `deleted_at`, `deleted_by = 'import'`. Jų raktas atlaisvinamas, todėl tas pats failas gali būti importuotas iš naujo.
 - Ranka ištrinta treniruotė turi `deleted_by = 'owner'` ir išlaiko raktą, todėl pakartotas importas jos negrąžina: raktas užimtas, importas ją praleidžia. Importas ją atpažįsta pagal eilutę su tuo raktu ir `deleted_by = 'owner'`.
@@ -75,6 +78,10 @@ Ribos bazėje: svoris 0–1000, pakartojimai 0–1000, RPE 1–10 kas 0,5 (arba 
 
 ### Treniruotės siuntimas ir konfliktas
 Rašoma tik funkcijomis `train_save_workout`, `train_save_cardio`, `train_set_workout_deleted`, `train_set_cardio_deleted`; tiesioginis rašymas į darbo lenteles atmetamas. Jos veikia prisijungusio naudotojo teisėmis (RLS galioja), `user_id` imamas iš `auth.uid()`, o duomenyse jis ignoruojamas. Viskas vienoje transakcijoje.
+
+**Siuntimas turi būti pilnas.** `exercises` ir `cardio` laukai visada privalo būti sąrašai, o kiekvienas pratimas privalo turėti `sets` sąrašą. Trūkstamas laukas arba ne sąrašas (`null`, objektas, tekstas) atmeta visą siuntimą su klaida ir nieko nekeičia, nes kitaip jis reikštų „viskas pašalinta“. Aiškiai tuščias `[]` leidžiamas ir reiškia „nėra“: ankstesnės eilutės pažymimos `deleted_at`. Tas pats serijos ar pratimo ID dviejuose vietose viename siuntime irgi atmetamas.
+
+**Serija gali pereiti prie kito pratimo tos pačios treniruotės viduje.** Pakeitus pratimą po pažymėtos serijos, ekranas nepažymėtas serijas perkelia prie naujo pratimo su tais pačiais ID. Funkcija atnaujina serijos `workout_exercise_id`, jei ankstesnis jos pratimo įrašas priklauso tam pačiam naudotojui ir tai pačiai treniruotei, ir seriją atgaivina. Serija iš kitos treniruotės (net savo) ar kito naudotojo atmetama. Po siuntimo kiekviena treniruotės serija, kurios siunčiamuose duomenyse nebėra jokiame pratimuje, pažymima ištrinta; serija visada lieka viena eilutė.
 
 Kiekvienas siuntimas turi `change_id` (naujas UUID) ir `base_revision`. Atsakymas: `{ result, revision, last_change_id }`.
 

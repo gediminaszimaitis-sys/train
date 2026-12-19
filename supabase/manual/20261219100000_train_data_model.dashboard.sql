@@ -465,8 +465,9 @@ declare
   cnt integer;
   eid uuid;
   exercise_ids uuid[] := '{}';
-  set_ids uuid[];
+  all_set_ids uuid[] := '{}';
   cardio_ids uuid[] := '{}';
+  sid uuid;
 begin
   if uid is null then
     raise exception 'Not signed in' using errcode = '28000';
@@ -481,6 +482,22 @@ begin
   if wid is null or change is null or started is null then
     raise exception 'The workout id, change_id and started_at are required' using errcode = '22023';
   end if;
+  -- The data holds the whole workout, so a missing list would mean "everything was removed". It is refused instead:
+  -- exercises and cardio must be lists, and so must the sets of every exercise. An empty list [] is allowed.
+  if jsonb_typeof(p -> 'exercises') is distinct from 'array' then
+    raise exception 'exercises must be a list (use [] for none)' using errcode = '22023';
+  end if;
+  if jsonb_typeof(p -> 'cardio') is distinct from 'array' then
+    raise exception 'cardio must be a list (use [] for none)' using errcode = '22023';
+  end if;
+  for ex in select value from jsonb_array_elements(p -> 'exercises') loop
+    if jsonb_typeof(ex) is distinct from 'object' then
+      raise exception 'every exercise must be an object' using errcode = '22023';
+    end if;
+    if jsonb_typeof(ex -> 'sets') is distinct from 'array' then
+      raise exception 'the sets of an exercise must be a list (use [] for none)' using errcode = '22023';
+    end if;
+  end loop;
   perform set_config('train.save', 'on', true);
 
   select * into cur from public.train_workouts where id = wid and user_id = uid for update;
@@ -532,11 +549,14 @@ begin
 
   -- Exercises and their sets: the data holds the whole workout; what is missing from it is marked deleted.
   for ex, ord in
-    select e.value, e.ordinality::integer - 1 from jsonb_array_elements(coalesce(p -> 'exercises', '[]'::jsonb)) with ordinality as e(value, ordinality)
+    select e.value, e.ordinality::integer - 1 from jsonb_array_elements(p -> 'exercises') with ordinality as e(value, ordinality)
   loop
     eid := public.train_uuid(ex, 'id');
     if eid is null then
       raise exception 'Every exercise needs an id' using errcode = '22023';
+    end if;
+    if eid = any (exercise_ids) then
+      raise exception 'Exercise record % is sent twice', eid using errcode = '22023';
     end if;
     insert into public.train_workout_exercises (id, user_id, workout_id, exercise_id, position, superset_group, note, pain)
     values (eid, uid, wid, public.train_uuid(ex, 'exercise_id'), coalesce(public.train_num(ex, 'position')::integer, ord),
@@ -551,37 +571,50 @@ begin
     end if;
     exercise_ids := exercise_ids || eid;
 
-    set_ids := '{}';
     for st, sord in
-      select s.value, s.ordinality::integer - 1 from jsonb_array_elements(coalesce(ex -> 'sets', '[]'::jsonb)) with ordinality as s(value, ordinality)
+      select s.value, s.ordinality::integer - 1 from jsonb_array_elements(ex -> 'sets') with ordinality as s(value, ordinality)
     loop
+      sid := public.train_uuid(st, 'id');
+      if sid is null then
+        raise exception 'Every set needs an id' using errcode = '22023';
+      end if;
+      if sid = any (all_set_ids) then
+        raise exception 'Set record % is sent twice', sid using errcode = '22023';
+      end if;
+      -- A set may move to another exercise of the same workout (an exercise replaced after sets were marked), but a
+      -- set of another workout or another user never joins this one: the earlier record must be this user's and this workout's.
       insert into public.train_sets (id, user_id, workout_exercise_id, position, set_type, weight_kg, reps, duration_s, rpe, completed_at)
-      values (public.train_uuid(st, 'id'), uid, eid, coalesce(public.train_num(st, 'position')::integer, sord),
+      values (sid, uid, eid, coalesce(public.train_num(st, 'position')::integer, sord),
               coalesce(public.train_txt(st, 'set_type'), 'normal'), public.train_num(st, 'weight_kg'),
               public.train_num(st, 'reps')::integer, public.train_num(st, 'duration_s')::integer, public.train_num(st, 'rpe'),
               public.train_ts(st, 'completed_at'))
       on conflict (id) do update set
+        workout_exercise_id = excluded.workout_exercise_id,
         position = excluded.position, set_type = excluded.set_type, weight_kg = excluded.weight_kg, reps = excluded.reps,
         duration_s = excluded.duration_s, rpe = excluded.rpe, completed_at = excluded.completed_at, deleted_at = null
-      where public.train_sets.user_id = uid and public.train_sets.workout_exercise_id = eid;
+      where public.train_sets.user_id = uid
+        and exists (select 1 from public.train_workout_exercises old
+                    where old.id = public.train_sets.workout_exercise_id and old.user_id = uid and old.workout_id = wid);
       get diagnostics cnt = row_count;
       if cnt = 0 then
-        raise exception 'Set record % belongs to another exercise', public.train_uuid(st, 'id') using errcode = '42501';
+        raise exception 'Set record % belongs to another workout', sid using errcode = '42501';
       end if;
-      set_ids := set_ids || public.train_uuid(st, 'id');
+      all_set_ids := all_set_ids || sid;
     end loop;
-    update public.train_sets set deleted_at = now()
-    where user_id = uid and workout_exercise_id = eid and deleted_at is null and id <> all (set_ids);
   end loop;
 
   update public.train_workout_exercises set deleted_at = now()
   where user_id = uid and workout_id = wid and deleted_at is null and id <> all (exercise_ids);
+  -- Every set of this workout that the data no longer holds, under any exercise, is marked deleted.
   update public.train_sets set deleted_at = now()
-  where user_id = uid and deleted_at is null
-    and workout_exercise_id in (select id from public.train_workout_exercises where user_id = uid and workout_id = wid and deleted_at is not null);
+  where user_id = uid and deleted_at is null and id <> all (all_set_ids)
+    and workout_exercise_id in (select id from public.train_workout_exercises where user_id = uid and workout_id = wid);
 
   -- Cardio inside the workout.
-  for cd in select value from jsonb_array_elements(coalesce(p -> 'cardio', '[]'::jsonb)) loop
+  for cd in select value from jsonb_array_elements(p -> 'cardio') loop
+    if public.train_uuid(cd, 'id') = any (cardio_ids) then
+      raise exception 'Cardio record % is sent twice', public.train_uuid(cd, 'id') using errcode = '22023';
+    end if;
     insert into public.train_cardio (id, user_id, workout_id, exercise_id, type, started_at, local_date, duration_s, distance_m,
                                      avg_hr, max_hr, rpe, source, external_key, import_id, revision, last_change_id)
     values (public.train_uuid(cd, 'id'), uid, wid, public.train_uuid(cd, 'exercise_id'), public.train_txt(cd, 'type'),
@@ -770,6 +803,36 @@ grant execute on function public.train_txt(jsonb, text), public.train_num(jsonb,
   public.train_uuid(jsonb, text), public.train_local_date(timestamptz) to authenticated, service_role;
 revoke execute on function public.train_set_updated_at(), public.train_check_exercise_access(), public.train_check_alias_access(),
   public.train_check_muscle_owner(), public.train_require_save_function() from public, anon, authenticated;
+
+-- ---------------------------------------------------------------- what is shown
+-- Deleting a workout marks only the workout, so that restoring brings everything back as it was. The rows inside stay
+-- unmarked, therefore EVERYTHING that lists, counts or draws workouts, sets or cardio reads these views (never the tables):
+-- a row that was removed, and everything inside a deleted workout (cardio included), is not shown and not counted.
+-- security_invoker: row level security of the tables still applies.
+
+create view public.train_workouts_live with (security_invoker = true) as
+  select w.* from public.train_workouts w where w.deleted_at is null;
+
+create view public.train_workout_exercises_live with (security_invoker = true) as
+  select we.* from public.train_workout_exercises we
+  where we.deleted_at is null
+    and exists (select 1 from public.train_workouts w where w.id = we.workout_id and w.user_id = we.user_id and w.deleted_at is null);
+
+create view public.train_sets_live with (security_invoker = true) as
+  select s.* from public.train_sets s
+  join public.train_workout_exercises we on we.id = s.workout_exercise_id and we.user_id = s.user_id
+  join public.train_workouts w on w.id = we.workout_id and w.user_id = we.user_id
+  where s.deleted_at is null and we.deleted_at is null and w.deleted_at is null;
+
+-- Cardio on its own (no workout) or inside a workout that is not deleted.
+create view public.train_cardio_live with (security_invoker = true) as
+  select c.* from public.train_cardio c
+  where c.deleted_at is null
+    and (c.workout_id is null
+         or exists (select 1 from public.train_workouts w where w.id = c.workout_id and w.user_id = c.user_id and w.deleted_at is null));
+
+revoke all on public.train_workouts_live, public.train_workout_exercises_live, public.train_sets_live, public.train_cardio_live from anon, authenticated;
+grant select on public.train_workouts_live, public.train_workout_exercises_live, public.train_sets_live, public.train_cardio_live to authenticated, service_role;
 
 -- ---------------------------------------------------------------- starting exercises (shared)
 

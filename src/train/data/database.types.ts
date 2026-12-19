@@ -35,6 +35,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "train_workouts"
       referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "train_cardio_user_id_workout_id_fkey"
+      columns: ["user_id","workout_id"]
+isOneToOne: false
+      referencedRelation: "train_workouts_live"
+      referencedColumns: ["user_id","id"]
     }
                   ]
                 },"train_exercise_aliases": {
@@ -197,6 +203,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "train_workout_exercises"
       referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "train_sets_user_id_workout_exercise_id_fkey"
+      columns: ["user_id","workout_exercise_id"]
+isOneToOne: false
+      referencedRelation: "train_workout_exercises_live"
+      referencedColumns: ["user_id","id"]
     }
                   ]
                 },"train_workout_exercises": {
@@ -222,6 +234,12 @@ isOneToOne: false
       columns: ["user_id","workout_id"]
 isOneToOne: false
       referencedRelation: "train_workouts"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "train_workout_exercises_user_id_workout_id_fkey"
+      columns: ["user_id","workout_id"]
+isOneToOne: false
+      referencedRelation: "train_workouts_live"
       referencedColumns: ["user_id","id"]
     }
                   ]
@@ -254,7 +272,123 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            "train_cardio_live": {
+                  Row: {
+                    "avg_hr": number | null,"created_at": string,"deleted_at": string | null,"deleted_by": string | null,"distance_m": number | null,"duration_s": number | null,"exercise_id": string,"external_key": string | null,"id": string,"import_id": string | null,"last_change_id": string | null,"local_date": string,"max_hr": number | null,"revision": number,"rpe": number | null,"source": string,"started_at": string,"type": string | null,"updated_at": string,"user_id": string,"workout_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "avg_hr"?: number | null,"created_at"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"distance_m"?: number | null,"duration_s"?: number | null,"exercise_id"?: string | null,"external_key"?: string | null,"id"?: string | null,"import_id"?: string | null,"last_change_id"?: string | null,"local_date"?: string | null,"max_hr"?: number | null,"revision"?: number | null,"rpe"?: number | null,"source"?: string | null,"started_at"?: string | null,"type"?: string | null,"updated_at"?: string | null,"user_id"?: string | null,"workout_id"?: string | null
+                         }
+                        Update: {
+                           "avg_hr"?: number | null,"created_at"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"distance_m"?: number | null,"duration_s"?: number | null,"exercise_id"?: string | null,"external_key"?: string | null,"id"?: string | null,"import_id"?: string | null,"last_change_id"?: string | null,"local_date"?: string | null,"max_hr"?: number | null,"revision"?: number | null,"rpe"?: number | null,"source"?: string | null,"started_at"?: string | null,"type"?: string | null,"updated_at"?: string | null,"user_id"?: string | null,"workout_id"?: string | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "train_cardio_exercise_id_fkey"
+      columns: ["exercise_id"]
+isOneToOne: false
+      referencedRelation: "train_exercises"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "train_cardio_user_id_import_id_fkey"
+      columns: ["user_id","import_id"]
+isOneToOne: false
+      referencedRelation: "train_imports"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "train_cardio_user_id_workout_id_fkey"
+      columns: ["user_id","workout_id"]
+isOneToOne: false
+      referencedRelation: "train_workouts"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "train_cardio_user_id_workout_id_fkey"
+      columns: ["user_id","workout_id"]
+isOneToOne: false
+      referencedRelation: "train_workouts_live"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"train_sets_live": {
+                  Row: {
+                    "completed_at": string | null,"created_at": string,"deleted_at": string | null,"duration_s": number | null,"id": string,"position": number,"reps": number | null,"rpe": number | null,"set_type": string,"updated_at": string,"user_id": string,"weight_kg": number | null,"workout_exercise_id": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "train_sets_user_id_workout_exercise_id_fkey"
+      columns: ["user_id","workout_exercise_id"]
+isOneToOne: false
+      referencedRelation: "train_workout_exercises"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "train_sets_user_id_workout_exercise_id_fkey"
+      columns: ["user_id","workout_exercise_id"]
+isOneToOne: false
+      referencedRelation: "train_workout_exercises_live"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"train_workout_exercises_live": {
+                  Row: {
+                    "created_at": string,"deleted_at": string | null,"exercise_id": string,"id": string,"note": string | null,"pain": boolean,"position": number,"superset_group": number | null,"updated_at": string,"user_id": string,"workout_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "created_at"?: string | null,"deleted_at"?: string | null,"exercise_id"?: string | null,"id"?: string | null,"note"?: string | null,"pain"?: boolean | null,"position"?: number | null,"superset_group"?: number | null,"updated_at"?: string | null,"user_id"?: string | null,"workout_id"?: string | null
+                         }
+                        Update: {
+                           "created_at"?: string | null,"deleted_at"?: string | null,"exercise_id"?: string | null,"id"?: string | null,"note"?: string | null,"pain"?: boolean | null,"position"?: number | null,"superset_group"?: number | null,"updated_at"?: string | null,"user_id"?: string | null,"workout_id"?: string | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "train_workout_exercises_exercise_id_fkey"
+      columns: ["exercise_id"]
+isOneToOne: false
+      referencedRelation: "train_exercises"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "train_workout_exercises_user_id_workout_id_fkey"
+      columns: ["user_id","workout_id"]
+isOneToOne: false
+      referencedRelation: "train_workouts"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "train_workout_exercises_user_id_workout_id_fkey"
+      columns: ["user_id","workout_id"]
+isOneToOne: false
+      referencedRelation: "train_workouts_live"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"train_workouts_live": {
+                  Row: {
+                    "created_at": string,"deleted_at": string | null,"deleted_by": string | null,"ended_at": string | null,"external_key": string | null,"id": string,"import_id": string | null,"last_change_id": string | null,"local_date": string,"name": string | null,"note": string | null,"revision": number,"routine_id": string | null,"session_rpe": number | null,"source": string,"started_at": string,"status": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "created_at"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"ended_at"?: string | null,"external_key"?: string | null,"id"?: string | null,"import_id"?: string | null,"last_change_id"?: string | null,"local_date"?: string | null,"name"?: string | null,"note"?: string | null,"revision"?: number | null,"routine_id"?: string | null,"session_rpe"?: number | null,"source"?: string | null,"started_at"?: string | null,"status"?: string | null,"updated_at"?: string | null,"user_id"?: string | null
+                         }
+                        Update: {
+                           "created_at"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"ended_at"?: string | null,"external_key"?: string | null,"id"?: string | null,"import_id"?: string | null,"last_change_id"?: string | null,"local_date"?: string | null,"name"?: string | null,"note"?: string | null,"revision"?: number | null,"routine_id"?: string | null,"session_rpe"?: number | null,"source"?: string | null,"started_at"?: string | null,"status"?: string | null,"updated_at"?: string | null,"user_id"?: string | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "train_workouts_user_id_import_id_fkey"
+      columns: ["user_id","import_id"]
+isOneToOne: false
+      referencedRelation: "train_imports"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "train_workouts_user_id_routine_id_fkey"
+      columns: ["user_id","routine_id"]
+isOneToOne: false
+      referencedRelation: "train_routines"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                }
           }
           Functions: {
             "train_local_date":

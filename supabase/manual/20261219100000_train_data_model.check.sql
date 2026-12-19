@@ -19,6 +19,9 @@ select
   (select count(*) from information_schema.routine_privileges where routine_schema = 'public' and routine_name like 'train\_%'
      and grantee in ('anon', 'PUBLIC')) as anon_funkcijos,                                                                       -- 0
   (select count(*) from supabase_migrations.schema_migrations where version = '20261219100000') as istorijos_eilute,              -- 1
+  (select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public' and c.relkind = 'v' and c.relname like 'train\_%\_live'
+       and 'security_invoker=true' = any (c.reloptions)) as rodiniai,                                                            -- 4
   (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public' and p.proname in ('train_save_workout', 'train_save_cardio', 'train_set_workout_deleted', 'train_set_cardio_deleted')) as funkcijos, -- 4
   (
@@ -39,6 +42,9 @@ select
     and (select count(*) from information_schema.routine_privileges where routine_schema = 'public' and routine_name like 'train\_%'
            and grantee in ('anon', 'PUBLIC')) = 0
     and (select count(*) from supabase_migrations.schema_migrations where version = '20261219100000') = 1
+    and (select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace
+           where n.nspname = 'public' and c.relkind = 'v' and c.relname like 'train\_%\_live'
+             and 'security_invoker=true' = any (c.reloptions)) = 4
     and (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'public' and p.proname in ('train_save_workout', 'train_save_cardio', 'train_set_workout_deleted', 'train_set_cardio_deleted')) = 4
   ) as viskas_gerai;

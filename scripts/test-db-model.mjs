@@ -645,6 +645,164 @@ describe('TRAIN data model (local)', () => {
     });
   });
 
+  describe('changing an exercise during a workout', () => {
+    const liveSets = async (exerciseRecord) => (await rows('train_sets', { workout_exercise_id: exerciseRecord })).filter((x) => !x.deleted_at);
+
+    it('sets that move to a later exercise and to an earlier one stay one row each and are not deleted', async () => {
+      const id = uuid();
+      const [ea, eb, x1, x2, y1] = [uuid(), uuid(), uuid(), uuid(), uuid()];
+      const build = (aSets, bSets) => [{ id: ea, exercise_id: BENCH, sets: aSets }, { id: eb, exercise_id: SQUAT, sets: bSets }];
+      const set = (sid, reps) => ({ id: sid, reps, completed_at: '2026-12-14T06:50:00Z' });
+      await saved(a, payload({ id, exercises: build([set(x1, 5), set(x2, 6)], [set(y1, 7)]) }));
+      // Later: x2 goes from the first exercise to the second.
+      assert.equal((await saved(a, payload({ id, base: 1, exercises: build([set(x1, 5)], [set(y1, 7), set(x2, 6)]) }))).result, 'saved');
+      let all = await rows('train_sets', {});
+      const mine = all.filter((r) => [x1, x2, y1].includes(r.id));
+      assert.equal(mine.length, 3, 'one row per set');
+      assert.ok(mine.every((r) => r.deleted_at === null), 'none deleted');
+      assert.equal(mine.find((r) => r.id === x2).workout_exercise_id, eb);
+      assert.equal(Number(mine.find((r) => r.id === x2).reps), 6);
+      // Earlier: y1 goes from the second exercise back to the first.
+      assert.equal((await saved(a, payload({ id, base: 2, exercises: build([set(x1, 5), set(y1, 7)], [set(x2, 6)]) }))).result, 'saved');
+      all = await rows('train_sets', {});
+      const again = all.filter((r) => [x1, x2, y1].includes(r.id));
+      assert.equal(again.length, 3);
+      assert.ok(again.every((r) => r.deleted_at === null));
+      assert.equal(again.find((r) => r.id === y1).workout_exercise_id, ea);
+      assert.equal((await liveSets(ea)).length, 2);
+      assert.equal((await liveSets(eb)).length, 1);
+    });
+
+    it('the whole exercise replaced after a marked set, as the screen does it', async () => {
+      const id = uuid();
+      const [e1, e2, done, rest1, rest2] = [uuid(), uuid(), uuid(), uuid(), uuid()];
+      await saved(a, payload({ id, exercises: [{ id: e1, exercise_id: BENCH, sets: [
+        { id: done, reps: 8, completed_at: '2026-12-14T06:50:00Z' }, { id: rest1, reps: null }, { id: rest2, reps: null }] }] }));
+      // The marked set stays, the unmarked ones follow the new exercise right after it.
+      const r = await saved(a, payload({ id, base: 1, exercises: [
+        { id: e1, exercise_id: BENCH, sets: [{ id: done, reps: 8, completed_at: '2026-12-14T06:50:00Z' }] },
+        { id: e2, exercise_id: SQUAT, sets: [{ id: rest1, reps: null }, { id: rest2, reps: null }] }] }));
+      assert.equal(r.result, 'saved');
+      const all = (await rows('train_sets', {})).filter((x) => [done, rest1, rest2].includes(x.id));
+      assert.equal(all.length, 3);
+      assert.ok(all.every((x) => x.deleted_at === null));
+      assert.deepEqual(all.filter((x) => x.workout_exercise_id === e2).map((x) => x.id).sort(), [rest1, rest2].sort());
+    });
+
+    it('a set of another workout, even your own, or of another user, is still refused and stays where it is', async () => {
+      const w1 = uuid();
+      const w2 = uuid();
+      const [e1, e2, s1] = [uuid(), uuid(), uuid()];
+      await saved(a, payload({ id: w1, exercises: [{ id: e1, exercise_id: BENCH, sets: [{ id: s1, reps: 5 }] }] }));
+      await saved(a, payload({ id: w2, exercises: [{ id: e2, exercise_id: SQUAT, sets: [] }] }));
+      const own = await save(a, payload({ id: w2, base: 1, exercises: [{ id: e2, exercise_id: SQUAT, sets: [{ id: s1, reps: 5 }] }] }));
+      assert.ok(own.error, 'a set of another workout');
+      const foreign = await save(b, payload({ exercises: [{ id: uuid(), exercise_id: SQUAT, sets: [{ id: s1, reps: 5 }] }] }));
+      assert.ok(foreign.error, 'a set of another user');
+      const row = (await rows('train_sets', { id: s1 }))[0];
+      assert.equal(row.workout_exercise_id, e1);
+      assert.equal(row.deleted_at, null);
+      assert.equal((await workoutRow(w2)).revision, 1);
+    });
+
+    it('the same set or exercise record twice in one send is refused', async () => {
+      const s1 = uuid();
+      const dupSet = await save(a, payload({ exercises: [{ id: uuid(), exercise_id: BENCH, sets: [{ id: s1 }] }, { id: uuid(), exercise_id: SQUAT, sets: [{ id: s1 }] }] }));
+      assert.ok(dupSet.error);
+      const e1 = uuid();
+      const dupEx = await save(a, payload({ exercises: [{ id: e1, exercise_id: BENCH, sets: [] }, { id: e1, exercise_id: SQUAT, sets: [] }] }));
+      assert.ok(dupEx.error);
+    });
+  });
+
+  describe('a send must say what the workout holds', () => {
+    const state = async (id) => JSON.stringify([await rows('train_workouts', { id }), await rows('train_workout_exercises', { workout_id: id }), await rows('train_cardio', { workout_id: id }),
+      await rows('train_sets', {}).then((r) => r.filter((x) => x.user_id === a.id))]);
+
+    it('without exercises, cardio or sets, or with something that is not a list, nothing is changed', async () => {
+      const id = uuid();
+      const ex = uuid();
+      const run = uuid();
+      const base = payload({ id, exercises: [{ id: ex, exercise_id: BENCH, sets: [{ id: uuid(), reps: 5 }] }], cardio: [{ id: run, exercise_id: RUNNING, started_at: '2026-12-14T07:20:00Z' }] });
+      await saved(a, base);
+      const before = await state(id);
+      const bad = (mutate, label) => async () => {
+        const p = payload({ id, base: 1, exercises: base.exercises, cardio: base.cardio });
+        mutate(p);
+        const r = await save(a, p);
+        assert.ok(r.error, `${label} must be refused`);
+        assert.equal(await state(id), before, `${label} must change nothing`);
+      };
+      await bad((p) => delete p.exercises, 'no exercises')();
+      await bad((p) => (p.exercises = null), 'exercises null')();
+      await bad((p) => (p.exercises = { a: 1 }), 'exercises an object')();
+      await bad((p) => (p.exercises = 'x'), 'exercises a text')();
+      await bad((p) => delete p.cardio, 'no cardio')();
+      await bad((p) => (p.cardio = null), 'cardio null')();
+      await bad((p) => (p.cardio = {}), 'cardio an object')();
+      await bad((p) => delete p.exercises[0].sets, 'an exercise without sets')();
+      await bad((p) => (p.exercises[0].sets = null), 'sets null')();
+      await bad((p) => (p.exercises[0].sets = { id: 1 }), 'sets an object')();
+      await bad((p) => (p.exercises[0] = 'x'), 'an exercise that is not an object')();
+      assert.equal((await workoutRow(id)).revision, 1);
+    });
+
+    it('an empty list is allowed and means "none": the earlier rows are marked deleted', async () => {
+      const id = uuid();
+      const ex = uuid();
+      const s = uuid();
+      const run = uuid();
+      await saved(a, payload({ id, exercises: [{ id: ex, exercise_id: BENCH, sets: [{ id: s, reps: 5 }] }], cardio: [{ id: run, exercise_id: RUNNING, started_at: '2026-12-14T07:20:00Z' }] }));
+      assert.equal((await saved(a, payload({ id, base: 1, exercises: [{ id: ex, exercise_id: BENCH, sets: [] }], cardio: [] }))).result, 'saved');
+      assert.ok((await rows('train_sets', { id: s }))[0].deleted_at);
+      assert.ok((await rows('train_cardio', { id: run }))[0].deleted_at);
+      assert.equal((await rows('train_workout_exercises', { id: ex }))[0].deleted_at, null);
+      assert.equal((await saved(a, payload({ id, base: 2, exercises: [], cardio: [] }))).result, 'saved');
+      assert.ok((await rows('train_workout_exercises', { id: ex }))[0].deleted_at);
+    });
+  });
+
+  describe('what is inside a deleted workout is not shown', () => {
+    it('the live views hide deleted rows and everything inside a deleted workout, and show it again after a restore', async () => {
+      const id = uuid();
+      const ex = uuid();
+      const s = uuid();
+      const run = uuid();
+      const alone = uuid();
+      await saved(a, payload({ id, exercises: [{ id: ex, exercise_id: BENCH, sets: [{ id: s, reps: 5 }] }], cardio: [{ id: run, exercise_id: RUNNING, started_at: '2026-12-14T07:20:00Z' }] }));
+      await a.client.rpc('train_save_cardio', { p: { change_id: uuid(), cardio: { id: alone, exercise_id: CYCLING, started_at: '2026-12-14T16:00:00Z' } } });
+      const has = async (view, key) => ((await a.client.from(view).select('id').eq('id', key)).data ?? []).length === 1;
+      assert.ok(await has('train_workouts_live', id));
+      assert.ok(await has('train_workout_exercises_live', ex));
+      assert.ok(await has('train_sets_live', s));
+      assert.ok(await has('train_cardio_live', run));
+      const del = (base, deleted) => a.client.rpc('train_set_workout_deleted', { p_id: id, p_base_revision: base, p_change_id: uuid(), p_deleted: deleted });
+      assert.equal((await del(1, true)).data.result, 'saved');
+      assert.equal((await rows('train_cardio', { id: run }))[0].deleted_at, null, 'the row itself is not marked, so a restore brings it back');
+      assert.ok(!(await has('train_workouts_live', id)));
+      assert.ok(!(await has('train_workout_exercises_live', ex)));
+      assert.ok(!(await has('train_sets_live', s)));
+      assert.ok(!(await has('train_cardio_live', run)), 'cardio of a deleted workout is not shown');
+      assert.ok(await has('train_cardio_live', alone), 'cardio on its own stays');
+      assert.equal((await del(2, false)).data.result, 'saved');
+      assert.ok(await has('train_sets_live', s));
+      assert.ok(await has('train_cardio_live', run));
+      // Rows removed from a live workout are hidden too.
+      await saved(a, payload({ id, base: 3, exercises: [{ id: ex, exercise_id: BENCH, sets: [] }], cardio: [] }));
+      assert.ok(!(await has('train_sets_live', s)));
+      assert.ok(!(await has('train_cardio_live', run)));
+    });
+
+    it('the views follow row level security: nobody else and no visitor sees them', async () => {
+      for (const v of ['train_workouts_live', 'train_workout_exercises_live', 'train_sets_live', 'train_cardio_live']) {
+        assert.deepEqual((await b.client.from(v).select('user_id').neq('user_id', b.id)).data, [], v);
+        const anon = await fresh().from(v).select('id');
+        assert.ok(anon.error || anon.data.length === 0, v);
+        assert.match(psql(`select reloptions::text from pg_class where relname = '${v}'`), /security_invoker=true/, v);
+      }
+    });
+  });
+
   describe('rights and security', () => {
     const tables = [
       'train_exercises', 'train_exercise_muscles', 'train_exercise_aliases', 'train_exercise_settings', 'train_routines',
