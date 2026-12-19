@@ -88,6 +88,7 @@ export default function WorkoutScreen() {
       <>
         <View style={styles.head}>
           <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{d.name}</Text>
+          <Muted>{lt.trial.mark}</Muted>
           <Muted>{`${lt.workout.elapsed} ${formatClock(Math.floor((now - d.startedAt) / 1000))}`}</Muted>
           <SketchBadge text={lt.sketch.badge} />
         </View>
@@ -109,7 +110,11 @@ export default function WorkoutScreen() {
 
   const showTitle = !d || preview;
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
+    <View style={[styles.root, { backgroundColor: colors.background, borderColor: colors.textMuted }]}>
+      {/* Outside the scrolling part: the warning stays in view while scrolling and after the workout is finished. */}
+      <View style={[styles.trial, { backgroundColor: colors.surface, borderBottomColor: colors.textMuted }]}>
+        <Text style={[styles.trialText, { color: colors.text }]}>{lt.trial.banner}</Text>
+      </View>
       {d?.status === 'active' && !picker && !preview ? <RestBar /> : null}
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {showTitle ? (
@@ -122,7 +127,9 @@ export default function WorkoutScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
+  root: { flex: 1, borderWidth: 2, borderStyle: 'dashed' },
+  trial: { paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1 },
+  trialText: { fontSize: 14, fontWeight: '700' },
   content: { padding: 8, gap: SPACING.sm + 4 },
   title: { fontSize: 24, fontWeight: '700' },
   head: { gap: 4 },

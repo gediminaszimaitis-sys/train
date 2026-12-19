@@ -37,12 +37,12 @@ async function signIn(page: Page) {
   await page.getByRole('textbox', { name: lt.auth.email, exact: true }).fill(email);
   await page.getByLabel(lt.auth.password, { exact: true }).fill(password);
   await page.getByRole('button', { name: lt.auth.submit, exact: true }).click();
-  await expect(btn(page, 'Stūmimas')).toBeVisible();
+  await expect(btn(page, lt.trial.start)).toBeVisible();
 }
 async function openImport(page: Page) {
   await page.getByRole('tab', { name: lt.tabs.settings }).click();
   await btn(page, lt.hevy.open).click();
-  await expect(page.getByRole('heading', { name: lt.hevy.title, exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: lt.hevy.title, exact: true }).first()).toBeVisible();
 }
 async function pick(page: Page, label: string, f: ReturnType<typeof file>) {
   const chooser = page.waitForEvent('filechooser');
@@ -422,4 +422,33 @@ test('a difference in the check table keeps the import open; trying again with a
   await btn(page, lt.hevy.retryFailed).click();
   await expect(page.getByText('✓ ' + lt.hevy.doneTitle)).toBeVisible({ timeout: 30_000 });
   expect(await live()).toBe(4);
+});
+
+test('the history screen, already open, shows an import and its undo without reloading the page', async ({ page }) => {
+  await signIn(page);
+  await undoAll(page);
+  await page.goto('/train');
+  await expect(btn(page, lt.trial.start)).toBeVisible();
+  // the history is opened (and read) first: it stays mounted behind the other tabs
+  await page.getByRole('tab', { name: lt.tabs.history }).click();
+  await expect(page.getByText(lt.hist.emptyTitle, { exact: true })).toBeVisible();
+  await openImport(page);
+  await pick(page, lt.hevy.pickFile, file('hevy.csv', FIXTURE));
+  await expect(page.getByText(lt.hevy.summaryWorkouts(2) + ' · ' + lt.hevy.summarySets(10) + ' · ' + lt.hevy.summaryCardio(1))).toBeVisible();
+  const mapNew = btn(page, lt.hevy.mapNew);
+  if (await mapNew.isVisible()) await mapNew.click();
+  await btn(page, lt.hevy.importButton).click();
+  await expect(page.getByText('✓ ' + lt.hevy.doneTitle)).toBeVisible({ timeout: 20_000 });
+  await page.getByRole('tab', { name: lt.tabs.history }).click();
+  await expect(page.getByText(lt.hist.emptyTitle, { exact: true })).toHaveCount(0);
+  await expect(btn(page, '2026')).toBeVisible();
+
+  // undo on the same page: the history is empty again
+  await openImport(page);
+  await btn(page, lt.hevy.cancelImport).first().click();
+  await btn(page, lt.hevy.undoYes).click();
+  await expect(page.getByText(/^✓ Atšaukta/)).toBeVisible();
+  await page.getByRole('tab', { name: lt.tabs.history }).click();
+  await expect(page.getByText(lt.hist.emptyTitle, { exact: true })).toBeVisible();
+  expect(await live()).toBe(0);
 });

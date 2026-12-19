@@ -66,7 +66,7 @@ Sukurti:
 - **Baigta, kai:** peržiūros skaičiai sutampa su savininko turimais patikros skaičiais, o antras importas prideda 0 įrašų.
 
 ### [ ] TR-1.3 Rutinos ir istorija (K4, H2)
-- Trys PR: **A** duomenų bazė ir skaičiavimai (migracija `20261219300000`, rodinys `train_history_summary`, funkcijos rutinoms ir pratimų nustatymams, testai) – padaryta, laukia peržiūros; **B** istorija (sąrašas, kalendorius, paieška, viena treniruotė, telefono kopija) – padaryta, laukia peržiūros (A sujungta, savininkas patvirtino `viskas_gerai = true`); **C** rutinos, pratimų nustatymai, eskizo atskyrimas – nepradėta.
+- Trys PR: **A** duomenų bazė ir skaičiavimai (migracija `20261219300000`, rodinys `train_history_summary`, funkcijos rutinoms ir pratimų nustatymams, testai) – padaryta, laukia peržiūros; **B** istorija (sąrašas, kalendorius, paieška, viena treniruotė, telefono kopija) – padaryta, laukia peržiūros (A sujungta, savininkas patvirtino `viskas_gerai = true`); **B** sujungta (PR #14), savininko iPhone telefone patikrinta, kad Istorija rodo tikras treniruotes (be ryšio dar nepatikrinta); **C** rutinos, pratimų nustatymai, eskizo atskyrimas, klaidų kodai – padaryta, laukia peržiūros. TR-1.3 lieka `[ ]`, kol savininkas praneš C bandymo telefone rezultatą.
 - **Baigta, kai:** savininkas iš savo istorijos susikuria 3 rutinas ir randa bet kurią 2025 m. treniruotę.
 
 ### [ ] TR-1.4 Treniruotės registravimas (L1–L6, L8)

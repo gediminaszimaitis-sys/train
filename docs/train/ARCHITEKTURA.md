@@ -46,6 +46,19 @@ EAT – atskira programa; iki sujungimo ryšio nėra
 - Kopijos formatas 2: pratimų kopijoje yra `load_kind`, pagal kurį rašoma serija (be svorio – „15 kartojimų“; kūno svoris – „+10 kg × 8“; pagalba – „pagalba 14 kg × 8“; viena ranka – prie pratimo pavadinimo).
 - Be ryšio: sąrašas iš kopijos; atidaryta anksčiau treniruotė rodoma; neatidaryta rodo „be ryšio“. Pasenęs prisijungimo raktas kopijos nekliudo (`isOnline()` ir laiko limitai 30 s / 20 s).
 
+### Rutinos ir pratimų nustatymai (TR-1.3 C)
+
+- Rašoma tik funkcijomis `train_save_routine`, `train_set_routine_archived`, `train_save_exercise_settings`; kiekvienas pakeitimas turi `change_id` ir `base_revision`.
+- Išsaugojimo taisyklė viena abiem (`src/train/domain/save-flow.ts`): dingęs atsakymas siunčiamas **iš naujo tokį pat** (tas pats `change_id`), serveris atsako `duplicate`, ir tai nėra konfliktas su savimi; po to siunčiami vėlesni pakeitimai ant serverio revizijos. Tikras konfliktas (`conflict`) niekada netyliai neperrašomas: rodomos abi versijos ir savininkas renkasi.
+- Telefono kopijos `routines` ir `settings` (kartu su pratimų vardais) naudoja tą patį mechanizmą kaip istorija (`use-cached-resource.ts`): kopija rodoma iškart, serveris klausiamas kartu, saugyklos klaida duomenų neslepia. Be ryšio (arba kai paskutinis skaitymas nepavyko) keitimas išjungtas su paaiškinimu; keitimų eilė – TR-1.5.
+- Išsaugojimas turi 15 s ribą (`src/train/data/save-limit.ts`): be atsakymo rodoma „Neaišku, ar išsaugota“ su kartojimu tuo pačiu `change_id`. Tas pats rutinoms, nustatymams, archyvavimui ir atkūrimui. Kol saugoma, redaktoriaus laukai ir mygtukai užrakinti.
+- Atidarytas redaktorius laiko savo juodraštį ir neišsiųstą pakeitimą (`pending`), kol savininkas išsaugo ar išeina; sąrašo atnaujinimas jo nekeičia. Išėjus iš „neaišku“ būsenos sąrašas skaitomas iš naujo.
+- Ekranai skirtukuose lieka įkelti, todėl vienas ekranas kitam pasako „sąrašas pasikeitė“ (`src/train/data/data-changed.ts`: `routines`, `settings`, `history`). `useCachedResource` ir `useHistory` prenumeruoja ir skaito iš naujo; pranešama po rutinos / nustatymų išsaugojimo, archyvavimo, atkūrimo, Hevy importo ir jo atšaukimo.
+- Neišsaugotų pakeitimų apsauga (`unsaved.tsx`): išeinant per mygtuką, apatinę juostą ar uždarant puslapį klausiama.
+- Kopijos formatas 3: pratimų kopijoje yra ir `step_kg` (įrangos žingsnis).
+- Eskizas lieka tik „Bandymo treniruotė“: prisijungus prie bazės Šiandien rodo tikras rutinas ir atskirą punktyrinę bandymo kortelę; ekranas „Treniruotė“ visada turi nepaslepiamą įspėjimą; Pažanga neberodo išgalvotų grafikų.
+- Klaidų ekranas rodo tik trumpą kodą (`describeError`); trūkstama lentelė, rodinys ar funkcija (PGRST205, PGRST202, 42P01, 42883) rodoma kaip „Duomenų bazė dar neatnaujinta“.
+
 ## Duomenų modelis
 
 Lentelės pagal migraciją `supabase/migrations/20261219100000_train_data_model.sql` (TR-1.1). `train_suggestions`, `train_week_plan` ir `train_notes` bus kuriamos savo užduotyse. Nežinoma reikšmė visur yra `null`, ne 0.

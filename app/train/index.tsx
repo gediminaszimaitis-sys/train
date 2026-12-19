@@ -5,6 +5,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Screen } from '@/components/screen';
 import { useTheme } from '@/theme/use-theme';
 import { ROUTINES } from '@/train/data/sketch-data';
+import { getSupabase } from '@/train/data/supabase';
+import { TodayRoutines } from '@/train/components/today-routines';
 import { useSketch } from '@/train/data/sketch-store';
 import { cardioMetric, CardioForm } from '@/train/components/cardio-form';
 import { previewState } from '@/train/components/state-preview';
@@ -20,6 +22,7 @@ export default function TodayScreen() {
   const draft = s.state.draft;
   const running = draft !== null && draft.status !== 'done';
   const preview = previewState('today');
+  const connected = getSupabase() !== null;
 
   const start = (routineId: string | null) => {
     s.start(routineId);
@@ -29,6 +32,23 @@ export default function TodayScreen() {
   return (
     <Screen title={lt.screens.today.title}>
       {preview ?? (
+        connected ? (
+          <>
+            <TodayRoutines />
+            <View style={[styles.trial, { borderColor: colors.textMuted }]}>
+              <Text accessibilityRole="header" style={[styles.h, { color: colors.text }]}>{lt.trial.cardTitle}</Text>
+              <SketchBadge text={lt.trial.cardBody} />
+              {running ? (
+                <>
+                  <Text style={[styles.line, { color: colors.text }]}>{`${lt.today.runningTitle}: ${draft.name}`}</Text>
+                  <Btn label={lt.today.resume} variant="primary" onPress={() => router.navigate('/train/treniruote')} />
+                </>
+              ) : (
+                <Btn label={lt.trial.start} variant="primary" size={56} onPress={() => start(ROUTINES[0].id)} />
+              )}
+            </View>
+          </>
+        ) : (
         <>
           <SketchBadge text={lt.sketch.badge} />
           {running ? (
@@ -80,6 +100,7 @@ export default function TodayScreen() {
             </Card>
           ) : null}
         </>
+        )
       )}
     </Screen>
   );
@@ -87,6 +108,7 @@ export default function TodayScreen() {
 
 const styles = StyleSheet.create({
   gap: { gap: 8 },
+  trial: { borderWidth: 2, borderStyle: 'dashed', borderRadius: 12, padding: 12, gap: 8 },
   h: { fontSize: 17, fontWeight: '700' },
   line: { fontSize: 15 },
 });

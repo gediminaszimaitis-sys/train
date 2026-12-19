@@ -22,6 +22,19 @@ describe('ScreenState', () => {
     expect(screen.queryByText(lt.states.retry)).toBeNull();
   });
 
+  it('error: a missing database object says the database is not updated, with the short code', async () => {
+    await render(<ScreenState kind="error" info={{ code: 'PGRST205', dbMissing: true }} />);
+    expect(screen.getByText(`⚠ ${lt.states.dbOutdatedTitle}`)).toBeTruthy();
+    expect(screen.getByText(lt.states.errorCode('PGRST205'))).toBeTruthy();
+    expect(screen.queryByText(`⚠ ${lt.states.errorTitle}`)).toBeNull();
+  });
+
+  it('error: another failure keeps the general text and adds the code', async () => {
+    await render(<ScreenState kind="error" info={{ code: '57014', dbMissing: false }} />);
+    expect(screen.getByText(`⚠ ${lt.states.errorTitle}`)).toBeTruthy();
+    expect(screen.getByText(lt.states.errorCode('57014'))).toBeTruthy();
+  });
+
   it('empty: shows title and hint', async () => {
     await render(<ScreenState kind="empty" title="Tuščia" hint="Užuomina" />);
     expect(screen.getByText('Tuščia')).toBeTruthy();

@@ -21,48 +21,60 @@ export default function SettingsScreen() {
   const s = useSketch();
   const preview = previewState('settings');
   const router = useRouter();
+  const connected = getSupabase() !== null;
   return (
     <Screen title={lt.screens.settings.title}>
       {preview ?? (
         <>
-          <SketchBadge text={lt.sketch.badge} />
-          <SectionTitle>{lt.settings.restTitle}</SectionTitle>
-          <Muted>{lt.settings.restHint}</Muted>
-          <Muted>{lt.settings.stepHint}</Muted>
-          {EXERCISES.map((e) => {
-            const rest = s.state.restByExercise[e.id] ?? DEFAULT_REST_S;
-            const step = s.state.stepByExercise[e.id] ?? DEFAULT_WEIGHT_STEP_KG;
-            return (
-              <Card key={e.id} label={e.nameLt}>
-                <Text style={[styles.name, { color: colors.text }]}>{e.nameLt}</Text>
-                <Text style={[styles.sub, { color: colors.textMuted }]}>{lt.workout.menuRest}</Text>
-                <View style={styles.row}>
-                  <Btn label="−" accessibilityLabel={`${lt.settings.restMinus}: ${e.nameLt}`} onPress={() => s.setRest(e.id, rest - REST_STEP_S)} />
-                  <Text accessibilityLiveRegion="polite" style={[styles.value, { color: colors.text }]}>
-                    {formatClock(rest) + (rest === DEFAULT_REST_S ? ` (${lt.settings.restDefault})` : '')}
-                  </Text>
-                  <Btn label="+" accessibilityLabel={`${lt.settings.restPlus}: ${e.nameLt}`} onPress={() => s.setRest(e.id, rest + REST_STEP_S)} />
-                </View>
-                <Text style={[styles.sub, { color: colors.textMuted }]}>{lt.settings.stepTitle}</Text>
-                <View style={styles.row}>
-                  <Btn label="−" accessibilityLabel={`${lt.workout.stepMinus}: ${e.nameLt}`} onPress={() => s.setStep(e.id, shiftWeightStep(step, -1))} />
-                  <Text accessibilityLiveRegion="polite" style={[styles.value, { color: colors.text }]}>
-                    {`${formatDecimal(step)} ${lt.units.kg}` + (step === DEFAULT_WEIGHT_STEP_KG ? ` (${lt.settings.restDefault})` : '')}
-                  </Text>
-                  <Btn label="+" accessibilityLabel={`${lt.workout.stepPlus}: ${e.nameLt}`} onPress={() => s.setStep(e.id, shiftWeightStep(step, 1))} />
-                </View>
-              </Card>
-            );
-          })}
+          {connected ? (
+            <View style={{ gap: 10 }}>
+              <SectionTitle>{lt.exset.title}</SectionTitle>
+              <Btn label={lt.exset.open} icon="options-outline" onPress={() => router.navigate('/train/pratimai')} />
+              <SectionTitle>{lt.rout.title}</SectionTitle>
+              <Btn label={lt.rout.open} icon="list" onPress={() => router.navigate('/train/rutinos')} />
+            </View>
+          ) : (
+            <>
+            <SketchBadge text={lt.sketch.badge} />
+            <SectionTitle>{lt.settings.restTitle}</SectionTitle>
+            <Muted>{lt.settings.restHint}</Muted>
+            <Muted>{lt.settings.stepHint}</Muted>
+            {EXERCISES.map((e) => {
+              const rest = s.state.restByExercise[e.id] ?? DEFAULT_REST_S;
+              const step = s.state.stepByExercise[e.id] ?? DEFAULT_WEIGHT_STEP_KG;
+              return (
+                <Card key={e.id} label={e.nameLt}>
+                  <Text style={[styles.name, { color: colors.text }]}>{e.nameLt}</Text>
+                  <Text style={[styles.sub, { color: colors.textMuted }]}>{lt.workout.menuRest}</Text>
+                  <View style={styles.row}>
+                    <Btn label="−" accessibilityLabel={`${lt.settings.restMinus}: ${e.nameLt}`} onPress={() => s.setRest(e.id, rest - REST_STEP_S)} />
+                    <Text accessibilityLiveRegion="polite" style={[styles.value, { color: colors.text }]}>
+                      {formatClock(rest) + (rest === DEFAULT_REST_S ? ` (${lt.settings.restDefault})` : '')}
+                    </Text>
+                    <Btn label="+" accessibilityLabel={`${lt.settings.restPlus}: ${e.nameLt}`} onPress={() => s.setRest(e.id, rest + REST_STEP_S)} />
+                  </View>
+                  <Text style={[styles.sub, { color: colors.textMuted }]}>{lt.settings.stepTitle}</Text>
+                  <View style={styles.row}>
+                    <Btn label="−" accessibilityLabel={`${lt.workout.stepMinus}: ${e.nameLt}`} onPress={() => s.setStep(e.id, shiftWeightStep(step, -1))} />
+                    <Text accessibilityLiveRegion="polite" style={[styles.value, { color: colors.text }]}>
+                      {`${formatDecimal(step)} ${lt.units.kg}` + (step === DEFAULT_WEIGHT_STEP_KG ? ` (${lt.settings.restDefault})` : '')}
+                    </Text>
+                    <Btn label="+" accessibilityLabel={`${lt.workout.stepPlus}: ${e.nameLt}`} onPress={() => s.setStep(e.id, shiftWeightStep(step, 1))} />
+                  </View>
+                </Card>
+              );
+            })}
 
-          <SectionTitle>{lt.settings.routinesTitle}</SectionTitle>
-          {ROUTINES.map((r) => (
-            <Card key={r.id} label={r.name}>
-              <Text style={[styles.name, { color: colors.text }]}>{`${r.name} · ${lt.settings.routineExercises(r.items.length)}`}</Text>
-              {r.items.map((i) => <Muted key={i.exerciseId}>{`${exerciseById(i.exerciseId).nameLt} · ${i.sets}`}</Muted>)}
-            </Card>
-          ))}
-          <Muted>{lt.settings.routinesHint}</Muted>
+            <SectionTitle>{lt.settings.routinesTitle}</SectionTitle>
+            {ROUTINES.map((r) => (
+              <Card key={r.id} label={r.name}>
+                <Text style={[styles.name, { color: colors.text }]}>{`${r.name} · ${lt.settings.routineExercises(r.items.length)}`}</Text>
+                {r.items.map((i) => <Muted key={i.exerciseId}>{`${exerciseById(i.exerciseId).nameLt} · ${i.sets}`}</Muted>)}
+              </Card>
+            ))}
+            <Muted>{lt.settings.routinesHint}</Muted>
+            </>
+          )}
 
           <SectionTitle>{lt.settings.soundTitle}</SectionTitle>
           <Muted>{lt.settings.soundBody}</Muted>

@@ -135,7 +135,7 @@ export function HistoryView() {
     return (
       <Screen title={lt.screens.history.title}>
         {h.phase === 'error' ? (
-          <ScreenState kind="error" onRetry={h.refresh} />
+          <ScreenState kind="error" onRetry={h.refresh} info={h.errorInfo ?? undefined} />
         ) : (
           <>
             <ScreenState kind="empty" title={'⚠ ' + lt.hist.noConnTitle} hint={lt.hist.noConnHint} />

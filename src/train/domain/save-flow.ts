@@ -1,0 +1,59 @@
+/**
+ * Saving a draft that has a revision (routines, exercise settings). One rule for both, written once:
+ *  - a send whose answer was lost is sent again exactly as it was (same change_id), so the server says "duplicate"
+ *    and the change is not counted twice, and it is not a conflict with itself;
+ *  - changes made to the draft after that are sent next, on top of the revision the server answered;
+ *  - a real conflict (someone else changed it) is never written over silently.
+ */
+export type SaveResult = { result: 'saved' | 'duplicate' | 'conflict' | 'archived' | 'not_found'; revision: number | null; last_change_id: string | null };
+
+/** How an editor closed: saved (say so), `reread` (the server may have changed: read the list again), or nothing changed. */
+export type CloseOutcome = 'saved' | 'reread' | 'none';
+
+type Revisioned<P> = { baseRevision: number | null; changeId: string; pending: P | null };
+
+export type SaveOutcome<D, E = unknown> =
+  | { kind: 'saved'; draft: D; revision: number | null }
+  /** Someone else changed it. `draft` keeps the owner's version untouched. */
+  | { kind: 'conflict'; draft: D }
+  | { kind: 'archived'; draft: D }
+  | { kind: 'not_found'; draft: D }
+  /** No answer: it is not known whether the server wrote it. `draft.pending` is what to send again. */
+  | { kind: 'unsure'; draft: D }
+  | { kind: 'failed'; draft: D; error: E };
+
+export async function runSave<P, D extends Revisioned<P>>(
+  d: D,
+  send: (p: P) => Promise<SaveResult>,
+  toPayload: (d: D) => P,
+  sameContent: (a: P, b: P) => boolean,
+  newChangeId: () => string,
+  isNetworkError: (e: unknown) => boolean,
+): Promise<SaveOutcome<D>> {
+  let cur = d;
+  let inflight: P | null = null;
+  const stop = (r: SaveResult): SaveOutcome<D> | null =>
+    r.result === 'conflict' ? { kind: 'conflict', draft: { ...cur, pending: null } }
+    : r.result === 'archived' ? { kind: 'archived', draft: { ...cur, pending: null } }
+    : r.result === 'not_found' ? { kind: 'not_found', draft: { ...cur, pending: null } }
+    : null;
+  try {
+    if (cur.pending) {
+      inflight = cur.pending;
+      const r = await send(inflight);
+      const s = stop(r);
+      if (s) return s;
+      const sent = inflight;
+      cur = { ...cur, pending: null, baseRevision: r.revision, changeId: newChangeId() };
+      if (sameContent(sent, toPayload(cur))) return { kind: 'saved', draft: cur, revision: r.revision };
+    }
+    inflight = toPayload(cur);
+    const r = await send(inflight);
+    const s = stop(r);
+    if (s) return s;
+    return { kind: 'saved', draft: { ...cur, pending: null, baseRevision: r.revision, changeId: newChangeId() }, revision: r.revision };
+  } catch (error) {
+    if (isNetworkError(error)) return { kind: 'unsure', draft: { ...cur, pending: inflight } };
+    return { kind: 'failed', draft: cur, error };
+  }
+}
