@@ -110,6 +110,7 @@ test('a routine from a done workout: reorder, set count, rename, archive, restor
   await expect(name).toHaveValue('Kojų diena');
   await expect(page.getByText(`1. ${SQUAT_NAME}`)).toBeVisible();
   await expect(page.getByText('3 serijos')).toBeVisible();
+  await expect(page.getByText(lt.rout.sets(1))).toHaveCount(0);
   await expect(page.getByText(lt.rout.sets(null))).toBeVisible(); // warm-up only: empty, not 0
   await assertFits(page, 44);
   await shot(page, 'redaktorius');
@@ -147,7 +148,7 @@ test('a routine from a done workout: reorder, set count, rename, archive, restor
   await page.reload();
   await openRoutines(page);
   await expect(page.getByRole('group', { name: 'Kojų B', exact: true }).last()).toBeVisible();
-  const lines = await page.getByText(/ · (\d+ serijos|serijų skaičius nenurodytas)$/).allTextContents();
+  const lines = await page.getByText(/ · (\d+ serij(a|os|ų)|serijų skaičius nenurodytas)$/).allTextContents();
   expect(lines).toEqual([`${BENCH_NAME} · ${lt.rout.sets(null)}`, `${SQUAT_NAME} · ${lt.rout.sets(4)}`]);
   await expect(btn(page, `${lt.rout.edit}: Kojų B`)).toBeEnabled();
   // Šiandien shows the real routine, and starting from it is not offered
@@ -492,4 +493,189 @@ test('an error screen shows a short code; a missing table, view or function says
       await context.close();
     }
   }
+});
+
+const field = (page: Page, label: string) => page.getByRole('textbox', { name: label, exact: true });
+const settingsEditor = async (page: Page, name: string, search: string) => {
+  await openSettingsList(page);
+  await page.getByRole('textbox', { name: lt.exset.search, exact: true }).fill(search);
+  await btn(page, name).click();
+};
+const heldRoute = async (page: Page, pattern: RegExp) => {
+  // the server writes the change, but the answer is held back until released (then it is lost)
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>((r) => (release = r));
+  let calls = 0;
+  await page.route(pattern, async (route) => {
+    calls++;
+    if (calls === 1) {
+      await route.fetch();
+      await gate;
+      await route.abort('connectionreset').catch(() => undefined);
+    } else await route.continue();
+  });
+  return release;
+};
+
+test('exercise settings: what was typed after a lost answer survives a list refresh, and is saved on "try again"', async ({ page }) => {
+  await signIn(page);
+  await settingsEditor(page, BENCH_NAME, 'stangos spaudimas');
+  let calls = 0;
+  await page.route(/\/rpc\/train_save_exercise_settings/, async (route) => {
+    calls++;
+    if (calls === 1) {
+      await route.fetch();
+      await route.abort('connectionreset');
+    } else await route.continue();
+  });
+  await field(page, lt.exset.restLabel).fill('120');
+  await btn(page, lt.exset.save).click();
+  await expect(page.getByText('⚠ ' + lt.exset.unsureTitle)).toBeVisible();
+  await field(page, lt.exset.restLabel).fill('150');
+
+  // the connection returns: the list is read again, behind the open editor
+  const read = page.waitForResponse((r) => /train_exercise_settings/.test(r.url()) && r.request().method() === 'GET');
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await read;
+  await page.waitForTimeout(500);
+  await expect(field(page, lt.exset.restLabel)).toHaveValue('150');
+  await expect(page.getByText('⚠ ' + lt.exset.unsureTitle)).toBeVisible();
+
+  await btn(page, lt.exset.unsureRetry).click();
+  await expect(page.getByText(lt.exset.saved)).toBeVisible();
+  const row = (await admin.from('train_exercise_settings').select('rest_s,revision').eq('user_id', userId).eq('exercise_id', BENCH).single()).data;
+  expect(row).toMatchObject({ rest_s: 150, revision: 2 }); // the 120 was written once, the 150 once
+});
+
+test('everything is locked while saving; the typed content is what is saved', async ({ page }) => {
+  await signIn(page);
+  await openRoutines(page);
+  await btn(page, lt.rout.create).click();
+  await field(page, lt.rout.nameLabel).fill('Užrakinta');
+  await btn(page, lt.rout.addExercise).click();
+  await field(page, lt.rout.pickSearch).fill('pritupimai su stanga');
+  await btn(page, SQUAT_NAME).click();
+  await page.route(/\/rpc\/train_save_routine/, async (route) => {
+    const r = await route.fetch();
+    await new Promise((x) => setTimeout(x, 2500));
+    await route.fulfill({ response: r });
+  });
+  await btn(page, lt.rout.save).click();
+  await expect(btn(page, lt.rout.saving)).toBeDisabled();
+  await expect(field(page, lt.rout.nameLabel)).not.toBeEditable();
+  for (const n of [`${lt.rout.plus}: ${SQUAT_NAME}`, `${lt.rout.minus}: ${SQUAT_NAME}`, `${lt.rout.remove}: ${SQUAT_NAME}`, `${lt.rout.up}: ${SQUAT_NAME}`, lt.rout.addExercise, lt.rout.back, lt.rout.cancel]) {
+    await expect(btn(page, n)).toBeDisabled();
+  }
+  await expect(page.getByText(lt.rout.saved)).toBeVisible({ timeout: 15_000 });
+  await page.unroute(/\/rpc\/train_save_routine/);
+  const mine = (await serverRoutines()).filter((r) => r.name === 'Užrakinta');
+  expect(mine).toHaveLength(1);
+  expect(mine[0].exercises.map((e) => [e.exercise_id, e.sets])).toEqual([[SQUAT, null]]); // never 0
+
+  // the same for the exercise settings
+  await settingsEditor(page, SQUAT_NAME, 'pritupimai su stanga');
+  await page.route(/\/rpc\/train_save_exercise_settings/, async (route) => {
+    const r = await route.fetch();
+    await new Promise((x) => setTimeout(x, 2500));
+    await route.fulfill({ response: r });
+  });
+  await field(page, lt.exset.restLabel).fill('100');
+  await btn(page, lt.exset.save).click();
+  await expect(btn(page, lt.exset.saving)).toBeDisabled();
+  for (const l of [lt.exset.restLabel, lt.exset.repMinLabel, lt.exset.repMaxLabel, lt.exset.rpeLabel, lt.exset.buttonStepLabel, lt.exset.equipStepLabel]) {
+    await expect(field(page, l)).not.toBeEditable();
+  }
+  for (const n of [lt.exset.reset, lt.exset.back, lt.rout.cancel]) await expect(btn(page, n)).toBeDisabled();
+  await expect(page.getByText(lt.exset.saved)).toBeVisible({ timeout: 15_000 });
+  const row = (await admin.from('train_exercise_settings').select('rest_s').eq('user_id', userId).eq('exercise_id', SQUAT).single()).data;
+  expect(row).toMatchObject({ rest_s: 100 });
+});
+
+test('no answer within 15 seconds: "unsure whether saved" (routine), and trying again saves nothing twice', async ({ page }) => {
+  test.setTimeout(120_000);
+  await signIn(page);
+  await openRoutines(page);
+  await btn(page, lt.rout.create).click();
+  await field(page, lt.rout.nameLabel).fill('Riba');
+  await btn(page, lt.rout.addExercise).click();
+  await field(page, lt.rout.pickSearch).fill('pritupimai su stanga');
+  await btn(page, SQUAT_NAME).click();
+  const release = await heldRoute(page, /\/rpc\/train_save_routine/);
+  await btn(page, lt.rout.save).click();
+  await expect(btn(page, lt.rout.saving)).toBeVisible();
+  await expect(page.getByText('⚠ ' + lt.rout.unsureTitle)).toBeVisible({ timeout: 25_000 });
+  expect((await serverRoutines()).filter((r) => r.name === 'Riba')).toHaveLength(1); // it was written
+  release();
+  await btn(page, lt.rout.unsureRetry).click();
+  await expect(page.getByText(lt.rout.saved)).toBeVisible();
+  const mine = (await serverRoutines()).filter((r) => r.name === 'Riba');
+  expect(mine).toHaveLength(1);
+  expect(mine[0].revision).toBe(1);
+});
+
+test('no answer within 15 seconds to an archive or a restore: unsure, with "try again"', async ({ page }) => {
+  test.setTimeout(150_000);
+  await signIn(page);
+  await openRoutines(page);
+  const rev = async () => (await serverRoutines()).find((r) => r.name === 'Riba')!;
+  const before = await rev();
+  let release = await heldRoute(page, /\/rpc\/train_set_routine_archived/);
+  await btn(page, `${lt.rout.archive}: Riba`).click();
+  await expect(page.getByText('⚠ ' + lt.rout.unsureTitle + ': Riba')).toBeVisible({ timeout: 25_000 });
+  expect((await rev()).archived_at).not.toBeNull(); // written
+  release();
+  await btn(page, lt.rout.unsureRetry).click();
+  await expect(page.getByText('⚠ ' + lt.rout.unsureTitle + ': Riba')).toHaveCount(0);
+  await expect(btn(page, `${lt.rout.restore}: Riba`)).toBeVisible();
+  expect((await rev()).revision).toBe(before.revision + 1); // one step, not two
+
+  await page.unroute(/\/rpc\/train_set_routine_archived/);
+  release = await heldRoute(page, /\/rpc\/train_set_routine_archived/);
+  await btn(page, `${lt.rout.restore}: Riba`).click();
+  await expect(page.getByText('⚠ ' + lt.rout.unsureTitle + ': Riba')).toBeVisible({ timeout: 25_000 });
+  release();
+  await btn(page, lt.rout.unsureRetry).click();
+  await expect(btn(page, `${lt.rout.archive}: Riba`)).toBeVisible();
+  const after = await rev();
+  expect(after.archived_at).toBeNull();
+  expect(after.revision).toBe(before.revision + 2);
+});
+
+test('Šiandien follows the routines screen without a reload: create, archive, restore', async ({ page }) => {
+  await signIn(page);
+  // Šiandien is read first (it stays mounted behind the other tabs)
+  await expect(page.getByText(lt.trial.realTitle, { exact: true }).first()).toBeVisible();
+  await openRoutines(page);
+  const groups = (name: string) => page.getByRole('group', { name, exact: true });
+  await btn(page, lt.rout.create).click();
+  await field(page, lt.rout.nameLabel).fill('Sinchronas');
+  await btn(page, lt.rout.save).click();
+  await expect(page.getByText(lt.rout.saved)).toBeVisible();
+  await expect(groups('Sinchronas')).toHaveCount(2); // the list and Šiandien
+  await page.getByRole('tab', { name: lt.tabs.today }).click();
+  await expect(groups('Sinchronas').first()).toBeVisible();
+  await openRoutines(page);
+
+  await btn(page, `${lt.rout.archive}: Sinchronas`).click();
+  await expect(btn(page, `${lt.rout.restore}: Sinchronas`)).toBeVisible();
+  await expect(groups('Sinchronas')).toHaveCount(1); // only in the archived list; Šiandien dropped it
+  await btn(page, `${lt.rout.restore}: Sinchronas`).click();
+  await expect(btn(page, `${lt.rout.archive}: Sinchronas`)).toBeVisible();
+  await expect(groups('Sinchronas')).toHaveCount(2);
+});
+
+test('a routine made from a workout goes to the end of the list, not to the top', async ({ page }) => {
+  await signIn(page);
+  const before = (await admin.from('train_routines').select('position').eq('user_id', userId)).data as { position: number }[];
+  const max = Math.max(...before.map((r) => r.position));
+  await page.getByRole('tab', { name: lt.tabs.history }).click();
+  await btn(page, '2025').click();
+  await btn(page, /^birželis/).click();
+  await btn(page, `${lt.history.open}: 2025-06-14 Kojų diena`).click();
+  await btn(page, lt.rout.fromWorkout).click();
+  await field(page, lt.rout.nameLabel).fill('Paskutinė');
+  await btn(page, lt.rout.save).click();
+  await expect(page.getByText(lt.rout.saved)).toBeVisible();
+  const made = (await admin.from('train_routines').select('position').eq('user_id', userId).eq('name', 'Paskutinė').single()).data as { position: number };
+  expect(made.position).toBe(max + 1);
 });

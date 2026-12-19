@@ -9,6 +9,7 @@ import { isOnline, onOnline } from '@/platform/network';
 import { storedUserId } from '../domain/auth';
 import { describeError, type ErrorInfo } from '../domain/db-error';
 import { indexNames, type Detail, type ExerciseName, type HistoryRow, type NameIndex } from '../domain/history';
+import { onChanged } from './data-changed';
 import { copyKey, detailName, purgeOtherUsers, readCopy, writeCopy } from './history-cache';
 import { loadDetail, refreshHistory, withTimeout } from './history-client';
 import { DataError } from './hevy-import-client';
@@ -103,6 +104,7 @@ export function useHistory(store: LocalStore = localStore): HistoryData {
 
   const refresh = useCallback(() => setTick((t) => t + 1), []);
   useEffect(() => onOnline(refresh), [refresh]);
+  useEffect(() => onChanged((t) => (t === 'history' ? refresh() : undefined)), [refresh]);
   return { ...state, refresh };
 }
 

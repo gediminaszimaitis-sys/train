@@ -10,9 +10,10 @@ import {
   addExercise, changeSets, exerciseOptions, isChanged, moveExercise, problemOf, removeExercise, sameContent, toPayload,
   type Routine, type RoutineDraft,
 } from '../domain/routines';
-import { runSave } from '../domain/save-flow';
+import { runSave, type CloseOutcome } from '../domain/save-flow';
 import { DataError } from '../data/hevy-import-client';
 import { loadRoutinesData, saveRoutine } from '../data/routines-client';
+import { withSaveLimit } from '../data/save-limit';
 import { getSupabase } from '../data/supabase';
 import { useUnsavedChanges, useUnsavedOptional } from '../data/unsaved';
 import { trainLt as lt } from '../i18n/lt';
@@ -39,8 +40,8 @@ export function RoutineEditor({
   original: Routine | null;
   names: NameIndex;
   notes: string[];
-  /** `changed`: the list should be read again. */
-  onClose: (changed: boolean) => void;
+  /** `saved`: say so and read the list again; `reread`: only read the list again; `none`: nothing changed. */
+  onClose: (o: CloseOutcome) => void;
 }) {
   const { colors } = useTheme();
   const guard = useUnsavedOptional();
@@ -51,18 +52,20 @@ export function RoutineEditor({
   const [server, setServer] = useState<Routine | null>(null);
 
   const dirty = isChanged(draft, original) || draft.pending !== null;
-  useUnsavedChanges(dirty, () => onClose(false)); // "leave without saving" closes the editor and drops the draft
+  // "leave without saving" closes the editor and drops the draft; if it is unknown whether the server wrote it, the list is read again
+  const closing = (): CloseOutcome => (draft.pending !== null ? 'reread' : 'none');
+  useUnsavedChanges(dirty, () => onClose(closing()));
   const problem = problemOf(draft);
   const busy = status === 'saving';
 
-  const leave = (changed: boolean) => (guard ? guard.leave(() => onClose(changed)) : onClose(changed));
+  const leave = () => (guard ? guard.leave(() => onClose(closing())) : onClose(closing()));
 
   async function save(from: RoutineDraft = draft) {
     const sb = getSupabase();
     if (!sb) return;
     setStatus('saving');
     const out = await runSave(
-      from, (p) => saveRoutine(sb, p), toPayload, sameContent, newId,
+      from, (p) => withSaveLimit(saveRoutine(sb, p)), toPayload, sameContent, newId,
       (e) => !(e instanceof DataError) || e.network,
     );
     setDraft(out.draft);
@@ -70,7 +73,7 @@ export function RoutineEditor({
       setStatus('idle');
       // the editor is closed through the guard-free path: it is saved
       guard?.register(false, () => undefined);
-      onClose(true);
+      onClose('saved');
     } else if (out.kind === 'conflict') {
       try {
         const fresh = await loadRoutinesData(sb);
@@ -127,9 +130,10 @@ export function RoutineEditor({
           <Text style={{ color: colors.text }}>{server ? lt.rout.versionLine(server.name, exLine(server, names)) : lt.rout.gone}</Text>
           <Btn
             label={lt.rout.keepTheirs}
+            disabled={busy}
             onPress={() => {
               guard?.register(false, () => undefined);
-              onClose(true);
+              onClose('reread');
             }}
           />
         </Card>
@@ -139,10 +143,10 @@ export function RoutineEditor({
 
   return (
     <View style={styles.gap}>
-      <Btn label={lt.rout.back} icon="chevron-back" onPress={() => leave(false)} style={styles.back} />
+      <Btn label={lt.rout.back} icon="chevron-back" disabled={busy} onPress={leave} style={styles.back} />
       <SectionTitle>{original ? lt.rout.edit : lt.rout.create}</SectionTitle>
       {notes.map((n) => <Muted key={n}>{'ℹ ' + n}</Muted>)}
-      <TextField label={lt.rout.nameLabel} value={draft.name} onChange={(name) => setDraft({ ...draft, name })} error={problem === 'name' ? lt.rout.nameNeeded : undefined} />
+      <TextField label={lt.rout.nameLabel} value={draft.name} disabled={busy} onChange={(name) => setDraft({ ...draft, name })} error={problem === 'name' ? lt.rout.nameNeeded : undefined} />
       {draft.exercises.length === 0 ? <Muted>{lt.rout.noExercises}</Muted> : null}
       {draft.exercises.map((e, i) => {
         const name = names.get(e.exerciseId)?.name ?? lt.hist.unknownExercise;
@@ -151,19 +155,19 @@ export function RoutineEditor({
             <Text style={[styles.h, { color: colors.text }]}>{`${i + 1}. ${name}`}</Text>
             {e.supersetGroup !== null ? <Muted>{lt.rout.superset(e.supersetGroup)}</Muted> : null}
             <View style={styles.row}>
-              <Btn label="↑" accessibilityLabel={`${lt.rout.up}: ${name}`} disabled={i === 0} onPress={() => setDraft(moveExercise(draft, i, -1))} />
-              <Btn label="↓" accessibilityLabel={`${lt.rout.down}: ${name}`} disabled={i === draft.exercises.length - 1} onPress={() => setDraft(moveExercise(draft, i, 1))} />
-              <Btn label={lt.rout.remove} accessibilityLabel={`${lt.rout.remove}: ${name}`} onPress={() => setDraft(removeExercise(draft, i))} grow />
+              <Btn label="↑" accessibilityLabel={`${lt.rout.up}: ${name}`} disabled={busy || i === 0} onPress={() => setDraft(moveExercise(draft, i, -1))} />
+              <Btn label="↓" accessibilityLabel={`${lt.rout.down}: ${name}`} disabled={busy || i === draft.exercises.length - 1} onPress={() => setDraft(moveExercise(draft, i, 1))} />
+              <Btn label={lt.rout.remove} accessibilityLabel={`${lt.rout.remove}: ${name}`} disabled={busy} onPress={() => setDraft(removeExercise(draft, i))} grow />
             </View>
             <View style={styles.row}>
-              <Btn label="−" accessibilityLabel={`${lt.rout.minus}: ${name}`} onPress={() => setDraft(changeSets(draft, i, -1))} />
+              <Btn label="−" accessibilityLabel={`${lt.rout.minus}: ${name}`} disabled={busy} onPress={() => setDraft(changeSets(draft, i, -1))} />
               <Text accessibilityLiveRegion="polite" style={[styles.value, { color: colors.text }]}>{lt.rout.sets(e.sets)}</Text>
-              <Btn label="+" accessibilityLabel={`${lt.rout.plus}: ${name}`} onPress={() => setDraft(changeSets(draft, i, 1))} />
+              <Btn label="+" accessibilityLabel={`${lt.rout.plus}: ${name}`} disabled={busy} onPress={() => setDraft(changeSets(draft, i, 1))} />
             </View>
           </Card>
         );
       })}
-      <Btn label={lt.rout.addExercise} icon="add" onPress={() => setPicking(true)} />
+      <Btn label={lt.rout.addExercise} icon="add" disabled={busy} onPress={() => setPicking(true)} />
 
       {status === 'unsure' ? (
         <Card label={lt.rout.unsureTitle}>
@@ -179,7 +183,7 @@ export function RoutineEditor({
       {status !== 'unsure' ? (
         <Btn label={busy ? lt.rout.saving : lt.rout.save} variant="primary" size={56} disabled={busy || problem !== null || !dirty} onPress={() => void save()} />
       ) : null}
-      <Btn label={lt.rout.cancel} variant="plain" onPress={() => leave(false)} />
+      <Btn label={lt.rout.cancel} variant="plain" disabled={busy} onPress={leave} />
     </View>
   );
 }

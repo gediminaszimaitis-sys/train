@@ -160,7 +160,7 @@ export const trainLt = {
     intro: 'Rutina – pratimų ir serijų skaičiaus šablonas. Svoriai į ją nekopijuojami.',
     startLater: 'Treniruotę iš rutinos pradėti bus galima po TR-1.4 (tikras registravimas).',
     exercises: (n: number) => (n === 0 ? 'Pratimų nėra' : `Pratimai: ${n}`),
-    sets: (n: number | null) => (n === null ? 'serijų skaičius nenurodytas' : `${n} serijos`),
+    sets: (n: number | null) => (n === null ? 'serijų skaičius nenurodytas' : pl(n, 'serija', 'serijos', 'serijų')),
     setsLabel: 'Serijos',
     emptyTitle: 'Rutinų dar nėra',
     emptyHint: 'Sukurkite rutiną iš nulio arba iš atliktos treniruotės (Istorija → treniruotė).',

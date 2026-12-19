@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { notifyChanged } from '../data/data-changed';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -218,6 +219,7 @@ export function ImportScreen() {
       const items = real.workouts.filter((w) => w.status === 'ready' && w.payload).map((w) => ({ key: w.key, payload: w.payload! }));
       setProgress({ done: 0, total: items.length });
       const out = await sendWorkouts(sb, items, { onProgress: (done, total) => setProgress({ done, total }), shouldStop: () => stopRef.current });
+      if (out.sent > 0) notifyChanged('history'); // the history screen stays mounted: it must read again
       setFailed(out.failed);
       const nowSaved = await countSaved(sb, id).catch(() => out.sent);
       setSaved(nowSaved);
@@ -265,6 +267,7 @@ export function ImportScreen() {
     if (!sb) return;
     try {
       const r = await undoImport(sb, id, includeEdited);
+      notifyChanged('history');
       setUndoTarget(null);
       setUndoNote(r.result === 'undone' ? { text: lt.hevy.undone(r.workouts ?? 0, r.kept_edited ?? 0), id, kept: r.kept_edited ?? 0 } : { text: lt.hevy.alreadyUndone, id, kept: 0 });
       clearImportMarker();

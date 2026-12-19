@@ -13,9 +13,11 @@ import { formatDecimal } from '../domain/numbers';
 import { formatVilniusDateTime, type ExerciseName } from '../domain/history';
 import { newId } from '../domain/ids';
 import { DEFAULT_REST_S } from '../domain/rest-timer';
-import { runSave } from '../domain/save-flow';
+import { runSave, type CloseOutcome } from '../domain/save-flow';
+import { notifyChanged } from '../data/data-changed';
 import { DataError } from '../data/hevy-import-client';
 import { loadSettingsData, saveSettings, type SettingsData } from '../data/routines-client';
+import { withSaveLimit } from '../data/save-limit';
 import { getSupabase } from '../data/supabase';
 import { useCachedResource } from '../data/use-cached-resource';
 import { useUnsavedChanges, useUnsavedOptional } from '../data/unsaved';
@@ -41,7 +43,7 @@ const textOf = (row: SettingsRow | null, ex: ExerciseName): string => {
   ].filter(Boolean).join(' · ') || ex.name;
 };
 
-function Editor({ ex, row, onClose }: { ex: ExerciseName; row: SettingsRow | null; onClose: (changed: boolean) => void }) {
+function Editor({ ex, row, onClose }: { ex: ExerciseName; row: SettingsRow | null; onClose: (o: CloseOutcome) => void }) {
   const { colors } = useTheme();
   const guard = useUnsavedOptional();
   const [draft, setDraft] = useState<SettingsDraft>(() => settingsDraft(ex.id, row));
@@ -50,19 +52,21 @@ function Editor({ ex, row, onClose }: { ex: ExerciseName; row: SettingsRow | nul
   const [server, setServer] = useState<SettingsRow | null>(null);
   const { invalid } = parseDraft(draft);
   const dirty = isChanged(draft, row) || draft.pending !== null;
-  useUnsavedChanges(dirty, () => onClose(false));
+  // leaving while it is unknown whether the server wrote it: the list must be read again
+  const closing = (): CloseOutcome => (draft.pending !== null ? 'reread' : 'none');
+  useUnsavedChanges(dirty, () => onClose(closing()));
   const busy = status === 'saving';
-  const leave = (changed: boolean) => (guard ? guard.leave(() => onClose(changed)) : onClose(changed));
+  const leave = () => (guard ? guard.leave(() => onClose(closing())) : onClose(closing()));
 
   async function save(from: SettingsDraft = draft) {
     const sb = getSupabase();
     if (!sb) return;
     setStatus('saving');
-    const out = await runSave(from, (p) => saveSettings(sb, p), toPayload, sameContent, newId, (e) => !(e instanceof DataError) || e.network);
+    const out = await runSave(from, (p) => withSaveLimit(saveSettings(sb, p)), toPayload, sameContent, newId, (e) => !(e instanceof DataError) || e.network);
     setDraft(out.draft);
     if (out.kind === 'saved') {
       guard?.register(false, () => undefined);
-      onClose(true);
+      onClose('saved');
     } else if (out.kind === 'conflict') {
       try {
         setServer((await loadSettingsData(sb)).settings.find((s) => s.exercise_id === ex.id) ?? null);
@@ -93,7 +97,7 @@ function Editor({ ex, row, onClose }: { ex: ExerciseName; row: SettingsRow | nul
         <Card label={lt.exset.theirs}>
           <Text style={[styles.h, { color: colors.text }]}>{lt.exset.theirs}</Text>
           <Text style={{ color: colors.text }}>{textOf(server, ex)}</Text>
-          <Btn label={lt.exset.keepTheirs} onPress={() => { guard?.register(false, () => undefined); onClose(true); }} />
+          <Btn label={lt.exset.keepTheirs} disabled={busy} onPress={() => { guard?.register(false, () => undefined); onClose('reread'); }} />
         </Card>
       </View>
     );
@@ -105,7 +109,7 @@ function Editor({ ex, row, onClose }: { ex: ExerciseName; row: SettingsRow | nul
   };
   return (
     <View style={styles.gap}>
-      <Btn label={lt.exset.back} icon="chevron-back" onPress={() => leave(false)} style={styles.back} />
+      <Btn label={lt.exset.back} icon="chevron-back" disabled={busy} onPress={leave} style={styles.back} />
       <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{ex.name}</Text>
       {FIELDS.map((f) => (
         <TextField
@@ -116,10 +120,11 @@ function Editor({ ex, row, onClose }: { ex: ExerciseName; row: SettingsRow | nul
           placeholder={hints[f]}
           hint={hints[f]}
           error={invalid.includes(f) ? lt.exset.invalid[f] : undefined}
+          disabled={busy}
           onChange={(v) => setDraft({ ...draft, text: { ...draft.text, [f]: v } })}
         />
       ))}
-      <Btn label={lt.exset.reset} onPress={() => setDraft(resetDraft(draft))} />
+      <Btn label={lt.exset.reset} disabled={busy} onPress={() => setDraft(resetDraft(draft))} />
       {status === 'unsure' ? (
         <Card label={lt.exset.unsureTitle}>
           <Text accessibilityRole="alert" style={[styles.h, { color: colors.danger }]}>{'⚠ ' + lt.exset.unsureTitle}</Text>
@@ -131,7 +136,7 @@ function Editor({ ex, row, onClose }: { ex: ExerciseName; row: SettingsRow | nul
       {status !== 'unsure' ? (
         <Btn label={busy ? lt.exset.saving : lt.exset.save} variant="primary" size={56} disabled={busy || invalid.length > 0 || !dirty} onPress={() => void save()} />
       ) : null}
-      <Btn label={lt.rout.cancel} variant="plain" onPress={() => leave(false)} />
+      <Btn label={lt.rout.cancel} variant="plain" disabled={busy} onPress={leave} />
     </View>
   );
 }
@@ -179,15 +184,13 @@ export function ExerciseSettingsView() {
     return (
       <Screen title={lt.exset.title}>
         <Editor
-          key={open.id + (byExercise.get(open.id)?.revision ?? 0)}
+          key={open.id}
           ex={open}
           row={byExercise.get(open.id) ?? null}
-          onClose={(changed) => {
+          onClose={(outcome) => {
             setOpen(null);
-            if (changed) {
-              setMessage(lt.exset.saved);
-              res.refresh();
-            }
+            if (outcome === 'saved') setMessage(lt.exset.saved);
+            if (outcome !== 'none') notifyChanged('settings');
           }}
         />
       </Screen>
