@@ -7,6 +7,8 @@ import { exerciseById, HISTORY, type HistoryCardio, type HistoryItem, type Histo
 import { cardioMetric } from '@/train/components/cardio-form';
 import { previewState } from '@/train/components/state-preview';
 import { Btn, Card, Muted, SectionTitle, SketchBadge } from '@/train/components/ui';
+import { HistoryView } from '@/train/components/history-view';
+import { getSupabase } from '@/train/data/supabase';
 import { formatLastTime, isWorkingSet, sessionLoad } from '@/train/domain/metrics';
 import { formatDecimal } from '@/train/domain/numbers';
 import { trainLt as lt } from '@/train/i18n/lt';
@@ -49,7 +51,7 @@ function Detail({ w, onBack }: { w: HistoryWorkout; onBack: () => void }) {
   );
 }
 
-export default function HistoryScreen() {
+function SketchHistory() {
   const { colors } = useTheme();
   const [openId, setOpenId] = useState<string | null>(null);
   const preview = previewState('history');
@@ -86,6 +88,11 @@ export default function HistoryScreen() {
         ))}
     </Screen>
   );
+}
+
+/** Connected to a database: the real history, and none of the sketch's made-up workouts. Otherwise the sketch (public build). */
+export default function HistoryScreen() {
+  return getSupabase() ? <HistoryView /> : <SketchHistory />;
 }
 
 const styles = StyleSheet.create({

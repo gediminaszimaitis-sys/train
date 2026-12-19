@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { authStorage } from '@/platform/auth-storage';
+import { localStore } from '@/platform/local-store';
 import { onOnline } from '@/platform/network';
 import {
   checkResult,
@@ -12,6 +13,7 @@ import {
   type AuthStatus,
   type SignInProblem,
 } from '../domain/auth';
+import { clearAllCopies } from './history-cache';
 import { getSupabase, SESSION_KEY } from './supabase';
 
 /** Remembers that the owner signed in on this phone, so the app opens with no connection. */
@@ -110,6 +112,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     apply('signedOut');
     // Local sign-out even without a connection: the session is dropped on this phone.
     await supabase?.auth.signOut({ scope: 'local' }).catch(() => {});
+    // The phone's copies of the owner's data (history, opened workouts, exercises) do not stay for the next person.
+    // After the session is gone, so a read that is still on its way finds nobody signed in and writes nothing.
+    await clearAllCopies(localStore).catch(() => {});
   }, [apply]);
 
   const openLogin = useCallback(() => setLoginOpen(true), []);

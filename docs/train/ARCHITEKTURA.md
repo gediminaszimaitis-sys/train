@@ -34,6 +34,18 @@ EAT – atskira programa; iki sujungimo ryšio nėra
 - Prašoma `navigator.storage.persist()`. Savininkui aiškiai parodoma, kaip įdėti programą į pradžios ekraną: Safari neįdėtų svetainių duomenis po 7 nenaudojimo dienų gali ištrinti.
 - Ekrano budėjimas – Screen Wake Lock. Į pradžios ekraną įdėtoje programoje iPhone jis veikia nuo iOS 18.4. Grįžus į programą budėjimo prašoma iš naujo.
 
+### Istorijos telefono kopija (TR-1.3 B)
+
+- Kopija skirta tik skaitymui (istorijos sąrašas, pratimų vardai, atidarytos treniruotės). **Tai nėra siuntimo eilė** – ji priklauso TR-1.5.
+- `LocalStore` naršyklėje: IndexedDB (`train-local`, saugykla `kv`); programėlėje ir testuose kol kas atmintis.
+- Raktas `train.cache.<naudotojo id>.<vardas>` (`history`, `exercises`, `detail.<id>`); kiekvienas įrašas turi formato versiją (`CACHE_FORMAT`). Kito naudotojo ar kitos versijos įrašas neskaitomas ir pašalinamas.
+- Naudotojo id nuskaitomas ir be ryšio – iš išsaugotos sesijos (`storedUserId`).
+- Kopija pakeičiama tik perskaičius **visus** puslapius (po 1000 eilučių iš `train_history_summary`); nutrūkęs skaitymas senos kopijos nelieka sugadinęs. Po sėkmingo skaitymo pašalinamos ištrintos treniruotės ir tos, kurių `revision` pasikeitė.
+- Atsijungus visos kopijos ištrinamos (`clearAllCopies`); vėlyvas rašymas po atsijungimo atmetamas.
+- Telefono saugyklos klaida duomenų neslepia: kiekviena saugyklos operacija turi 3 s ribą (`withStoreLimit`), serveris klausiamas kartu su kopijos skaitymu, perskaityti duomenys rodomi prieš rašant kopiją, o nepavykęs rašymas rodomas atskirai („Nepavyko išsaugoti telefone…“). Atsijungimas dėl neatsakančios saugyklos neužstringa.
+- Kopijos formatas 2: pratimų kopijoje yra `load_kind`, pagal kurį rašoma serija (be svorio – „15 kartojimų“; kūno svoris – „+10 kg × 8“; pagalba – „pagalba 14 kg × 8“; viena ranka – prie pratimo pavadinimo).
+- Be ryšio: sąrašas iš kopijos; atidaryta anksčiau treniruotė rodoma; neatidaryta rodo „be ryšio“. Pasenęs prisijungimo raktas kopijos nekliudo (`isOnline()` ir laiko limitai 30 s / 20 s).
+
 ## Duomenų modelis
 
 Lentelės pagal migraciją `supabase/migrations/20261219100000_train_data_model.sql` (TR-1.1). `train_suggestions`, `train_week_plan` ir `train_notes` bus kuriamos savo užduotyse. Nežinoma reikšmė visur yra `null`, ne 0.
