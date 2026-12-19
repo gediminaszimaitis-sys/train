@@ -234,7 +234,8 @@ test('data copy: every table is read and counted, then saved through the share s
   expect(shared[0].name).toMatch(/^train-kopija-\d{4}-\d{2}-\d{2}\.json$/);
   const doc = JSON.parse(shared[0].text);
   expect(doc.format).toBe('train-backup');
-  expect(doc.schema_version).toBe('20261219200000');
+  const newest = fs.readdirSync('supabase/migrations').filter((f) => /^\d{14}_.+\.sql$/.test(f)).sort().at(-1)!.slice(0, 14);
+  expect(doc.schema_version).toBe(newest); // the copy records the newest migration the database knows
   expect(doc.tables.train_workouts.filter((w: { deleted_at: string | null }) => w.deleted_at !== null).length).toBeGreaterThan(0); // deleted rows are in the copy
   expect(doc.tables.train_workouts.length).toBe(doc.row_counts.train_workouts.total);
 

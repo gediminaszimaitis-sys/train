@@ -218,7 +218,7 @@ describe('TRAIN import support (local)', () => {
       assert.ok(c.tables.train_workouts.deleted > 0);
       assert.equal(Object.keys(c.tables).length, 11);
       assert.equal(c.schema_version, psql('select max(version) from supabase_migrations.schema_migrations'));
-      assert.equal(c.schema_version, '20261219200000');
+      assert.ok(c.schema_version >= '20261219200000', 'at least the import-support migration');
       assert.equal((await rpc(b, 'train_data_counts', {})).tables.train_workouts.total, 0);
       assert.ok((await fresh().rpc('train_data_counts')).error);
       assert.ok((await fresh().rpc('train_schema_version')).error);

@@ -86,6 +86,14 @@ Ištrynus treniruotę žymima tik ji (kad atkūrimas viską grąžintų kaip buv
 - Importo ekranas (TR-1.2 B): `src/train/components/import-screen.tsx`; ryšys su serveriu – `src/train/data/hevy-import-client.ts` (puslapiavimas `readAll`, siuntimas su kartojimu, atšaukimas, suvestinė), kopija – `backup-client.ts`; telefone žyma apie nebaigtą importą – `import-marker.ts`.
 - Duomenų kopijos (JSON) turinys: visos lentelės, ir ištrintos eilutės, migracijos versija, eilučių skaičiai; „kopija paruošta“ rodoma tik kai skaičiai sutampa su serverio.
 
+### Istorija, rutinos ir pratimų nustatymai (TR-1.3 A)
+- **Istorijos sąrašas** (sąrašas, kalendorius, paieška) skaito rodinį `train_history_summary`: `security_invoker`, pastatytas ant `*_live` rodinių. Pavadinime nėra `_live`, nes migracijos `20261219100000` patikra skaičiuoja keturis `train_%_live`. Viena eilutė – treniruotė (`kind = 'workout'`) arba kardio **be** treniruotės (`kind = 'cardio'`); treniruotės viduje esantis kardio atskirai nerodomas: jis skaičiuojamas (`cardio_count`), o jo pratimas yra `exercise_ids`.
+- Stulpeliai: `kind`, `id`, `local_date`, `started_at`, `ended_at`, `status`, `name`, `note`, `duration_s` (nežinoma = `null`), `source`, `revision`, `rpe` (treniruotės arba kardio), `exercise_count`, `exercise_ids` (pagal tvarką), `set_count`, `working_sets` (be apšilimo), `cardio_count`, `has_pain`, `cardio_type`, `distance_m`, `avg_hr`. Pavadinimų nėra: telefonas juos ima iš savo pratimų sąrašo (B dalis).
+- **Skaitymo tvarka:** `local_date` mažėjančiai, `started_at` mažėjančiai, `id`; puslapiais po 1000 (`readAll`). Indeksai: `train_workouts_day`, `train_cardio_day` (`user_id`, `local_date`) jau yra.
+- **Greitis** (vietinė bazė, RLS, 3000 treniruočių ir 60 000 serijų): ≈ 100 ms 1000 eilučių, visas sąrašas per API ≈ 0,4 s, 1,9 MB. Kartoti: `npm run measure:history`. Telefono greitis nežinomas.
+- **Rutinos ir pratimų nustatymai rašomi tik funkcijomis** `train_save_routine`, `train_set_routine_archived`, `train_save_exercise_settings`; tiesioginis rašymas į `train_routines`, `train_routine_exercises`, `train_exercise_settings` atmetamas trigeriu (42501). Atsakymai: `saved`, `duplicate`, `conflict`, rutinoms dar `archived` ir `not_found`. Taisyklės kaip treniruotėms: `revision` ir `change_id`, dingęs atsakymas = `duplicate`, ne konfliktas su savimi, `exercises` privalo būti sąrašas.
+- **Nustatymai** – visa eilutė: tuščias laukas = `null` (numatytoji), ne 0; išsaugojus viską tuščią grįžtama prie numatytųjų. `button_step_kg` be reikšmės = 1,25.
+
 ### Treniruotės siuntimas ir konfliktas
 Rašoma tik funkcijomis `train_save_workout`, `train_save_cardio`, `train_set_workout_deleted`, `train_set_cardio_deleted`; tiesioginis rašymas į darbo lenteles atmetamas. Jos veikia prisijungusio naudotojo teisėmis (RLS galioja), `user_id` imamas iš `auth.uid()`, o duomenyse jis ignoruojamas. Viskas vienoje transakcijoje.
 
