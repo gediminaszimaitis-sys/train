@@ -85,14 +85,14 @@ isOneToOne: false
                   ]
                 },"train_exercise_settings": {
                   Row: {
-                    "button_step_kg": number,"created_at": string,"exercise_id": string,"id": string,"rep_max": number | null,"rep_min": number | null,"rest_s": number | null,"step_kg": number | null,"target_rpe": number | null,"updated_at": string,"user_id": string
+                    "button_step_kg": number,"created_at": string,"exercise_id": string,"id": string,"last_change_id": string | null,"rep_max": number | null,"rep_min": number | null,"rest_s": number | null,"revision": number,"step_kg": number | null,"target_rpe": number | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "button_step_kg"?: number,"created_at"?: string,"exercise_id": string,"id"?: string,"rep_max"?: number | null,"rep_min"?: number | null,"rest_s"?: number | null,"step_kg"?: number | null,"target_rpe"?: number | null,"updated_at"?: string,"user_id": string
+                    "button_step_kg"?: number,"created_at"?: string,"exercise_id": string,"id"?: string,"last_change_id"?: string | null,"rep_max"?: number | null,"rep_min"?: number | null,"rest_s"?: number | null,"revision"?: number,"step_kg"?: number | null,"target_rpe"?: number | null,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "button_step_kg"?: number,"created_at"?: string,"exercise_id"?: string,"id"?: string,"rep_max"?: number | null,"rep_min"?: number | null,"rest_s"?: number | null,"step_kg"?: number | null,"target_rpe"?: number | null,"updated_at"?: string,"user_id"?: string
+                    "button_step_kg"?: number,"created_at"?: string,"exercise_id"?: string,"id"?: string,"last_change_id"?: string | null,"rep_max"?: number | null,"rep_min"?: number | null,"rest_s"?: number | null,"revision"?: number,"step_kg"?: number | null,"target_rpe"?: number | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -179,14 +179,14 @@ isOneToOne: false
                   ]
                 },"train_routines": {
                   Row: {
-                    "archived_at": string | null,"created_at": string,"id": string,"name": string,"position": number,"updated_at": string,"user_id": string
+                    "archived_at": string | null,"created_at": string,"id": string,"last_change_id": string | null,"name": string,"position": number,"revision": number,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"created_at"?: string,"id"?: string,"name": string,"position"?: number,"updated_at"?: string,"user_id": string
+                    "archived_at"?: string | null,"created_at"?: string,"id"?: string,"last_change_id"?: string | null,"name": string,"position"?: number,"revision"?: number,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "archived_at"?: string | null,"created_at"?: string,"id"?: string,"name"?: string,"position"?: number,"updated_at"?: string,"user_id"?: string
+                    "archived_at"?: string | null,"created_at"?: string,"id"?: string,"last_change_id"?: string | null,"name"?: string,"position"?: number,"revision"?: number,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -316,6 +316,14 @@ isOneToOne: false
       referencedColumns: ["user_id","id"]
     }
                   ]
+                },"train_history_summary": {
+                  Row: {
+                    "avg_hr": number | null,"cardio_count": number | null,"cardio_type": string | null,"distance_m": number | null,"duration_s": number | null,"ended_at": string | null,"exercise_count": number | null,"exercise_ids": (string)[] | null,"has_pain": boolean | null,"id": string | null,"kind": string | null,"local_date": string | null,"name": string | null,"note": string | null,"revision": number | null,"rpe": number | null,"set_count": number | null,"source": string | null,"started_at": string | null,"status": string | null,"working_sets": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
                 },"train_sets_live": {
                   Row: {
                     "completed_at": string | null,"created_at": string,"deleted_at": string | null,"duration_s": number | null,"id": string,"position": number,"reps": number | null,"rpe": number | null,"set_type": string,"updated_at": string,"user_id": string,"weight_kg": number | null,"workout_exercise_id": string
@@ -412,6 +420,12 @@ isOneToOne: false
 "train_save_cardio":
 { Args: { "p": Json }; Returns: Json
                            },
+"train_save_exercise_settings":
+{ Args: { "p": Json }; Returns: Json
+                           },
+"train_save_routine":
+{ Args: { "p": Json }; Returns: Json
+                           },
 "train_save_workout":
 { Args: { "p": Json }; Returns: Json
                            },
@@ -420,6 +434,9 @@ isOneToOne: false
                            },
 "train_set_cardio_deleted":
 { Args: { "p_base_revision": number,"p_change_id": string,"p_deleted": boolean,"p_id": string }; Returns: Json
+                           },
+"train_set_routine_archived":
+{ Args: { "p_archived": boolean,"p_base_revision": number,"p_change_id": string,"p_id": string }; Returns: Json
                            },
 "train_set_workout_deleted":
 { Args: { "p_base_revision": number,"p_change_id": string,"p_deleted": boolean,"p_id": string }; Returns: Json

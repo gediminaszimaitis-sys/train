@@ -63,6 +63,11 @@ const rows = async (table, filter) => {
   return data;
 };
 const workoutRow = async (id) => (await rows('train_workouts', { id }))[0];
+// Routines and exercise settings are written only by functions (TR-1.3 A); these are the shapes the phone sends.
+const routineSave = (u, { id = uuid(), name = 'Rutina', exercises = [], base = null } = {}) =>
+  u.client.rpc('train_save_routine', { p: { change_id: uuid(), base_revision: base, routine: { id, name }, exercises } });
+const settingsSave = (u, settings, base = null) =>
+  u.client.rpc('train_save_exercise_settings', { p: { change_id: uuid(), base_revision: base, settings } });
 
 describe('TRAIN data model (local)', () => {
   let a;
@@ -173,13 +178,16 @@ describe('TRAIN data model (local)', () => {
 
     it('a user alias may repeat a shared Hevy name; settings are the owner only and keep unknown as null', async () => {
       assert.equal((await a.client.from('train_exercise_aliases').insert({ user_id: a.id, source: 'hevy', external_name: 'Bench Press (Barbell)', exercise_id: mine })).error, null);
-      const set = await a.client.from('train_exercise_settings').insert({ user_id: a.id, exercise_id: BENCH }).select().single();
+      const saved = await settingsSave(a, { exercise_id: BENCH });
+      assert.equal(saved.error, null);
+      assert.equal(saved.data.result, 'saved');
+      const set = await a.client.from('train_exercise_settings').select('*').eq('exercise_id', BENCH).single();
       assert.equal(set.error, null);
       assert.equal(set.data.rest_s, null);
       assert.equal(set.data.rep_min, null);
       assert.equal(Number(set.data.button_step_kg), 1.25);
-      assert.ok((await a.client.from('train_exercise_settings').update({ button_step_kg: 0.1 }).eq('id', set.data.id)).error);
-      assert.ok((await a.client.from('train_exercise_settings').update({ rep_min: 12, rep_max: 8 }).eq('id', set.data.id)).error);
+      assert.ok((await settingsSave(a, { exercise_id: BENCH, button_step_kg: 0.1 }, 1)).error);
+      assert.ok((await settingsSave(a, { exercise_id: BENCH, rep_min: 12, rep_max: 8 }, 1)).error);
       assert.deepEqual((await b.client.from('train_exercise_settings').select('id')).data, []);
     });
   });
@@ -201,17 +209,16 @@ describe('TRAIN data model (local)', () => {
       assert.ok(bad.error, 'a workout with another user exercise');
       assert.equal((await workoutRow(id)).revision, 1, 'nothing changed');
       const routine = uuid();
-      assert.equal((await a.client.from('train_routines').insert({ id: routine, user_id: a.id, name: 'Rutina' })).error, null);
-      assert.ok((await a.client.from('train_routine_exercises').insert({ user_id: a.id, routine_id: routine, exercise_id: theirs })).error);
-      assert.ok((await a.client.from('train_exercise_settings').insert({ user_id: a.id, exercise_id: theirs })).error);
+      assert.equal((await routineSave(a, { id: routine })).error, null);
+      assert.ok((await routineSave(a, { id: routine, base: 1, exercises: [{ id: uuid(), exercise_id: theirs }] })).error);
+      assert.ok((await settingsSave(a, { exercise_id: theirs })).error);
       assert.ok((await a.client.from('train_exercise_aliases').insert({ user_id: a.id, source: 'manual', external_name: 'svetimas', exercise_id: theirs })).error);
       const cardio = (await admin.from('train_exercises').select('id').eq('user_id', b.id).eq('kind', 'cardio')).data[0].id;
       const c = await save(a, payload({ cardio: [{ id: uuid(), exercise_id: cardio, started_at: '2026-12-14T07:00:00Z' }] }));
       assert.ok(c.error, 'cardio with another user exercise');
       const own = uuid();
       await a.client.from('train_exercises').insert({ id: own, user_id: a.id, name_lt: 'A pratimas', kind: 'strength', load_kind: 'per_hand' });
-      assert.equal((await a.client.from('train_routine_exercises').insert({ user_id: a.id, routine_id: routine, exercise_id: own })).error, null);
-      assert.equal((await a.client.from('train_routine_exercises').insert({ user_id: a.id, routine_id: routine, exercise_id: BENCH })).error, null);
+      assert.equal((await routineSave(a, { id: routine, base: 1, exercises: [{ id: uuid(), exercise_id: own }, { id: uuid(), exercise_id: BENCH }] })).error, null);
       assert.equal((await saved(a, payload({ exercises: [{ id: uuid(), exercise_id: own, sets: [] }, { id: uuid(), exercise_id: SQUAT, sets: [] }] }))).result, 'saved');
     });
 
@@ -219,8 +226,8 @@ describe('TRAIN data model (local)', () => {
       assert.ok((await save(a, payload({ exercises: [{ id: uuid(), exercise_id: RUNNING, sets: [] }] }))).error);
       assert.ok((await save(a, payload({ cardio: [{ id: uuid(), exercise_id: BENCH, started_at: '2026-12-14T07:00:00Z' }] }))).error);
       const routine = uuid();
-      await a.client.from('train_routines').insert({ id: routine, user_id: a.id, name: 'Kita' });
-      assert.ok((await a.client.from('train_routine_exercises').insert({ user_id: a.id, routine_id: routine, exercise_id: RUNNING })).error);
+      assert.equal((await routineSave(a, { id: routine, name: 'Kita' })).error, null);
+      assert.ok((await routineSave(a, { id: routine, name: 'Kita', base: 1, exercises: [{ id: uuid(), exercise_id: RUNNING }] })).error);
     });
   });
 
@@ -271,7 +278,7 @@ describe('TRAIN data model (local)', () => {
       assert.ok(s.error, 'owner too must use the save function');
       assert.equal((await rows('train_sets', { id: setRecord }))[0].reps, 5);
       const routineA = uuid();
-      await a.client.from('train_routines').insert({ id: routineA, user_id: a.id, name: 'A rutina' });
+      assert.equal((await routineSave(a, { id: routineA, name: 'A rutina' })).error, null);
       const re = await b.client.from('train_routine_exercises').insert({ user_id: b.id, routine_id: routineA, exercise_id: BENCH });
       assert.ok(re.error, 'routine of another user');
       const wr = await b.client.from('train_routines').insert({ user_id: a.id, name: 'Užgrobta' });
@@ -566,32 +573,21 @@ describe('TRAIN data model (local)', () => {
   });
 
   describe('routines', () => {
-    it('an exercise is taken out of a routine, brought back, moved to another place, and a place may repeat', async () => {
+    it('places may repeat, an exercise is taken out and brought back, all through train_save_routine', async () => {
       const routine = uuid();
-      assert.equal((await a.client.from('train_routines').insert({ id: routine, user_id: a.id, name: 'Stūmimas' })).error, null);
-      const ids = [];
-      for (const [i, ex] of [BENCH, SQUAT, sharedId('Dumbbell Row')].entries()) {
-        const r = await a.client.from('train_routine_exercises').insert({ user_id: a.id, routine_id: routine, exercise_id: ex, position: i, sets: 3 }).select('id').single();
-        assert.equal(r.error, null);
-        ids.push(r.data.id);
-      }
-      const mark = (id, deleted_at) => a.client.from('train_routine_exercises').update({ deleted_at }).eq('id', id).select();
-      assert.equal((await mark(ids[1], new Date().toISOString())).data.length, 1);
-      // A new exercise takes the free place while the removed one still has it.
-      assert.equal((await a.client.from('train_routine_exercises').insert({ user_id: a.id, routine_id: routine, exercise_id: BENCH, position: 1 })).error, null);
-      assert.equal((await mark(ids[1], null)).data.length, 1);
-      const moved = await a.client.from('train_routine_exercises').update({ position: 0 }).eq('id', ids[1]).select();
-      assert.equal(moved.error, null);
-      assert.equal(moved.data[0].position, 0);
-      const swap = await Promise.all([
-        a.client.from('train_routine_exercises').update({ position: 2 }).eq('id', ids[0]),
-        a.client.from('train_routine_exercises').update({ position: 0 }).eq('id', ids[2]),
-      ]);
-      assert.ok(swap.every((r) => r.error === null));
-      const list = (await a.client.from('train_routine_exercises').select('id, position, deleted_at').eq('routine_id', routine).is('deleted_at', null)).data;
-      assert.equal(list.length, 4);
+      const ids = [uuid(), uuid(), uuid()];
+      const list = (positions, which = [0, 1, 2]) => which.map((i) => ({ id: ids[i], exercise_id: [BENCH, SQUAT, sharedId('Dumbbell Row')][i], position: positions[i], sets: 3 }));
+      const live = async () => (await a.client.from('train_routine_exercises').select('id, position, deleted_at').eq('routine_id', routine).is('deleted_at', null)).data;
+      assert.equal((await routineSave(a, { id: routine, name: 'Stūmimas', exercises: list([0, 1, 2]) })).data.result, 'saved');
+      assert.equal((await live()).length, 3);
+      // two exercises on the same place, the third one taken out
+      assert.equal((await routineSave(a, { id: routine, base: 1, exercises: list([1, 1], [0, 1]) })).data.revision, 2);
+      assert.deepEqual((await live()).map((x) => x.position), [1, 1]);
+      // all three on one place, the removed one is back
+      assert.equal((await routineSave(a, { id: routine, base: 2, exercises: list([0, 0, 0]) })).data.revision, 3);
+      assert.equal((await live()).length, 3);
       assert.deepEqual((await b.client.from('train_routine_exercises').select('id')).data, []);
-      assert.ok((await a.client.from('train_routine_exercises').update({ routine_id: uuid() }).eq('id', ids[0])).error, 'a routine that does not exist');
+      assert.ok((await a.client.from('train_routine_exercises').update({ routine_id: uuid() }).eq('id', ids[0])).error, 'a direct change is refused');
     });
   });
 
