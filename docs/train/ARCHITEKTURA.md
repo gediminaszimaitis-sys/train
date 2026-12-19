@@ -147,6 +147,11 @@ Kūno svorį ir apimtis registruoja EAT. TRAIN jų neregistruoja ir lentelės ne
 
 Istorija nekeičiama atgaline data: pakeitus pratimo raumenis perskaičiuojami grafikai, bet ne įrašytos serijos.
 
+## „Ką dariau paskutinį kartą“ (TR-1.4)
+
+- `train_last_sets(p_exercise_ids)` – tik skaitoma, `security invoker`, skaito tik `*_live` rodinius ir tik baigtas (`done`) treniruotes. Kiekvienam pratimui grąžina visas paskutinės baigtos treniruotės serijas (su tipu, trukme, RPE, data); apšilimo serijos pažymėtos `set_type`. Be sąrašo – visi naudotojo pratimai.
+- Telefonas atsisiunčia visų savininko pratimų skaičius iš anksto (veikia be ryšio ir pakeitus pratimą). Dar neišsiųsta vietinė treniruotė laikoma naujesne už serverio.
+
 ## Claude jungtis
 
 Atskira TRAIN jungtis: Supabase Edge Function su OAuth 2.1 ir sutikimo puslapiu. Vadovas: https://supabase.com/docs/guides/ai-tools/byo-mcp. Sujungus programas, įrankiai perkeliami į bendrą jungtį, todėl jau dabar turi priešdėlį.

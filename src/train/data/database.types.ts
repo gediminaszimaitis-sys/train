@@ -411,6 +411,11 @@ isOneToOne: false
 "train_hevy_summary":
 { Args: { "p_keys": (string)[] }; Returns: Json
                            },
+"train_last_sets":
+{ Args: { "p_exercise_ids"?: (string)[] }; Returns: {
+              "completed_at": string,"duration_s": number,"exercise_id": string,"exercise_position": number,"local_date": string,"reps": number,"rpe": number,"set_position": number,"set_type": string,"started_at": string,"weight_kg": number,"workout_exercise_id": string,"workout_id": string
+            }[]
+                           },
 "train_local_date":
 { Args: { "ts": string }; Returns: string
                            },
