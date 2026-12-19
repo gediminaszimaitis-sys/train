@@ -69,3 +69,14 @@ export function hasUsableStoredSession(raw: string | null): boolean {
     return false;
   }
 }
+
+/** The signed-in user's id from the saved session, read with no network call (also when the token has run out). */
+export function storedUserId(raw: string | null): string | null {
+  if (!raw) return null;
+  try {
+    const id = (JSON.parse(raw) as { user?: { id?: unknown } }).user?.id;
+    return typeof id === 'string' && id.length > 0 ? id : null;
+  } catch {
+    return null;
+  }
+}
