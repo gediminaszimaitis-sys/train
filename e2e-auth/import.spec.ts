@@ -37,7 +37,7 @@ async function signIn(page: Page) {
   await page.getByRole('textbox', { name: lt.auth.email, exact: true }).fill(email);
   await page.getByLabel(lt.auth.password, { exact: true }).fill(password);
   await page.getByRole('button', { name: lt.auth.submit, exact: true }).click();
-  await expect(btn(page, 'Stūmimas')).toBeVisible();
+  await expect(btn(page, lt.trial.start)).toBeVisible();
 }
 async function openImport(page: Page) {
   await page.getByRole('tab', { name: lt.tabs.settings }).click();

@@ -1,0 +1,164 @@
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { Screen } from '@/components/screen';
+import { ScreenState } from '@/components/screen-state';
+import { lt as sharedLt } from '@/i18n/lt';
+import { useTheme } from '@/theme/use-theme';
+import { describeError } from '../domain/db-error';
+import { formatVilniusDateTime, indexNames } from '../domain/history';
+import { newId } from '../domain/ids';
+import { activeRoutines, archivedRoutines, draftOf, emptyDraft, type Routine, type RoutineDraft } from '../domain/routines';
+import { DataError } from '../data/hevy-import-client';
+import { loadRoutinesData, setRoutineArchived, type RoutinesData } from '../data/routines-client';
+import { takeRoutineSeed } from '../data/routine-seed';
+import { getSupabase } from '../data/supabase';
+import { useCachedResource } from '../data/use-cached-resource';
+import { trainLt as lt } from '../i18n/lt';
+import { RoutineEditor } from './routine-editor';
+import { Btn, Card, Muted, SectionTitle } from './ui';
+
+type Editing = { draft: RoutineDraft; original: Routine | null; notes: string[]; key: string } | null;
+
+/** The routines of the connected database: list, create (from nothing or from a done workout), edit, archive, restore. */
+export function RoutinesView() {
+  const { colors } = useTheme();
+  const res = useCachedResource<RoutinesData>('routines', loadRoutinesData);
+  const [editing, setEditing] = useState<Editing>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  /** The change_id of an archive / restore, kept until it is answered, so a lost answer is not a conflict with itself. */
+  const ops = useRef(new Map<string, string>());
+
+  // A routine made from a workout waits here until this screen is shown.
+  useFocusEffect(
+    useCallback(() => {
+      const seed = takeRoutineSeed();
+      if (seed) setEditing({ draft: seed.draft, original: null, notes: seed.notes, key: seed.draft.id });
+    }, []),
+  );
+
+  const names = indexNames(res.data?.names ?? []);
+  const all = res.data?.routines ?? [];
+  const nextPosition = all.reduce((m, r) => Math.max(m, r.position + 1), 0);
+
+  async function archive(r: Routine, archived: boolean) {
+    const sb = getSupabase();
+    if (!sb) return;
+    const key = `${r.id}:${archived}:${r.revision}`;
+    const changeId = ops.current.get(key) ?? newId();
+    ops.current.set(key, changeId);
+    setBusyId(r.id);
+    setMessage(null);
+    try {
+      const a = await setRoutineArchived(sb, r.id, r.revision, changeId, archived);
+      if (a.result === 'conflict') setMessage(lt.rout.conflictTitle + '. ' + lt.hist.refreshing);
+      ops.current.delete(key);
+    } catch (e) {
+      const code = describeError(e).code;
+      setMessage('⚠ ' + lt.rout.failed + (code ? ` ${sharedLt.states.errorCode(code)}` : '') + (e instanceof DataError && !e.network ? '' : ` ${lt.rout.unsureBody}`));
+    } finally {
+      setBusyId(null);
+      res.refresh();
+    }
+  }
+
+  if (editing) {
+    return (
+      <Screen title={lt.rout.title}>
+        <RoutineEditor
+          key={editing.key}
+          initial={editing.draft}
+          original={editing.original}
+          names={names}
+          notes={editing.notes}
+          onClose={(changed) => {
+            setEditing(null);
+            if (changed) {
+              setMessage(lt.rout.saved);
+              res.refresh();
+            }
+          }}
+        />
+      </Screen>
+    );
+  }
+
+  if (res.phase === 'loading') {
+    return (
+      <Screen title={lt.rout.title}>
+        <ScreenState kind="loading" />
+      </Screen>
+    );
+  }
+  if (res.phase === 'noConnection' || res.phase === 'error') {
+    return (
+      <Screen title={lt.rout.title}>
+        {res.phase === 'error' ? (
+          <ScreenState kind="error" onRetry={res.refresh} info={res.errorInfo ?? undefined} />
+        ) : (
+          <>
+            <ScreenState kind="empty" title={'⚠ ' + lt.hist.noConnTitle} hint={lt.hist.noConnHint} />
+            <Btn label={lt.hist.retry} onPress={res.refresh} />
+          </>
+        )}
+      </Screen>
+    );
+  }
+
+  const active = activeRoutines(all);
+  const archived = archivedRoutines(all);
+  const can = res.canChange;
+  const when = res.savedAt ? formatVilniusDateTime(res.savedAt) : '';
+
+  const row = (r: Routine, isArchived: boolean) => (
+    <Card key={r.id} label={r.name}>
+      <Text style={[styles.h, { color: colors.text }]}>{r.name}</Text>
+      <Muted>{lt.rout.exercises(r.exercises.length)}</Muted>
+      {r.exercises.map((e) => (
+        <Text key={e.id} style={{ color: colors.text }}>{`${names.get(e.exercise_id)?.name ?? lt.hist.unknownExercise} · ${lt.rout.sets(e.sets)}`}</Text>
+      ))}
+      <View style={styles.row}>
+        {isArchived ? (
+          <Btn label={lt.rout.restore} accessibilityLabel={`${lt.rout.restore}: ${r.name}`} disabled={!can || busyId === r.id} onPress={() => void archive(r, false)} grow />
+        ) : (
+          <>
+            <Btn label={lt.rout.edit} accessibilityLabel={`${lt.rout.edit}: ${r.name}`} disabled={!can} onPress={() => setEditing({ draft: draftOf(r), original: r, notes: [], key: r.id + r.revision })} grow />
+            <Btn label={lt.rout.archive} accessibilityLabel={`${lt.rout.archive}: ${r.name}`} disabled={!can || busyId === r.id} onPress={() => void archive(r, true)} grow />
+          </>
+        )}
+      </View>
+    </Card>
+  );
+
+  return (
+    <Screen title={lt.rout.title}>
+      <Muted>{lt.rout.intro}</Muted>
+      <Muted>{res.fromPhone || res.refreshFailed ? '⚠ ' + lt.hist.fromPhone(when) : lt.hist.fresh(when)}</Muted>
+      {res.refreshFailed ? <Muted>{'⚠ ' + lt.hist.refreshFailed}</Muted> : null}
+      {res.saveFailed ? <Muted>{'⚠ ' + lt.hist.saveFailed}</Muted> : null}
+      {!can ? (
+        <Card label={lt.rout.offlineTitle}>
+          <Text accessibilityRole="alert" style={[styles.h, { color: colors.text }]}>{'⚠ ' + lt.rout.offlineTitle}</Text>
+          <Muted>{lt.rout.offlineBody}</Muted>
+          <Btn label={lt.hist.retry} onPress={res.refresh} />
+        </Card>
+      ) : null}
+      {message ? <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>{message}</Text> : null}
+      <Btn label={lt.rout.create} icon="add" variant="primary" size={56} disabled={!can} onPress={() => setEditing({ draft: emptyDraft(nextPosition), original: null, notes: [], key: 'new' + Date.now() })} />
+      {active.length === 0 ? <ScreenState kind="empty" title={lt.rout.emptyTitle} hint={lt.rout.emptyHint} /> : active.map((r) => row(r, false))}
+      {archived.length > 0 ? (
+        <>
+          <SectionTitle>{lt.rout.archivedTitle}</SectionTitle>
+          {archived.map((r) => row(r, true))}
+        </>
+      ) : null}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  h: { fontSize: 17, fontWeight: '700' },
+  row: { flexDirection: 'row', gap: 8 },
+});

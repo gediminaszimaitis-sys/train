@@ -19,9 +19,9 @@ const row = (over: Partial<HistoryRow>): HistoryRow => ({
   has_pain: false, cardio_type: null, distance_m: null, avg_hr: null, ...over,
 });
 const names = indexNames([
-  { id: 'sq', name: 'Pritūpimai su štanga', kind: 'strength', loadKind: 'external', aliases: ['Squat (Barbell)'] },
-  { id: 'bp', name: 'Štangos spaudimas gulint', kind: 'strength', loadKind: 'external', aliases: ['Bench Press (Barbell)'] },
-  { id: 'run', name: 'Bėgimas', kind: 'cardio', loadKind: 'none', aliases: ['Running'] },
+  { id: 'sq', name: 'Pritūpimai su štanga', kind: 'strength', loadKind: 'external', stepKg: 2.5, aliases: ['Squat (Barbell)'] },
+  { id: 'bp', name: 'Štangos spaudimas gulint', kind: 'strength', loadKind: 'external', stepKg: 2.5, aliases: ['Bench Press (Barbell)'] },
+  { id: 'run', name: 'Bėgimas', kind: 'cardio', loadKind: 'none', stepKg: null, aliases: ['Running'] },
 ]);
 const rows = [
   row({ id: 'a', local_date: '2026-03-02', name: 'Stūmimas', exercise_ids: ['bp'] }),
@@ -150,7 +150,7 @@ const pager = (all: unknown[], failAt?: number) => (a: number, b: number) =>
   failAt !== undefined && a >= failAt ? { data: null, error: { message: 'Failed to fetch', code: '' } } : { data: all.slice(a, b + 1), error: null };
 
 describe('refreshing the history', () => {
-  const others = { train_exercises: pager([{ id: 'sq', name_lt: 'Pritūpimai', kind: 'strength', load_kind: 'external' }]), train_exercise_aliases: pager([{ exercise_id: 'sq', external_name: 'Squat' }]) };
+  const others = { train_exercises: pager([{ id: 'sq', name_lt: 'Pritūpimai', kind: 'strength', load_kind: 'external', step_kg: 2.5 }]), train_exercise_aliases: pager([{ exercise_id: 'sq', external_name: 'Squat' }]) };
 
   it('reads every page and replaces the copy as a whole', async () => {
     const store = createMemoryStore();
@@ -199,7 +199,7 @@ describe('refreshing the history', () => {
 });
 
 describe('a phone storage that fails does not hide what the server said', () => {
-  const others = { train_exercises: pager([{ id: 'sq', name_lt: 'Pritūpimai', kind: 'strength', load_kind: 'external' }]), train_exercise_aliases: pager([]) };
+  const others = { train_exercises: pager([{ id: 'sq', name_lt: 'Pritūpimai', kind: 'strength', load_kind: 'external', step_kg: 2.5 }]), train_exercise_aliases: pager([]) };
   const broken = (): ReturnType<typeof createMemoryStore> => ({
     get: async () => null,
     set: async () => {
@@ -258,6 +258,7 @@ describe('how a set is written, by how the exercise is loaded', () => {
 
   it('body weight with added load, assisted, one hand and plain', () => {
     expect(t({ weight_kg: 10, reps: 8 }, 'bodyweight')).toBe('+10 kg × 8');
+    expect(t({ weight_kg: 0, reps: 8 }, 'bodyweight')).toBe('8 kartojimai');
     expect(t({ weight_kg: 14, reps: 8 }, 'assisted')).toBe('pagalba 14 kg × 8');
     expect(t({ weight_kg: 20, reps: 10 }, 'per_hand')).toBe('20 kg × 10');
     expect(loadNote('per_hand')).toBe('viena ranka');

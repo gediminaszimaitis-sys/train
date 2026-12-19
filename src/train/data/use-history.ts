@@ -7,6 +7,7 @@ import { withinStoreLimit } from '@/platform/store-limit';
 import { isOnline, onOnline } from '@/platform/network';
 
 import { storedUserId } from '../domain/auth';
+import { describeError, type ErrorInfo } from '../domain/db-error';
 import { indexNames, type Detail, type ExerciseName, type HistoryRow, type NameIndex } from '../domain/history';
 import { copyKey, detailName, purgeOtherUsers, readCopy, writeCopy } from './history-cache';
 import { loadDetail, refreshHistory, withTimeout } from './history-client';
@@ -25,6 +26,8 @@ export type HistoryData = {
   /** The data on screen are the phone's copy, not what the server said a moment ago. */
   fromPhone: boolean;
   refreshing: boolean;
+  /** Set when the phase is `error`. */
+  errorInfo: ErrorInfo | null;
   /** The last try to refresh failed; the phone's copy is still shown. */
   refreshFailed: boolean;
   /** The data are shown, but the phone could not keep a copy of them. */
@@ -42,7 +45,7 @@ const DETAIL_MS = 20_000;
  */
 export function useHistory(store: LocalStore = localStore): HistoryData {
   const [state, setState] = useState<Omit<HistoryData, 'refresh'>>({
-    phase: 'loading', rows: [], names: empty, savedAt: null, fromPhone: false, refreshing: false, refreshFailed: false, saveFailed: false,
+    phase: 'loading', rows: [], names: empty, savedAt: null, fromPhone: false, refreshing: false, errorInfo: null, refreshFailed: false, saveFailed: false,
   });
   const [tick, setTick] = useState(0);
   const hasData = useRef(false);
@@ -90,7 +93,7 @@ export function useHistory(store: LocalStore = localStore): HistoryData {
         await copyPhase;
         const noConnection = e instanceof DataError ? e.network : true;
         if (hasData.current) set({ refreshing: false, refreshFailed: true });
-        else set({ refreshing: false, phase: noConnection ? 'noConnection' : 'error' });
+        else set({ refreshing: false, phase: noConnection ? 'noConnection' : 'error', errorInfo: describeError(e) });
       }
     })();
     return () => {
@@ -109,7 +112,7 @@ export type DetailState =
   /** Not opened before, and there is no connection: nothing to show (never an empty workout). */
   | { phase: 'noConnection' }
   | { phase: 'gone' }
-  | { phase: 'error' };
+  | { phase: 'error'; info: ErrorInfo };
 
 /** One opened workout: the server's version when it can be read, else the copy from the last time it was opened. */
 export function useDetail({ kind, id }: Pick<HistoryRow, 'kind' | 'id'>, store: LocalStore = localStore): DetailState & { retry: () => void } {
@@ -121,7 +124,7 @@ export function useDetail({ kind, id }: Pick<HistoryRow, 'kind' | 'id'>, store: 
     const userId = currentUserId();
     const set = (s: DetailState) => alive && setState(s);
     (async () => {
-      if (!sb || !userId) return set({ phase: 'error' });
+      if (!sb || !userId) return set({ phase: 'error', info: describeError(null) });
       // The copy and the server are asked together; a storage that does not answer must not hold the server back.
       let serverDone = false;
       const copyP = withinStoreLimit(readCopy<Detail>(store, userId, detailName(id))).catch(() => null);
@@ -145,7 +148,7 @@ export function useDetail({ kind, id }: Pick<HistoryRow, 'kind' | 'id'>, store: 
         serverDone = true;
         const copy = await copyP;
         if (copy) return set({ phase: 'ready', detail: copy.data, fromPhone: true, savedAt: copy.savedAt, saveFailed: false }); // the copy stays on screen, marked as the phone's
-        set({ phase: (e instanceof DataError ? e.network : true) ? 'noConnection' : 'error' });
+        set((e instanceof DataError ? e.network : true) ? { phase: 'noConnection' } : { phase: 'error', info: describeError(e) });
       }
     })();
     return () => {

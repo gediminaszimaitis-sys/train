@@ -5,6 +5,7 @@ import { Screen } from '@/components/screen';
 import { ScreenState } from '@/components/screen-state';
 import { useTheme } from '@/theme/use-theme';
 import { EXERCISES, exerciseById, HISTORY_WORKOUTS, MUSCLE_ORDER, musclesOf, SKETCH_TODAY } from '@/train/data/sketch-data';
+import { getSupabase } from '@/train/data/supabase';
 import { previewState } from '@/train/components/state-preview';
 import { Btn, Card, Chip, Muted, SectionTitle, SketchBadge } from '@/train/components/ui';
 import { bestE1rm, weekStartOf, weeklyMuscleSets, isWorkingSet } from '@/train/domain/metrics';
@@ -64,6 +65,15 @@ export default function ProgressScreen() {
       if (s.weight === null || s.reps === null) return b;
       return !b || s.weight > b.weight || (s.weight === b.weight && s.reps > b.reps) ? { weight: s.weight, reps: s.reps } : b;
     }, null);
+
+  // Connected to the database the sketch charts are not shown: made-up graphs must not pass for the owner's progress (TR-2.1 makes real ones).
+  if (getSupabase() && !preview) {
+    return (
+      <Screen title={lt.screens.progress.title}>
+        <ScreenState kind="empty" title={lt.trial.progressTitle} hint={lt.trial.progressHint} />
+      </Screen>
+    );
+  }
 
   return (
     <Screen title={lt.screens.progress.title}>

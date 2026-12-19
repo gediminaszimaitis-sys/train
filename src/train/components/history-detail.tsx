@@ -1,10 +1,13 @@
+import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { ScreenState } from '@/components/screen-state';
 import { useTheme } from '@/theme/use-theme';
 import { formatVilniusDateTime, type Detail, type DetailCardio, type DetailExercise, type DetailSet, type HistoryRow, type NameIndex, type WorkoutDetail } from '../domain/history';
 import { formatDecimal } from '../domain/numbers';
+import { setRoutineSeed } from '../data/routine-seed';
 import { useDetail } from '../data/use-history';
+import { routineFromWorkout } from '../domain/routines';
 import { trainLt as lt } from '../i18n/lt';
 import { Btn, Card, Muted } from './ui';
 
@@ -14,7 +17,8 @@ const minutes = (s: number | null): number | null => (s === null ? null : Math.r
 export function setLoad(s: DetailSet, loadKind: string | undefined): string {
   if (s.weight_kg === null && s.reps === null && s.duration_s !== null) return `${s.duration_s} s`;
   const time = s.duration_s !== null ? ` · ${s.duration_s} s` : '';
-  if (s.weight_kg === null) return `${s.reps === null ? '–' : lt.hist.reps(s.reps)}${time}`;
+  // Body weight with no added load (weight 0) is just repetitions: "+0 kg" says nothing.
+  if (s.weight_kg === null || (loadKind === 'bodyweight' && s.weight_kg === 0)) return `${s.reps === null ? '–' : lt.hist.reps(s.reps)}${time}`;
   const kg = `${formatDecimal(s.weight_kg)} ${lt.units.kg}`;
   const head = loadKind === 'bodyweight' ? `+${kg}` : loadKind === 'assisted' ? `${lt.hist.assistedLoad} ${kg}` : kg;
   return `${head} × ${s.reps ?? '–'}${time}`;
@@ -89,6 +93,7 @@ function WorkoutBody({ d, names }: { d: WorkoutDetail; names: NameIndex }) {
 export function HistoryDetail({ row, names, onBack }: { row: HistoryRow; names: NameIndex; onBack: () => void }) {
   const { colors } = useTheme();
   const state = useDetail(row);
+  const router = useRouter();
   const back = <Btn label={lt.hist.detailBack} icon="chevron-back" onPress={onBack} style={styles.back} />;
 
   if (state.phase === 'loading') {
@@ -120,7 +125,7 @@ export function HistoryDetail({ row, names, onBack }: { row: HistoryRow; names: 
     return (
       <View style={styles.gap}>
         {back}
-        <ScreenState kind="error" onRetry={state.retry} />
+        <ScreenState kind="error" onRetry={state.retry} info={state.info} />
       </View>
     );
   }
@@ -144,6 +149,21 @@ export function HistoryDetail({ row, names, onBack }: { row: HistoryRow; names: 
           <Text style={[styles.line, { color: colors.text }]}>{cardioText(d, names)}</Text>
         </Card>
       )}
+      {d.kind === 'workout' ? (
+        <Btn
+          label={lt.rout.fromWorkout}
+          icon="list"
+          onPress={() => {
+            // Nothing is saved here: the routines screen opens it for editing (name, exercises) first.
+            const made = routineFromWorkout(d, names, 0);
+            const notes: string[] = [lt.rout.fromWorkoutNote];
+            if (made.skippedCardio.length > 0) notes.push(lt.rout.skippedCardio(made.skippedCardio.map((c) => c.name || lt.hist.unknownExercise).join(', ')));
+            if (made.warmupOnly.length > 0) notes.push(lt.rout.warmupOnly(made.warmupOnly.join(', ')));
+            setRoutineSeed({ draft: made.draft, notes });
+            router.navigate('/train/rutinos');
+          }}
+        />
+      ) : null}
       <Muted>{lt.hist.readOnly}</Muted>
     </View>
   );
