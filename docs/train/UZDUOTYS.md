@@ -53,7 +53,7 @@ Sukurti:
 
 ## 1 etapas. Perėjimas nuo Hevy
 
-### [~] TR-1.1 Duomenų modelis ir pratimai (K1, K2, K3)
+### [x] TR-1.1 Duomenų modelis ir pratimai (K1, K2, K3)
 - Lentelės pagal ARCHITEKTURA, RLS, `train_save_workout`, pradiniai pratimai iš `data/train/pratimai.csv`.
 - Raumenų priskyrimą parodyti savininkui peržiūrėti.
 - **Baigta, kai:** testai apima `null`, svetimo įrašo prijungimą, pakartotą siuntimą ir `revision` konfliktą.
