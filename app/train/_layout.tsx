@@ -11,6 +11,7 @@ import { LeaveWarning } from '@/train/components/leave-warning';
 import { AuthProvider } from '@/train/data/auth';
 import { UnsavedProvider, useUnsaved } from '@/train/data/unsaved';
 import { SketchProvider } from '@/train/data/sketch-store';
+import { WorkoutsProvider } from '@/train/data/workouts';
 import { ActiveWorkoutReporter, UpdateProvider } from '@/train/data/update';
 import { UpdateBanner } from '@/train/components/update-banner';
 import { trainLt } from '@/train/i18n/lt';
@@ -65,6 +66,7 @@ function TrainTabs() {
         <Tabs.Screen name="importas" options={{ href: null, title: lt.hevy.title }} />
         <Tabs.Screen name="rutinos" options={{ href: null, title: lt.rout.title }} />
         <Tabs.Screen name="pratimai" options={{ href: null, title: lt.exset.title }} />
+        <Tabs.Screen name="saugyklos-bandymas" options={{ href: null, title: lt.harness.title }} />
       </Tabs>
     </>
   );
@@ -78,14 +80,16 @@ export default function TrainTabsLayout() {
         <AuthProvider>
           <AuthGate>
             <SketchProvider>
-              <UnsavedProvider>
-                <ActiveWorkoutReporter />
-                <View style={{ flex: 1 }}>
-                  <ReloginBanner />
-                  <ImportBanner />
-                  <TrainTabs />
-                </View>
-              </UnsavedProvider>
+              <WorkoutsProvider>
+                <UnsavedProvider>
+                  <ActiveWorkoutReporter />
+                  <View style={{ flex: 1 }}>
+                    <ReloginBanner />
+                    <ImportBanner />
+                    <TrainTabs />
+                  </View>
+                </UnsavedProvider>
+              </WorkoutsProvider>
             </SketchProvider>
           </AuthGate>
         </AuthProvider>

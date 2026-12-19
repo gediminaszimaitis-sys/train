@@ -1,3 +1,4 @@
+import { newId } from './ids';
 import { roundTo } from './numbers';
 import { isWorkingSet, type SetResult, type SetType } from './metrics';
 
@@ -35,8 +36,8 @@ export type Draft = {
 /** Where the previous workout's numbers come from. */
 export type LastTime = (exerciseId: string) => SetResult[];
 
-let seq = 0;
-export const nextId = (prefix: string): string => `${prefix}${++seq}`;
+/** Every workout, exercise and set id is a UUID made on the phone (never a counter that starts again after a reload). */
+export const nextId = (_prefix?: string): string => newId();
 
 /** Reps are a whole number from 1; anything else is unknown (null). */
 export function validReps(n: number | null | undefined): number | null {

@@ -1,3 +1,4 @@
+import { UnsentWorkouts } from '@/train/components/unsent-workouts';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -34,6 +35,7 @@ export default function TodayScreen() {
       {preview ?? (
         connected ? (
           <>
+            <UnsentWorkouts />
             <TodayRoutines />
             <View style={[styles.trial, { borderColor: colors.textMuted }]}>
               <Text accessibilityRole="header" style={[styles.h, { color: colors.text }]}>{lt.trial.cardTitle}</Text>

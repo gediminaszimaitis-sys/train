@@ -7,6 +7,10 @@ import { UpdateBanner } from '../components/update-banner';
 import { AuthProvider, SIGNED_IN_MARK } from '../data/auth';
 import { SketchProvider, useSketch } from '../data/sketch-store';
 import { ActiveWorkoutReporter, UpdateProvider } from '../data/update';
+import { workoutStore } from '@/platform/local-store';
+import { createWorkoutRepo } from '../data/workout-store';
+import { WorkoutsProvider } from '../data/workouts';
+import { newWorkout } from '../domain/workout-record';
 import { trainLt as lt } from '../i18n/lt';
 
 // The service worker itself is tested in the browser (e2e); here a fake tells the app when a new version is waiting.
@@ -70,6 +74,29 @@ beforeEach(() => {
   mockPwa.register.mockClear();
   mockAuth.getSession.mockReset().mockResolvedValue({ data: { session: null } });
   mockAuth.onAuthStateChange.mockReset().mockImplementation(() => ({ data: { subscription: { unsubscribe: jest.fn() } } }));
+});
+
+describe('new version prompt and a workout kept on the phone', () => {
+  it('stays hidden after a reload when the phone holds an active workout', async () => {
+    const repo = createWorkoutRepo(workoutStore, 'u-banner');
+    const started = await repo.start(newWorkout({ userId: 'u-banner', now: new Date() }));
+    expect(started.ok).toBe(true);
+    authStorage.setItem(SIGNED_IN_MARK, 'savininkas@example.test');
+    const view = await render(
+      <UpdateProvider>
+        <UpdateBanner />
+        <SketchProvider>
+          <WorkoutsProvider userIdOverride="u-banner" sendOverride={async () => ({ kind: 'later' }) as never}>
+            <ActiveWorkoutReporter />
+          </WorkoutsProvider>
+        </SketchProvider>
+      </UpdateProvider>,
+    );
+    await act(async () => {});
+    await newVersionArrives();
+    expect(bannerButton()).toBeNull(); // the sketch has no draft, but storage does
+    await view.unmount();
+  });
 });
 
 describe('new version prompt', () => {

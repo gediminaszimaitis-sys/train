@@ -184,6 +184,8 @@ describe('the data copy', () => {
     const f = buildBackup({ now: when(), schemaVersion: 'v', tables: {}, profile: null });
     expect(f).toMatchObject({ format: 'train-backup', version: 1 });
     expect(Object.keys(f.row_counts)).toHaveLength(11);
+    expect(f.phone_workouts).toEqual([]);
+    expect(buildBackup({ now: when(), schemaVersion: 'v', tables: {}, profile: null, phoneWorkouts: [{ id: 'w1' }] }).phone_workouts).toEqual([{ id: 'w1' }]);
   });
 });
 

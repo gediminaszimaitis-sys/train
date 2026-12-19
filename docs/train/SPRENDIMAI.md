@@ -89,6 +89,12 @@
 | 2026-12-19 | Savininko skriptai (`supabase/manual/*`) išbandomi: `scripts/test-manual-sql.mjs` kuria laikiną bazę vietiniame konteineryje, pritaiko ankstesnių migracijų „dashboard“ skriptus, patikrina, kad naujos migracijos patikra prieš skriptą rodo „ne“, o po jo `viskas_gerai = true`, kad antras paleidimas sustoja nieko nepakeitęs ir kad ankstesnių migracijų patikros tebėra geros. Skripte tikrinama ir tai, kad `dashboard.sql` turi tikslų migracijos tekstą | Savininko prašymas „išbandytus vietinėje bazėje“ |
 | 2026-12-19 | TR-1.3 C peržiūros pataisos (PR #15): 1) atidarytas nustatymų redaktorius nebeperkuriamas sąrašo atnaujinimu (raktas be revizijos); 2) išsaugojimas turi 15 s ribą; 3) saugant užrakinami visi laukai ir mygtukai; 4) ekranai tarpusavyje atnaujinami per `data-changed` (Šiandien, Rutinos, Istorija); 5) išėjus iš „neaišku“ būsenos sąrašas skaitomas iš naujo; 6) rutina iš treniruotės dedama sąrašo gale; 7) „1 serija, 2 serijos, 10 serijų“. Naujos migracijos nereikėjo | Savininko PR #15 peržiūra |
 | 2026-12-20 | Rutina iš treniruotės: kai ji pradedama atidaryti (sąrašas perskaitytas iš serverio), tampa paprastu atidarytu redaktoriumi su juodraščiu; ryšio praradimas jos nebeuždaro. Kol sąrašo perskaityti negalima, rodoma „Rutina dar neatidaryta“ su priežastimi, „Bandyti dar kartą“ ir „Atsisakyti rutinos“ | Savininko pranešta klaida po PR #15 |
+| 2026-12-19 | Siuntimo pagrindas perkeltas iš TR-1.5 į TR-1.4 (viena treniruotė, būsena, neišsiųstų sąrašas, atsijungimo apsauga) | Treniruotės ekranas be saugaus išsiuntimo būtų nebaigtas; TR-1.5 lieka eilė kitiems pakeitimams ir konfliktų ekranas |
+| 2026-12-19 | Aktyvios ir neišsiųstos treniruotės laikomos atskiroje duomenų bazėje `train-workouts` (griežtas patvarumas), raktai pagal naudotojo ID, versijos tikrinamos prieš rašant (CAS) | Pažymėta serija neprarandama; sesijos pabaiga ar kitas naudotojas duomenų netrina ir nemato; du langai vienas kito neperrašo |
+| 2026-12-19 | Serveris atmetė treniruotę → ji lieka telefone su kodu, kopijavimu ir pakartojimu, niekada netrinama tyliai | Savininko taisyklė: nieko netyliai nešalinti |
+| 2026-12-19 | Atšaukta treniruotė su pažymėtomis serijomis laikoma 7 dienas ir ją galima atkurti; be pažymėtų – iškart nebelaikoma | Atsitiktinis atšaukimas neprarandamas |
+| 2026-12-19 | Įrašo formatas turi versiją (`RECORD_FORMAT`) ir atnaujinimo grandinę; naujesnio formato įrašas neliečiamas | Nauja programos versija turi skaityti seną neišsiųstą treniruotę ir nesugadinti naujesnės |
+| 2026-12-19 | WebKit bandymai paleidžiami tik GitHub CI (`TRAIN_WEBKIT=1`) | Šioje aplinkoje WebKit parsisiųsti negalima; vietoje bandyta tik Chromium |
 
 ## Bendro karkaso pakeitimai
 
@@ -117,6 +123,9 @@ Pradžia: `eatntrain` commit `88196ed` (0.1 karkasas). Čia įrašyk kiekvieną 
 | 2026-12-19 | `app/train/_layout.tsx` | Paslėpti maršrutai `rutinos`, `pratimai`; neišsaugotų pakeitimų apsauga apatinėje juostoje (`UnsavedProvider`) |
 | 2026-12-19 | `src/platform/before-unload.ts` (+ `.web.ts`) | Nauji: įspėjimas uždarant puslapį su neišsaugotais pakeitimais |
 | 2026-12-19 | `app/train/index.tsx`, `nustatymai.tsx`, `pazanga.tsx`, `treniruote.tsx` | Prisijungus prie bazės: tikros rutinos ir atskira bandymo kortelė, nuorodos į rutinas ir pratimų nustatymus, Pažanga be išgalvotų grafikų; „Treniruotė“ su nuolatiniu bandymo įspėjimu |
+| 2026-12-19 | `src/platform/local-store-types.ts`, `local-store.ts`, `local-store.web.ts`, `memory-store.ts`, `store-limit.ts` | `LocalStore` papildytas `update` (viena transakcija); naujas `workoutStore` (atskira DB, griežtas patvarumas) |
+| 2026-12-19 | `src/platform/exclusive.ts` (+ `.web.ts`), `clipboard.ts` (+ `.web.ts`) | Nauji: Web Locks (viena aktyvi treniruotė vienu metu) ir kopijavimas į iškarpinę už sąsajos |
+| 2026-12-19 | `playwright.config.ts`, `scripts/e2e-auth.mjs`, `.github/workflows/check.yml` | Bandymų ekranas `saugyklos-bandymas` (`EXPO_PUBLIC_TEST_HARNESS=1`); WebKit projektas CI |
 
 ## TR-0.3 telefono bandymo rezultatai
 

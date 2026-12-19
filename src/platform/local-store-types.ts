@@ -8,4 +8,10 @@ export type LocalStore = {
   remove: (key: string) => Promise<void>;
   /** Keys that start with the prefix. */
   keys: (prefix: string) => Promise<string[]>;
+  /**
+   * Reads the value and writes the next one in ONE step (one transaction), so two windows cannot overwrite each other
+   * between the read and the write. `next` returns the new value, `null` to remove the key, or `undefined` to leave the stored value as it is.
+   * Answers whether it wrote, and what is stored now.
+   */
+  update: <T>(key: string, next: (current: T | null) => T | null | undefined) => Promise<{ written: boolean; value: T | null }>;
 };

@@ -38,6 +38,7 @@ function answer(r: Rpc): SaveResult {
   return a;
 }
 
+export const saveWorkout = async (sb: SupabaseClient, p: unknown): Promise<SaveResult> => answer(await sb.rpc('train_save_workout', { p }));
 export const saveRoutine = async (sb: SupabaseClient, p: SavePayload): Promise<SaveResult> => answer(await sb.rpc('train_save_routine', { p }));
 export const saveSettings = async (sb: SupabaseClient, p: SettingsPayload): Promise<SaveResult> => answer(await sb.rpc('train_save_exercise_settings', { p }));
 export const setRoutineArchived = async (sb: SupabaseClient, id: string, baseRevision: number, changeId: string, archived: boolean): Promise<SaveResult> =>

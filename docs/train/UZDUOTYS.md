@@ -69,13 +69,21 @@ Sukurti:
 - Trys PR: **A** duomenų bazė ir skaičiavimai (migracija `20261219300000`, rodinys `train_history_summary`, funkcijos rutinoms ir pratimų nustatymams, testai) – padaryta, laukia peržiūros; **B** istorija (sąrašas, kalendorius, paieška, viena treniruotė, telefono kopija) – padaryta, laukia peržiūros (A sujungta, savininkas patvirtino `viskas_gerai = true`); **B** sujungta (PR #14), savininko iPhone telefone patikrinta, kad Istorija rodo tikras treniruotes (be ryšio dar nepatikrinta); **C** rutinos, pratimų nustatymai, eskizo atskyrimas, klaidų kodai – padaryta, laukia peržiūros. TR-1.3 lieka `[ ]`, kol savininkas praneš C bandymo telefone rezultatą.
 - **Baigta, kai:** savininkas iš savo istorijos susikuria 3 rutinas ir randa bet kurią 2025 m. treniruotę.
 
-### [ ] TR-1.4 Treniruotės registravimas (L1–L6, L8)
+### [ ] TR-1.4 Treniruotės registravimas, telefono saugykla ir siuntimo pagrindas (L1–L6, L8)
+- Eilė PR (kiekvienas atskirai, be sujungimo be savininko žodžio): **1** telefono saugykla ir siuntimo pagrindas kartu – padaryta, laukia peržiūros; **2** tik skaitoma migracija `train_last_sets` su skriptu savininkui ir tikrinimo užklausa – laukia peržiūros (į tikrą bazę taikoma tik savininko, po PR peržiūros); **3** Hevy dublikatai (importas atpažįsta laike persidengiančias TRAIN treniruotes, pagal nutylėjimą jas praleidžia, rodo sąrašą pasirinkti); **4** tikras ekranas, kuriame galima pridėti ir išimti pratimą, laiko pratimai sekundėmis (`kind = time`), pagalbos / kūno svorio / vienos rankos rodymas kaip istorijoje; toliau pagal planą.
+- Telefono saugykla (PR 1): atskira duomenų bazė `train-workouts`, įrašai pagal naudotojo ID; visi ID – UUID; aktyvi ir neišsiųstos treniruotės nedingsta pasibaigus ar atmetus sesiją, kitas naudotojas jų nemato ir nesiunčia; kelios neišsiųstos siunčiamos po vieną iš eilės, viena nesėkmė kitų nestabdo.
+- Serveris nepriėmė (konfliktas, ištrinta, duomenų klaida) → treniruotė lieka telefone su užrašu „Serveris nepriėmė“, kodu ir kopijavimu; tyliai netrinama.
+- Greiti paspaudimai įrašomi iš eilės; jei įrašas pavyksta po 1,5 s ribos, ekranas ir saugykla vėl sutampa. „✓“ rodoma tik iš saugyklos.
+- Duomenų kopija įtraukia neišsiųstas treniruotes. Atnaujinimo juostelė nerodoma treniruotės metu ir po perkrovimo (būsena imama iš saugyklos). Nauja versija skaito senesnio formato neišsiųstą treniruotę.
+- Treniruotės taisyklės: pabaigiant rodoma, kiek serijų nepažymėta; siunčiamos tik pažymėtos; be nė vienos pažymėtos serijos užbaigti negalima (tik atšaukti); atšaukta su pažymėtomis sąrašu 7 dienas telefone ir ją galima atkurti; jei nuo paskutinės pažymėtos serijos praėjo >30 min, siūloma tos serijos laiką laikyti pabaiga (galima keisti); skausmo žyma prie pratimo (stulpelis `pain` yra). Kardio lieka TR-1.6.
 - Per aktyvią treniruotę laikyti ekraną budintį (Wake Lock, pakartotinai paprašyti grįžus į programą); nustatymuose galima išjungti.
 - Poilsio pabaigoje paleisti garsą, kai ekranas atrakintas. Užrakintame telefone signalo nežadėti (iOS 27.2.1 jo neleido); po atrakinimo laikmatis rodo teisingą laiką (pagal pabaigos laiką).
+- Paskutinių serijų skaičiai: `train_last_sets` atsisiunčiami iš anksto visiems savininko pratimams (veikia be ryšio ir pakeitus pratimą); dar neišsiųsta vietinė treniruotė laikoma naujesne už serverio.
+- Bandymai: saugyklos ir dviejų langų bandymai vykdomi Chromium ir WebKit (WebKit – tik GitHub CI); privalomas bandymas „programa uždaroma iškart po varnelės – serija išlieka“.
 - **Baigta, kai:** visa treniruotė atlikta tik TRAIN, o programą uždarius įpusėjus viskas išlieka.
 
 ### [ ] TR-1.5 Darbas be interneto ir sinchronizavimas (L7)
-- Bendras `ScreenState` papildomas būsena „be ryšio“ (dabar yra tik tuščia, krovimosi ir klaidos).
+- Siuntimo pagrindas (viena treniruotė, būsena, neišsiųstų sąrašas, atsijungimo apsauga) perkeltas į TR-1.4. Čia lieka: eilė kitiems pakeitimams (rutinos, pratimai, taisymai), bendro `ScreenState` būsena „be ryšio“ (dabar yra tik tuščia, krovimosi ir klaidos), konflikto sprendimo ekranas (dviejų įrenginių pakeitimai), lėktuvo režimo bandymai.
 - **Baigta, kai:** lėktuvo režimu pradėta, baigta ir po programos perkrovimo išsiųsta treniruotė serveryje yra vieną kartą; konflikto testas praeina.
 
 ### [ ] TR-1.6 Kardio, taisymas, tekstas, eksportas (C1, L9, L10, H3)

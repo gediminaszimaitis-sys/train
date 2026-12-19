@@ -1,3 +1,4 @@
+import { UnsentWorkouts } from './unsent-workouts';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -161,6 +162,7 @@ export function HistoryView() {
   return (
     <Screen title={lt.screens.history.title}>
       <View style={styles.gap}>
+        <UnsentWorkouts />
         <Muted>{status}</Muted>
         {h.refreshing && stale ? <Muted>{lt.hist.refreshing}</Muted> : null}
         {h.saveFailed ? <Muted>{'⚠ ' + lt.hist.saveFailed}</Muted> : null}

@@ -5,6 +5,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 const status = JSON.parse(execFileSync('npx', ['supabase', 'status', '-o', 'json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
 const env = {
   ...process.env,
+  EXPO_PUBLIC_TEST_HARNESS: '1', // the test-only storage screen (never set for the real build)
   EXPO_PUBLIC_SUPABASE_URL: status.API_URL,
   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: status.PUBLISHABLE_KEY ?? status.ANON_KEY,
   // Used only by the test setup to create a throw-away fictional user; never built into the site.

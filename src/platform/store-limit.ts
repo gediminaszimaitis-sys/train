@@ -33,6 +33,7 @@ export function withStoreLimit(store: LocalStore, ms: number = STORE_LIMIT_MS): 
     set: (key, value) => limited(store.set(key, value), ms),
     remove: (key) => limited(store.remove(key), ms),
     keys: (prefix) => limited(store.keys(prefix), ms),
+    update: <T,>(key: string, next: (current: T | null) => T | null | undefined) => limited(store.update<T>(key, next), ms),
   };
 }
 

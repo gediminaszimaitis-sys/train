@@ -1,0 +1,67 @@
+import type { SaveResult } from '../domain/save-flow';
+import { toWorkoutPayload, verdictOfAnswer, verdictOfError, type SendVerdict, type StoredWorkout, type WorkoutPayload } from '../domain/workout-record';
+import type { WorkoutRepo } from './workout-store';
+
+/** Sends one finished workout to the server: the function that talks to the database (the only thing a test replaces). */
+export type SendFn = (payload: WorkoutPayload) => Promise<SaveResult>;
+
+export type SendOutcome = 'sent' | 'later' | 'rejected' | 'skipped';
+export type Attempt = { id: string; outcome: SendOutcome; why?: 'network' | 'auth'; code?: string };
+
+/**
+ * One try for one workout. Only the server's own "saved" / "duplicate" removes the workout from the phone. If the answer
+ * is lost, the next try sends the SAME change_id, and the server says "duplicate". A "no" from the server (conflict,
+ * deleted, a data error) is written on the record and the workout stays on the phone: it is never deleted quietly.
+ */
+export async function sendOne(repo: WorkoutRepo, rec: StoredWorkout, send: SendFn, now: () => Date = () => new Date()): Promise<Attempt> {
+  if (rec.phase !== 'finished' || !rec.send || rec.send.status !== 'waiting') return { id: rec.id, outcome: 'skipped' };
+  let verdict: SendVerdict;
+  try {
+    verdict = verdictOfAnswer((await send(toWorkoutPayload(rec))).result);
+  } catch (e) {
+    verdict = verdictOfError(e as { code?: string; message?: string; network?: boolean });
+  }
+  if (verdict.kind === 'sent') {
+    await repo.remove(rec.id, rec.version);
+    return { id: rec.id, outcome: 'sent' };
+  }
+  if (verdict.kind === 'rejected') {
+    const r = await repo.write(
+      { ...rec, send: { ...rec.send, status: 'rejected', code: verdict.code, message: verdict.message, tries: rec.send.tries + 1, lastTryAt: now().toISOString() } },
+      rec.version,
+    );
+    void r; // if another window changed the record in the meantime, the next try reads it again
+    return { id: rec.id, outcome: 'rejected', code: verdict.code };
+  }
+  return { id: rec.id, outcome: 'later', why: verdict.why };
+}
+
+const chains = new Map<string, Promise<unknown>>();
+
+/**
+ * All waiting workouts, ONE AT A TIME, oldest first. One that fails (no connection, a "no") does not stop the others.
+ * Two calls in the same window run one after the other, never together.
+ */
+export function sendAll(repo: WorkoutRepo, userId: string, send: SendFn, now: () => Date = () => new Date()): Promise<Attempt[]> {
+  const run = async (): Promise<Attempt[]> => {
+    const out: Attempt[] = [];
+    for (const rec of await repo.unsent()) {
+      try {
+        out.push(await sendOne(repo, rec, send, now));
+      } catch {
+        out.push({ id: rec.id, outcome: 'later', why: 'network' }); // the phone's own storage failed: it stays as it is
+      }
+    }
+    return out;
+  };
+  const prev = chains.get(userId) ?? Promise.resolve();
+  const next = prev.then(run, run);
+  chains.set(userId, next.catch(() => undefined));
+  return next;
+}
+
+/** After "Bandyti dar kartą": a workout the server did not take is sent again, the same data and the same change_id. */
+export async function retryRejected(repo: WorkoutRepo, rec: StoredWorkout): Promise<boolean> {
+  if (rec.phase !== 'finished' || !rec.send || rec.send.status !== 'rejected') return false;
+  return (await repo.write({ ...rec, send: { ...rec.send, status: 'waiting' } }, rec.version)).ok;
+}
