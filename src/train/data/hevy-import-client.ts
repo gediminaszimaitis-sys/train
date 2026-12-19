@@ -11,9 +11,20 @@ export class DataError extends Error {
 }
 
 type Err = { message?: string; code?: string } | null | undefined;
-/** A server answer always carries a code; no code means the request did not get through. */
-function fail(error: NonNullable<Err>): never {
-  throw new DataError(error.message ?? 'error', !error.code, error.code);
+
+/**
+ * Worth trying again later, like a lost connection: no answer at all (no code), a statement timeout (57014), a server
+ * error (5xx), or a sign-in that ran out while the request was on its way (it renews itself).
+ */
+export function isTransient(error: NonNullable<Err>, status?: number): boolean {
+  if (!error.code) return true;
+  if (error.code === '57014' || /^PGRST30[0-3]$/.test(error.code)) return true;
+  if (typeof status === 'number' && status >= 500) return true;
+  return /jwt expired/i.test(error.message ?? '');
+}
+/** `network` on the error means "transient": the import stops as unfinished and can be continued. */
+function fail(error: NonNullable<Err>, status?: number): never {
+  throw new DataError(error.message ?? 'error', isTransient(error, status), error.code);
 }
 
 /** Reads every row, a page at a time: the API returns at most 1000 rows, so one plain read would cut a long history. */
@@ -69,16 +80,37 @@ export async function loadExisting(sb: SupabaseClient): Promise<Record<string, E
   return out;
 }
 
-export async function saveAlias(sb: SupabaseClient, userId: string, externalName: string, exerciseId: string): Promise<void> {
-  const { error } = await sb.from('train_exercise_aliases').insert({ user_id: userId, source: 'hevy', external_name: externalName, exercise_id: exerciseId });
-  if (error && error.code !== '23505') fail(error);
+const optionOf = (e: ExerciseRow): ExerciseOption => ({ id: e.id, nameLt: e.name_lt, kind: e.kind, loadKind: e.load_kind, own: e.user_id !== null });
+
+export async function loadExercise(sb: SupabaseClient, id: string): Promise<ExerciseOption> {
+  const { data, error } = await sb.from('train_exercises').select('id,user_id,name_lt,kind,load_kind,archived_at').eq('id', id).single();
+  if (error) fail(error);
+  return optionOf(data as ExerciseRow);
 }
 
-export async function createExercise(sb: SupabaseClient, userId: string, nameLt: string, kind: Kind): Promise<ExerciseOption> {
+/**
+ * Makes the owner's Hevy name point at an exercise and returns the exercise it points at. If the name already has an
+ * alias (an earlier try whose answer was lost, or one made by hand), that exercise wins over the one offered.
+ */
+export async function linkAlias(sb: SupabaseClient, userId: string, externalName: string, exerciseId: string): Promise<string> {
+  const { error } = await sb.from('train_exercise_aliases').insert({ user_id: userId, source: 'hevy', external_name: externalName, exercise_id: exerciseId });
+  if (!error) return exerciseId;
+  if (error.code !== '23505') fail(error);
+  const rows = await readAll<{ external_name: string; exercise_id: string }>((a, b) =>
+    sb.from('train_exercise_aliases').select('external_name,exercise_id').eq('user_id', userId).eq('source', 'hevy').is('deleted_at', null).order('id').range(a, b));
+  const want = externalName.trim().toLowerCase();
+  return rows.find((r) => r.external_name.trim().toLowerCase() === want)?.exercise_id ?? exerciseId;
+}
+
+/** The id is given by the caller (see `exerciseIdFor`): a duplicate key means this exercise was already made. */
+export async function createExercise(sb: SupabaseClient, userId: string, id: string, nameLt: string, kind: Kind): Promise<ExerciseOption> {
   const loadKind = kind === 'cardio' ? 'none' : kind === 'time' ? 'bodyweight' : 'external';
-  const { data, error } = await sb.from('train_exercises').insert({ user_id: userId, name_lt: nameLt, kind, load_kind: loadKind }).select('id').single();
-  if (error) fail(error);
-  return { id: (data as { id: string }).id, nameLt, kind, loadKind, own: true };
+  const { error } = await sb.from('train_exercises').insert({ id, user_id: userId, name_lt: nameLt, kind, load_kind: loadKind });
+  if (error) {
+    if (error.code !== '23505') fail(error);
+    return loadExercise(sb, id);
+  }
+  return { id, nameLt, kind, loadKind, own: true };
 }
 
 export type ImportCounts = {
@@ -142,7 +174,7 @@ export async function sendWorkouts(sb: SupabaseClient, items: { key: string; pay
     const { key, payload } = items[i];
     let attempt = 0;
     for (;;) {
-      let res: { data: unknown; error: Err };
+      let res: { data: unknown; error: Err; status?: number };
       try {
         res = await sb.rpc('train_save_workout', { p: payload });
       } catch {
@@ -154,8 +186,8 @@ export async function sendWorkouts(sb: SupabaseClient, items: { key: string; pay
         else out.failed.push({ key, reason: String(result) });
         break;
       }
-      if (res.error.code) {
-        out.failed.push({ key, reason: res.error.message ?? res.error.code });
+      if (!isTransient(res.error, res.status)) {
+        out.failed.push({ key, reason: res.error.message ?? res.error.code ?? 'error' });
         break;
       }
       if (++attempt > retries) {

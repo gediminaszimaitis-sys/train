@@ -1,9 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { readBackup } from '../data/backup-client';
-import { DataError, loadCatalogue, loadExisting, pickUnfinished, readAll, sendWorkouts, type ImportRow } from '../data/hevy-import-client';
+import { createExercise, DataError, isTransient, linkAlias, loadCatalogue, loadExisting, pickUnfinished, readAll, sendWorkouts, type ImportRow } from '../data/hevy-import-client';
 import { BACKUP_TABLES, backupFileName, buildBackup, compareCounts, countRows, PAGE_SIZE, type Row } from '../domain/backup';
-import { planImport } from '../domain/hevy-import';
+import { exerciseIdFor, planImport } from '../domain/hevy-import';
 import { expectedAfterImport, fileHash, summarizePlan } from '../domain/import-flow';
 import { clearImportMarker, getImportMarker, setImportMarker } from '../data/import-marker';
 import fs from 'node:fs';
@@ -222,5 +222,77 @@ describe('the note that an import is unfinished', () => {
     expect(getImportMarker()).toEqual({ id: 'abc', planned: 40 });
     clearImportMarker();
     expect(getImportMarker()).toBeNull();
+  });
+});
+
+describe('temporary server errors are treated like a lost connection', () => {
+  it('classifies them', () => {
+    expect(isTransient({ message: 'Failed to fetch' })).toBe(true);
+    expect(isTransient({ code: '57014', message: 'statement timeout' })).toBe(true);
+    expect(isTransient({ code: 'PGRST301', message: 'x' })).toBe(true);
+    expect(isTransient({ code: 'XX000', message: 'boom' }, 503)).toBe(true);
+    expect(isTransient({ code: 'XX000', message: 'JWT expired' })).toBe(true);
+    expect(isTransient({ code: '23505', message: 'duplicate' })).toBe(false);
+    expect(isTransient({ code: '42501', message: 'denied' }, 403)).toBe(false);
+  });
+  const items = [{ key: 'k1', payload: { change_id: 'k1' } as never }];
+  it('sendWorkouts retries a timeout and a 5xx, and does not call a refused save "failed" for them', async () => {
+    let n = 0;
+    const { client } = fakeClient({}, { train_save_workout: () => (++n === 1 ? { error: { code: '57014', message: 'timeout' } } : n === 2 ? { error: { code: 'XX000', message: 'x' }, status: 502 } : { data: { result: 'saved' } }) });
+    expect(await sendWorkouts(client, items, { sleep: () => Promise.resolve() })).toEqual({ sent: 1, failed: [], interrupted: false });
+    expect(n).toBe(3);
+  });
+  it('a timeout that never ends stops the run as interrupted', async () => {
+    const { client } = fakeClient({}, { train_save_workout: () => ({ error: { code: '57014', message: 'timeout' } }) });
+    expect(await sendWorkouts(client, items, { sleep: () => Promise.resolve(), retries: 1 })).toMatchObject({ interrupted: true, failed: [] });
+  });
+});
+
+describe('making a new exercise twice gives one exercise', () => {
+  it('the id depends on the import and the name, not on the time', () => {
+    expect(exerciseIdFor('imp1', 'Pratimas X')).toBe(exerciseIdFor('imp1', ' pratimas x '));
+    expect(exerciseIdFor('imp1', 'Pratimas X')).not.toBe(exerciseIdFor('imp2', 'Pratimas X'));
+    expect(exerciseIdFor('imp1', 'Pratimas X')).not.toBe(exerciseIdFor('imp1', 'Pratimas Y'));
+  });
+  function db() {
+    const ex: Row[] = [];
+    const al: Row[] = [];
+    const client = {
+      from: (t: string) => ({
+        insert: (row: Row) => {
+          const rows = t === 'train_exercises' ? ex : al;
+          const dup = t === 'train_exercises' ? rows.some((r) => r.id === row.id) : rows.some((r) => String(r.external_name).toLowerCase() === String(row.external_name).toLowerCase());
+          if (!dup) rows.push({ ...row, user_id: 'u1', archived_at: null, deleted_at: null, kind: row.kind });
+          return Promise.resolve({ error: dup ? { code: '23505', message: 'duplicate' } : null });
+        },
+        select: () => {
+          const rows = t === 'train_exercises' ? ex : al;
+          let cur = rows;
+          const q: Record<string, unknown> = {
+            eq: (c: string, v: unknown) => ((cur = cur.filter((r) => r[c] === v)), q),
+            is: () => q, order: () => q, range: () => q,
+            single: () => Promise.resolve({ data: cur[0] ?? null, error: cur[0] ? null : { code: 'PGRST116', message: 'none' } }),
+            then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: cur, error: null }).then(ok),
+          };
+          return q;
+        },
+      }),
+    } as unknown as SupabaseClient;
+    return { client, ex, al };
+  }
+  it('a second try finds the exercise made by the first', async () => {
+    const { client, ex } = db();
+    const id = exerciseIdFor('imp1', 'Pratimas X');
+    const a = await createExercise(client, 'u1', id, 'Pratimas X', 'strength');
+    const b = await createExercise(client, 'u1', id, 'Pratimas X', 'strength');
+    expect(ex).toHaveLength(1);
+    expect(b.id).toBe(a.id);
+    expect(b.nameLt).toBe('Pratimas X');
+  });
+  it('an alias that already exists wins over the one offered', async () => {
+    const { client, al } = db();
+    expect(await linkAlias(client, 'u1', 'Pratimas X', 'first')).toBe('first');
+    expect(await linkAlias(client, 'u1', 'pratimas x', 'second')).toBe('first');
+    expect(al).toHaveLength(1);
   });
 });

@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -7,13 +8,13 @@ import { onOnline } from '@/platform/network';
 import { pickTextFile } from '@/platform/file-io';
 import { useTheme } from '@/theme/use-theme';
 import {
-  countSaved, createExercise, currentUserId, DataError, hevySummary, listImports, loadCatalogue, loadExisting, pickUnfinished, saveAlias,
+  countSaved, createExercise, currentUserId, DataError, hevySummary, linkAlias, listImports, loadCatalogue, loadExercise, loadExisting, pickUnfinished,
   sendWorkouts, setImportCounts, startImport, undoImport, type Catalogue, type ExerciseOption, type ImportRow,
 } from '../data/hevy-import-client';
 import { clearImportMarker, getImportMarker, setImportMarker } from '../data/import-marker';
 import { getSupabase } from '../data/supabase';
 import {
-  compareTotals, planImport, type CheckLine, type ExerciseChoice, type ExistingState, type ImportPlan, type Issue, type Kind,
+  compareTotals, exerciseIdFor, planImport, type CatalogueEntry, type CheckLine, type ExerciseChoice, type ExistingState, type ImportPlan, type Issue, type Kind,
 } from '../domain/hevy-import';
 import { expectedAfterImport, fileHash, summarizePlan } from '../domain/import-flow';
 import { localDateOf } from '../domain/vilnius-time';
@@ -26,7 +27,7 @@ const PREVIEW_ID = '00000000-0000-4000-8000-000000000000';
 const MAX_LINES = 20;
 
 type Mapping = { type: 'existing'; option: ExerciseOption } | { type: 'new'; kind: Kind } | { type: 'skip' };
-type Phase = 'checking' | 'idle' | 'reading' | 'preview' | 'sending' | 'interrupted' | 'done' | 'error' | 'offline';
+type Phase = 'checking' | 'idle' | 'reading' | 'preview' | 'sending' | 'interrupted' | 'incomplete' | 'done' | 'error' | 'offline';
 type Mode = { kind: 'new' } | { kind: 'same'; row: ImportRow } | { kind: 'continue'; row: ImportRow };
 type Loaded = { text: string; hash: string; catalogue: Catalogue; existing: Record<string, ExistingState>; unmatched: ImportPlan['unmatched'] };
 type Unfinished = { row: ImportRow; saved: number | null };
@@ -161,6 +162,7 @@ export function ImportScreen() {
     setPhase('sending');
     setWakeLost(false);
     setFailed([]);
+    setVerify(null);
     const lock: { current: { release: () => void } | null } = { current: null };
     const takeLock = async () => {
       lock.current?.release();
@@ -172,20 +174,7 @@ export function ImportScreen() {
     try {
       await takeLock();
       const uid = await currentUserId(sb);
-      // 1. The mapping is saved first (as the owner's own Hevy names), before any workout.
-      const choices = planChoices(mapping);
-      for (const u of plans!.unmatched) {
-        const m = mapping[u.name];
-        if (!m || m.type === 'skip') continue;
-        if (m.type === 'existing') await saveAlias(sb, uid, u.name, m.option.id);
-        else {
-          const opt = await createExercise(sb, uid, u.name, m.kind);
-          await saveAlias(sb, uid, u.name, opt.id);
-          choices[u.name] = { type: 'exercise', exerciseId: opt.id, kind: opt.kind, loadKind: opt.loadKind };
-        }
-      }
-      setFinalChoices(choices);
-      // 2. The import row (or the unfinished one this continues).
+      // 1. The import row first (or the unfinished one this continues): its id fixes the ids of new exercises.
       let id: string;
       const before = plan.counts.ready;
       const prevId = mode.kind === 'continue' ? mode.row.id : mode.kind === 'same' ? mode.row.continues_import_id : null;
@@ -206,28 +195,50 @@ export function ImportScreen() {
       setImportMarker({ id, planned });
       // From here on this screen continues THIS import (a second press of "Tęsti" must not start another one).
       setMode({ kind: 'same', row: { id, file_hash: loaded.hash, counts: { status: 'running', planned }, undone_at: null, continues_import_id: prevId, created_at: new Date().toISOString() } });
-      // 3. Plan again with the real import id and send.
-      const real = planImport({ csv: loaded.text, importId: id, catalogue: loaded.catalogue.entries, choices, existing: loaded.existing, markWarmups: markWarm });
+
+      // 2. The mapping is saved (as the owner's own Hevy names) before any workout. A new exercise gets its id here on the
+      //    phone, so trying again finds the same one; an alias that already exists wins. Each name becomes "existing" at once.
+      const choices = planChoices(mapping);
+      const resolved: Record<string, Mapping> = { ...mapping };
+      for (const u of plans!.unmatched) {
+        const m = mapping[u.name];
+        if (!m || m.type === 'skip') continue;
+        let opt = m.type === 'existing' ? m.option : await createExercise(sb, uid, exerciseIdFor(id, u.name), u.name, m.kind);
+        const linked = await linkAlias(sb, uid, u.name, opt.id);
+        if (linked !== opt.id) opt = await loadExercise(sb, linked);
+        choices[u.name] = { type: 'exercise', exerciseId: opt.id, kind: opt.kind, loadKind: opt.loadKind };
+        resolved[u.name] = { type: 'existing', option: opt };
+      }
+      setMapping(resolved);
+      setFinalChoices(choices);
+
+      // 3. What is already saved (read fresh: a retry must not send it again), then send the rest.
+      const existing = await loadExisting(sb);
+      const real = planImport({ csv: loaded.text, importId: id, catalogue: loaded.catalogue.entries, choices, existing, markWarmups: markWarm });
       const items = real.workouts.filter((w) => w.status === 'ready' && w.payload).map((w) => ({ key: w.key, payload: w.payload! }));
       setProgress({ done: 0, total: items.length });
       const out = await sendWorkouts(sb, items, { onProgress: (done, total) => setProgress({ done, total }), shouldStop: () => stopRef.current });
       setFailed(out.failed);
       const nowSaved = await countSaved(sb, id).catch(() => out.sent);
       setSaved(nowSaved);
-      if (out.interrupted) {
-        setUnfinished({ row: { id, file_hash: loaded.hash, counts: { status: 'running', planned }, undone_at: null, continues_import_id: null, created_at: new Date().toISOString() }, saved: nowSaved });
-        setPhase('interrupted');
-        return;
-      }
+      setUnfinished({ row: { id, file_hash: loaded.hash, counts: { status: 'running', planned }, undone_at: null, continues_import_id: prevId, created_at: new Date().toISOString() }, saved: nowSaved });
+      if (out.interrupted) return setPhase('interrupted');
+      // Not done while something was refused ...
+      if (out.failed.length > 0) return setPhase('incomplete');
+      // ... or while the check table has a difference. The check needs the connection too: without it the import stays open.
+      setVerify({ state: 'checking' });
+      const lines = await verifyNow(sb, loaded.text, id, loaded.catalogue.entries, choices, existing, markWarm);
+      setVerify({ state: 'ready', lines });
+      if (lines.some((l) => !l.ok)) return setPhase('incomplete');
       await setImportCounts(sb, id, { status: 'done', planned, rows: plan.counts.rows, saved: nowSaved, finished_at: new Date().toISOString() });
       if (prevId) {
         const prev = imports.find((x) => x.id === prevId)?.counts ?? { planned: 0 };
         await setImportCounts(sb, prevId, { ...prev, status: 'continued' });
       }
       clearImportMarker();
+      setUnfinished(null);
       setPhase('done');
       void refresh();
-      void check(choices);
     } catch (e) {
       // A lost connection (or a closed screen) leaves the import unfinished; the note on the phone brings the owner back.
       setPhase(e instanceof DataError && e.network ? 'interrupted' : 'error');
@@ -238,20 +249,16 @@ export function ImportScreen() {
   }
 
   // ------------------------------------------------------------------ the check after the import
-  const check = useCallback(
-    async (choices: Record<string, ExerciseChoice> | null = finalChoices) => {
-      if (!sb || !loaded || !choices) return;
-      setVerify({ state: 'checking' });
-      try {
-        const exp = expectedAfterImport({ csv: loaded.text, importId: activeId ?? PREVIEW_ID, catalogue: loaded.catalogue.entries, choices, markWarmups: markWarm }, loaded.existing);
-        const server = await hevySummary(sb, exp.keys);
-        setVerify({ state: 'ready', lines: compareTotals(exp.totals, server) });
-      } catch {
-        setVerify({ state: 'error' });
-      }
-    },
-    [sb, loaded, finalChoices, activeId, markWarm],
-  );
+  const check = useCallback(async () => {
+    if (!sb || !loaded || !finalChoices) return;
+    setVerify({ state: 'checking' });
+    try {
+      const existing = await loadExisting(sb);
+      setVerify({ state: 'ready', lines: await verifyNow(sb, loaded.text, activeId ?? PREVIEW_ID, loaded.catalogue.entries, finalChoices, existing, markWarm) });
+    } catch {
+      setVerify({ state: 'error' });
+    }
+  }, [sb, loaded, finalChoices, activeId, markWarm]);
 
   // ------------------------------------------------------------------ undo
   async function undo(id: string, includeEdited: boolean) {
@@ -299,6 +306,29 @@ export function ImportScreen() {
           <Btn variant="primary" label={lt.hevy.continueNow} onPress={() => void run()} />
           {activeId ? <Btn label={lt.hevy.cancelImport} onPress={() => setUndoTarget(activeId)} /> : null}
         </Card>
+        {undoTarget ? <UndoConfirm onYes={() => void undo(undoTarget, false)} onNo={() => setUndoTarget(null)} /> : null}
+      </View>
+    );
+  }
+
+  if (phase === 'incomplete') {
+    return (
+      <View style={{ gap: 12 }}>
+        <Card label={lt.hevy.incompleteTitle}>
+          <Text accessibilityRole="alert" style={[styles.big, { color: colors.danger }]}>{'⚠ ' + lt.hevy.incompleteTitle}</Text>
+          <Muted>{lt.hevy.incompleteBody}</Muted>
+          <Muted>{lt.hevy.interruptedBody(saved, unfinished?.row.counts?.planned ?? progress.total)}</Muted>
+        </Card>
+        {failed.length > 0 ? (
+          <Card label={lt.hevy.failedTitle(failed.length)}>
+            <Text accessibilityRole="alert" style={{ color: colors.danger, fontWeight: '700' }}>{'⚠ ' + lt.hevy.failedTitle(failed.length)}</Text>
+            {failed.slice(0, MAX_LINES).map((f) => <Muted key={f.key}>{`${f.key}: ${f.reason}`}</Muted>)}
+            {failed.length > MAX_LINES ? <Muted>{lt.hevy.moreLines(failed.length - MAX_LINES)}</Muted> : null}
+          </Card>
+        ) : null}
+        <VerifyTable verify={verify} onRetry={() => void check()} />
+        <Btn variant="primary" label={lt.hevy.retryFailed} onPress={() => void run()} />
+        {activeId ? <Btn label={lt.hevy.cancelImport} onPress={() => setUndoTarget(activeId)} /> : null}
         {undoTarget ? <UndoConfirm onYes={() => void undo(undoTarget, false)} onNo={() => setUndoTarget(null)} /> : null}
       </View>
     );
@@ -393,6 +423,12 @@ export function ImportScreen() {
 
 const trim = (v: string) => (v.includes('.') ? v.replace(/\.?0+$/, '') : v);
 
+/** The file against the server: what the file promises for its workouts against `train_hevy_summary`. */
+async function verifyNow(sb: SupabaseClient, csv: string, importId: string, catalogue: CatalogueEntry[], choices: Record<string, ExerciseChoice>, existing: Record<string, ExistingState>, markWarmups: boolean): Promise<CheckLine[]> {
+  const exp = expectedAfterImport({ csv, importId, catalogue, choices, markWarmups }, existing);
+  return compareTotals(exp.totals, await hevySummary(sb, exp.keys));
+}
+
 function statusText(i: ImportRow): string {
   if (i.undone_at) return lt.hevy.statusUndone;
   if (i.counts?.status === 'running') return lt.hevy.statusRunning;
@@ -424,7 +460,8 @@ function UndoConfirm({ onYes, onNo }: { onYes: () => void; onNo: () => void }) {
 
 function VerifyTable({ verify, onRetry }: { verify: Verify | null; onRetry: () => void }) {
   const { colors } = useTheme();
-  if (!verify || verify.state === 'checking') return <Muted>{lt.hevy.verifyChecking}</Muted>;
+  if (!verify) return null;
+  if (verify.state === 'checking') return <Muted>{lt.hevy.verifyChecking}</Muted>;
   if (verify.state === 'error') {
     return (
       <Card label={lt.hevy.verifyTitle}>

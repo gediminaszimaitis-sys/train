@@ -264,3 +264,161 @@ test('dark theme: preview and finished screens fit 360 px', async ({ browser }) 
     await context.close();
   }
 });
+
+// ---------------------------------------------------------------------------- resume must not duplicate exercises, rejected workouts are not "done"
+const NEW_EX = 'Išgalvotas šoninis pratimas';
+const nx = (day: number, name: string) => `"Diena ${day}","${day} May 2026, 18:00","${day} May 2026, 18:40","","${name}",,"",0,"normal",30,10,,,\n`;
+// 4 workouts, oldest first; the unknown exercise is in the third one (a brand new exercise is made before sending starts)
+const FILE_N = FIXTURE.split('\n').slice(0, 1).join('\n') + '\n' + nx(1, 'Plank').replace(',30,10,,,', ',,,,45,') + nx(2, 'Plank').replace(',30,10,,,', ',,,,45,') + nx(3, NEW_EX) + nx(4, 'Plank').replace(',30,10,,,', ',,,,45,');
+
+async function ownExercises() {
+  return (await admin.from('train_exercises').select('id,name_lt').eq('user_id', userId).eq('name_lt', NEW_EX).is('archived_at', null)).data!;
+}
+async function expectOneNewExercise() {
+  const ex = await ownExercises();
+  expect(ex).toHaveLength(1);
+  const alias = (await admin.from('train_exercise_aliases').select('exercise_id').eq('user_id', userId).eq('source', 'hevy').eq('external_name', NEW_EX).is('deleted_at', null)).data!;
+  expect(alias.map((a) => a.exercise_id)).toEqual([ex[0].id]);
+  const used = (await admin.from('train_workout_exercises').select('exercise_id').eq('user_id', userId).eq('exercise_id', ex[0].id).is('deleted_at', null)).data!;
+  expect(used).toHaveLength(1); // the workout of day 3 uses it
+  const strange = (await admin.from('train_exercises').select('id').eq('user_id', userId).ilike('name_lt', '%šoninis%').is('archived_at', null)).data!;
+  expect(strange).toHaveLength(1);
+}
+async function resetAll(page: Page) {
+  await signIn(page);
+  await undoAll(page);
+  // the earlier test's new exercise and alias are put away, so each test counts only its own
+  await admin.from('train_exercise_aliases').update({ deleted_at: new Date().toISOString() }).eq('user_id', userId).eq('external_name', NEW_EX).is('deleted_at', null);
+  await admin.from('train_exercises').update({ archived_at: new Date().toISOString() }).eq('user_id', userId).eq('name_lt', NEW_EX).is('archived_at', null);
+}
+
+test('"Create new", connection lost after some workouts, "Continue": one new exercise, all workouts and the alias point to it', async ({ page }) => {
+  await resetAll(page);
+  await page.goto('/train/importas');
+  let calls = 0;
+  await page.route('**/rest/v1/rpc/train_save_workout', (route) => (++calls > 1 ? route.abort() : route.continue()));
+  await pick(page, lt.hevy.pickFile, file('n.csv', FILE_N));
+  await btn(page, lt.hevy.mapNew).click();
+  await btn(page, lt.hevy.importButton).click();
+  await expect(page.getByText('⚠ ' + lt.hevy.interruptedTitle)).toBeVisible({ timeout: 30_000 });
+  expect(await ownExercises()).toHaveLength(1);
+  await page.unroute('**/rest/v1/rpc/train_save_workout');
+  await btn(page, lt.hevy.continueNow).click();
+  await expect(page.getByText('✓ ' + lt.hevy.doneTitle)).toBeVisible({ timeout: 30_000 });
+  expect(await live()).toBe(4);
+  await expectOneNewExercise();
+  await expect(page.getByText(lt.hevy.verifyOk)).toBeVisible();
+});
+
+test('"Create new", the exercise is made but its answer is lost: "Continue" uses it, no second exercise', async ({ page }) => {
+  await resetAll(page);
+  await page.goto('/train/importas');
+  let made = 0;
+  await page.route('**/rest/v1/train_exercises*', async (route) => {
+    if (route.request().method() !== 'POST' || ++made > 1) return route.continue();
+    await route.fetch(); // the server saves it...
+    await route.abort(); // ...but the phone never hears
+  });
+  await pick(page, lt.hevy.pickFile, file('n.csv', FILE_N));
+  await btn(page, lt.hevy.mapNew).click();
+  await btn(page, lt.hevy.importButton).click();
+  await expect(page.getByText('⚠ ' + lt.hevy.interruptedTitle)).toBeVisible({ timeout: 30_000 });
+  expect(await ownExercises()).toHaveLength(1);
+  await btn(page, lt.hevy.continueNow).click();
+  await expect(page.getByText('✓ ' + lt.hevy.doneTitle)).toBeVisible({ timeout: 30_000 });
+  expect(await live()).toBe(4);
+  await expectOneNewExercise();
+});
+
+test('"Create new", the alias answer is lost: "Continue" keeps the alias that exists', async ({ page }) => {
+  await resetAll(page);
+  await page.goto('/train/importas');
+  let n = 0;
+  await page.route('**/rest/v1/train_exercise_aliases*', async (route) => {
+    if (route.request().method() !== 'POST' || ++n > 1) return route.continue();
+    await route.fetch();
+    await route.abort();
+  });
+  await pick(page, lt.hevy.pickFile, file('n.csv', FILE_N));
+  await btn(page, lt.hevy.mapNew).click();
+  await btn(page, lt.hevy.importButton).click();
+  await expect(page.getByText('⚠ ' + lt.hevy.interruptedTitle)).toBeVisible({ timeout: 30_000 });
+  await btn(page, lt.hevy.continueNow).click();
+  await expect(page.getByText('✓ ' + lt.hevy.doneTitle)).toBeVisible({ timeout: 30_000 });
+  expect(await live()).toBe(4);
+  await expectOneNewExercise();
+});
+
+test('a workout the server refuses: the import is NOT done, it says what failed, and "try again" saves it without duplicates', async ({ page }) => {
+  await resetAll(page);
+  await page.goto('/train/importas');
+  let calls = 0;
+  await page.route('**/rest/v1/rpc/train_save_workout', (route) =>
+    ++calls === 2
+      ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ result: 'conflict', revision: 3, last_change_id: null }) })
+      : route.continue(),
+  );
+  await pick(page, lt.hevy.pickFile, file('n.csv', FILE_N));
+  await btn(page, lt.hevy.mapNew).click();
+  await btn(page, lt.hevy.importButton).click();
+  await expect(page.getByText('⚠ ' + lt.hevy.failedTitle(1))).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('✓ ' + lt.hevy.doneTitle)).toHaveCount(0);
+  await expect(page.getByText(/conflict/)).toBeVisible();
+  await assertFits(page, 44);
+  await shot(page, 'neirasyta', 'light');
+  expect(await live()).toBe(3);
+  const imp = (await admin.from('train_imports').select('counts').eq('user_id', userId).is('undone_at', null)).data!;
+  expect((imp[0].counts as { status: string }).status).toBe('running');
+  await page.goto('/train'); // still shown as unfinished
+  await expect(page.getByText('⚠ ' + lt.hevy.unfinishedBanner, { exact: false })).toBeVisible();
+  await page.goto('/train/importas');
+  await page.unroute('**/rest/v1/rpc/train_save_workout');
+  await pick(page, lt.hevy.continueSame, file('n.csv', FILE_N));
+  await btn(page, lt.hevy.importButton).click();
+  await expect(page.getByText('✓ ' + lt.hevy.doneTitle)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(lt.hevy.verifyOk)).toBeVisible();
+  expect(await live()).toBe(4);
+  const keys = (await admin.from('train_workouts_live').select('external_key').eq('user_id', userId)).data!.map((r) => r.external_key);
+  expect(new Set(keys).size).toBe(4);
+});
+
+test('a workout the server refuses, then "Try the unsaved ones again" on the same screen', async ({ page }) => {
+  await resetAll(page);
+  await page.goto('/train/importas');
+  let calls = 0;
+  await page.route('**/rest/v1/rpc/train_save_workout', (route) =>
+    ++calls === 2
+      ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ result: 'conflict', revision: 3, last_change_id: null }) })
+      : route.continue(),
+  );
+  await pick(page, lt.hevy.pickFile, file('n.csv', FILE_N));
+  await btn(page, lt.hevy.mapNew).click();
+  await btn(page, lt.hevy.importButton).click();
+  await expect(page.getByText('⚠ ' + lt.hevy.failedTitle(1))).toBeVisible({ timeout: 30_000 });
+  await btn(page, lt.hevy.retryFailed).click();
+  await expect(page.getByText('✓ ' + lt.hevy.doneTitle)).toBeVisible({ timeout: 30_000 });
+  expect(await live()).toBe(4);
+  expect((await admin.from('train_imports').select('id').eq('user_id', userId).is('undone_at', null)).data).toHaveLength(1);
+});
+
+test('a difference in the check table keeps the import open; trying again with a correct answer finishes it', async ({ page }) => {
+  await resetAll(page);
+  await page.goto('/train/importas');
+  await page.route('**/rest/v1/rpc/train_hevy_summary', async (route) => {
+    const r = await route.fetch();
+    const j = (await r.json()) as Record<string, unknown>;
+    await route.fulfill({ response: r, json: { ...j, sets: Number(j.sets) - 1 } });
+  });
+  await pick(page, lt.hevy.pickFile, file('n.csv', FILE_N));
+  await btn(page, lt.hevy.mapNew).click();
+  await btn(page, lt.hevy.importButton).click();
+  await expect(page.getByText('⚠ ' + lt.hevy.incompleteTitle)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(lt.hevy.verifyBad)).toBeVisible();
+  await expect(page.getByText('✓ ' + lt.hevy.doneTitle)).toHaveCount(0);
+  const imp = (await admin.from('train_imports').select('counts').eq('user_id', userId).is('undone_at', null)).data!;
+  expect((imp[0].counts as { status: string }).status).toBe('running');
+  await page.unroute('**/rest/v1/rpc/train_hevy_summary');
+  await btn(page, lt.hevy.retryFailed).click();
+  await expect(page.getByText('✓ ' + lt.hevy.doneTitle)).toBeVisible({ timeout: 30_000 });
+  expect(await live()).toBe(4);
+});
