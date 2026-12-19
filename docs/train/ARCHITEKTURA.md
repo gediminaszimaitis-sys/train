@@ -36,28 +36,69 @@ EAT – atskira programa; iki sujungimo ryšio nėra
 
 ## Duomenų modelis
 
-Bendra: `id uuid`, `user_id uuid`, `created_at`, `updated_at`. Vaikinės lentelės taip pat turi `user_id`, o išorinis raktas yra sudėtinis (`user_id`, `parent_id`), kad nebūtų galima prisijungti prie svetimo įrašo.
+Lentelės pagal migraciją `supabase/migrations/20261219100000_train_data_model.sql` (TR-1.1). `train_suggestions`, `train_week_plan` ir `train_notes` bus kuriamos savo užduotyse. Nežinoma reikšmė visur yra `null`, ne 0.
+
+Bendra: `id uuid`, `user_id uuid`, `created_at`, `updated_at`. Darbo lentelės (`train_workouts`, `train_workout_exercises`, `train_sets`, `train_cardio`) ID sukuriami telefone. Vaikinės lentelės turi `user_id`, o išorinis raktas yra sudėtinis (`user_id`, `parent_id`), kad nebūtų galima prisijungti prie svetimo įrašo.
 
 | Lentelė | Svarbiausi laukai |
 | --- | --- |
-| `train_exercises` | `user_id` (tuščias – bendras pratimas), `name_lt`, `kind` (strength, time, cardio), `load_kind` (external, per_hand, bodyweight, assisted, none), `equipment`, `step_kg` (įrangos svorio žingsnis; pradinė reikšmė iš `data/train/pratimai.csv`), `archived_at` |
-| `train_exercise_muscles` | `exercise_id`, `muscle`, `share` (1 arba 0,5) |
-| `train_exercise_aliases` | `user_id`, `source`, `external_name`, `exercise_id` |
+| `train_exercises` | `user_id` (tuščias – bendras pratimas), `name_lt`, `kind` (strength, time, cardio), `load_kind` (external, per_hand, bodyweight, assisted, none; `none` tik kardio), `equipment`, `step_kg` (įrangos svorio žingsnis; pradinė reikšmė iš `data/train/pratimai.csv`), `archived_at` |
+| `train_exercise_muscles` | `user_id` (kaip pratimo), `exercise_id`, `muscle` (17 kodų), `share` (1 arba 0,5), `deleted_at`. Daugiausia vienas pagrindinis raumuo; kardio raumenų neturi |
+| `train_exercise_aliases` | `user_id` (tuščias – bendras pavadinimas), `source` (hevy, manual), `external_name`, `exercise_id`, `deleted_at` |
 | `train_exercise_settings` | `user_id`, `exercise_id`, `rep_min`, `rep_max`, `target_rpe`, `rest_s`, `button_step_kg` (svorio − / + mygtukų žingsnis, pagal nutylėjimą 1,25), `step_kg` (neprivalomas savininko pakeitimas; tuščias – galioja `train_exercises.step_kg`) |
 | `train_routines` | `name`, `position`, `archived_at` |
-| `train_routine_exercises` | `routine_id`, `exercise_id`, `position`, `sets`, `superset_group`, `note` |
-| `train_workouts` | `name`, `status` (active, done), `started_at`, `ended_at`, `local_date`, `routine_id`, `session_rpe`, `note`, `source`, `external_key`, `revision`, `deleted_at` |
-| `train_workout_exercises` | `workout_id`, `exercise_id`, `position`, `superset_group`, `note`, `pain` |
-| `train_sets` | `workout_exercise_id`, `position`, `set_type` (warmup, normal, drop, failure), `weight_kg`, `reps`, `duration_s`, `rpe`, `completed_at` |
-| `train_cardio` | `workout_id` (gali būti tuščias), `exercise_id`, `type` (easy, tempo, interval, long), `started_at`, `local_date`, `duration_s`, `distance_m`, `avg_hr`, `max_hr`, `rpe`, `source`, `external_key`, `deleted_at` |
-| `train_suggestions` | `exercise_id`, `workout_id`, `rule_version`, `weight_kg`, `rep_min`, `rep_max`, `reason`, `origin` (rule, ai), `status` (proposed, accepted, rejected) |
-| `train_week_plan` | `weekday`, `kind` (strength, cardio, rest), `routine_id`, `valid_from` |
-| `train_imports` | `file_hash`, `source`, `counts`, `undone_at` |
-| `train_notes` | `workout_id` arba `week_start`, `body`, `origin` (owner, ai) |
+| `train_routine_exercises` | `routine_id`, `exercise_id`, `position`, `sets`, `superset_group`, `note`, `deleted_at` |
+| `train_workouts` | `name`, `status` (active, done), `started_at`, `ended_at`, `local_date`, `routine_id`, `session_rpe`, `note`, `source`, `external_key`, `import_id`, `revision`, `last_change_id`, `deleted_at`, `deleted_by` (owner, import) |
+| `train_workout_exercises` | `workout_id`, `exercise_id`, `position`, `superset_group`, `note`, `pain`, `deleted_at` |
+| `train_sets` | `workout_exercise_id`, `position`, `set_type` (warmup, normal, drop, failure), `weight_kg`, `reps`, `duration_s`, `rpe`, `completed_at`, `deleted_at` |
+| `train_cardio` | `workout_id` (gali būti tuščias), `exercise_id`, `type` (easy, tempo, interval, long), `started_at`, `local_date`, `duration_s`, `distance_m`, `avg_hr`, `max_hr`, `rpe`, `source`, `external_key`, `import_id`, `revision`, `last_change_id`, `deleted_at`, `deleted_by` |
+| `train_imports` | `source`, `file_hash`, `counts`, `undone_at` |
+| `train_suggestions`, `train_week_plan`, `train_notes` | Dar nesukurtos (P2, P3) |
 
-Ribos bazėje: svoris 0–1000, pakartojimai 0–1000, RPE 1–10 kas 0,5 (arba `null`), `ended_at ≥ started_at`. Unikalu: (`user_id`, `source`, `external_key`).
+Ribos bazėje: svoris 0–1000, pakartojimai 0–1000, RPE 1–10 kas 0,5 (arba `null`), `ended_at ≥ started_at`, baigta treniruotė turi pabaigą, `local_date` skaičiuoja serveris pagal Europe/Vilnius.
 
-Du skirtingi žingsniai: `button_step_kg` (`train_exercise_settings`) yra mygtukų − / + žingsnis, o įrangos žingsnis `step_kg` yra `train_exercises` (pradinė reikšmė iš `data/train/pratimai.csv`), o savininkas gali jį pakeisti `train_exercise_settings.step_kg`. Svorio siūlymai naudoja įrangos žingsnį: pirma `train_exercise_settings.step_kg`, jei jo nėra – `train_exercises.step_kg`. Jų nesumaišyti. Lentelės bus kuriamos TR-1.1; čia tik duomenų modelio aprašas.
+### Bendri ir savi pratimai
+- Pratimas su tuščiu `user_id` yra bendras: jį mato visi prisijungę, keičia tik migracija. Programa negali sukurti, pakeisti, archyvuoti ar ištrinti bendro pratimo, jo raumenų ar bendro pavadinimo.
+- Treniruotėje, rutinoje, nustatymuose, kardio ir pavadinimuose galima naudoti tik bendrą arba savo pratimą. Tai tikrina trigeris (sudėtinis raktas bendro pratimo neapima). Treniruotėse ir rutinose negalima kardio pratimo, kardio įraše – tik kardio pratimas.
+- Pradiniai pratimai (62: 56 jėgos, 2 laiko, 4 kardio) yra migracijoje; ID pastovūs (iš Hevy pavadinimo). Katalogo pakeitimas po pritaikymo – nauja migracija.
+- Savo pratimas gali turėti to paties pavadinimo savo pavadinimą kaip bendras Hevy pavadinimas; ieškant pirmenybė savininko pavadinimui.
+
+### Šalinimas ir atkūrimas
+- Programa neturi `DELETE` teisės jokioje lentelėje. Pašalinta serija, pratimas, rutinos pratimas, kardio įrašas, raumuo ar pavadinimas lieka su `deleted_at`; skaitymas jų nerodo.
+- Treniruotė siunčiama visa: kas dingo iš siunčiamų duomenų, gauna `deleted_at` (pratimo serijos kartu); kas vėl siunčiama, atgyja. Visa treniruotė ir kardio ištrinami ar atkuriami funkcijomis `train_set_workout_deleted` ir `train_set_cardio_deleted`; vidus nekeičiamas.
+- `position` nėra unikalus: tvarka yra (`position`, `created_at`, `id`). Taip perkėlimas, apkeitimas ar grąžinimas niekada neužkliūva už pašalintos eilutės.
+
+### Ištrintos treniruotės vidus nerodomas
+Ištrynus treniruotę žymima tik ji (kad atkūrimas viską grąžintų kaip buvo), o jos pratimai, serijos ir kardio lieka be `deleted_at`. **Taisyklė: kardio, serija ar pratimas, kurio treniruotė ištrinta, niekur nerodomas ir neskaičiuojamas.** Todėl istorija, grafikai, savaitės skaičiavimai, eksportas, Claude jungtis ir bet kuri kita užklausa (TR-1.3, TR-1.6, TR-2.1 ir vėlesnės) skaito ne lenteles, o rodinius `train_workouts_live`, `train_workout_exercises_live`, `train_sets_live`, `train_cardio_live`. Jie slepia ir pašalintas eilutes, ir viską ištrintos treniruotės viduje; kardio be treniruotės lieka. Jie sukurti su `security_invoker`, todėl RLS galioja. Bazės testas tikrina, kad ištrynus kardio dingsta iš rodinio, o atkūrus grįžta.
+
+### Importo atšaukimas
+- Unikalu (`user_id`, `source`, `external_key`), **išskyrus** eilutes su `deleted_by = 'import'`. Atšaukus importą (TR-1.2) pažymimos tik dar negrąžintos eilutės: `deleted_at`, `deleted_by = 'import'`. Jų raktas atlaisvinamas, todėl tas pats failas gali būti importuotas iš naujo.
+- Ranka ištrinta treniruotė turi `deleted_by = 'owner'` ir išlaiko raktą, todėl pakartotas importas jos negrąžina: raktas užimtas, importas ją praleidžia. Importas ją atpažįsta pagal eilutę su tuo raktu ir `deleted_by = 'owner'`.
+- Atšaukto importo eilutė neatkuriama (`not_restorable`); `train_imports` to paties failo (`file_hash`) antras įrašas leidžiamas tik po `undone_at`.
+
+### Treniruotės siuntimas ir konfliktas
+Rašoma tik funkcijomis `train_save_workout`, `train_save_cardio`, `train_set_workout_deleted`, `train_set_cardio_deleted`; tiesioginis rašymas į darbo lenteles atmetamas. Jos veikia prisijungusio naudotojo teisėmis (RLS galioja), `user_id` imamas iš `auth.uid()`, o duomenyse jis ignoruojamas. Viskas vienoje transakcijoje.
+
+**Siuntimas turi būti pilnas.** `exercises` ir `cardio` laukai visada privalo būti sąrašai, o kiekvienas pratimas privalo turėti `sets` sąrašą. Trūkstamas laukas arba ne sąrašas (`null`, objektas, tekstas) atmeta visą siuntimą su klaida ir nieko nekeičia, nes kitaip jis reikštų „viskas pašalinta“. Aiškiai tuščias `[]` leidžiamas ir reiškia „nėra“: ankstesnės eilutės pažymimos `deleted_at`. Tas pats serijos ar pratimo ID dviejuose vietose viename siuntime irgi atmetamas.
+
+**Serija gali pereiti prie kito pratimo tos pačios treniruotės viduje.** Pakeitus pratimą po pažymėtos serijos, ekranas nepažymėtas serijas perkelia prie naujo pratimo su tais pačiais ID. Funkcija atnaujina serijos `workout_exercise_id`, jei ankstesnis jos pratimo įrašas priklauso tam pačiam naudotojui ir tai pačiai treniruotei, ir seriją atgaivina. Serija iš kitos treniruotės (net savo) ar kito naudotojo atmetama. Po siuntimo kiekviena treniruotės serija, kurios siunčiamuose duomenyse nebėra jokiame pratimuje, pažymima ištrinta; serija visada lieka viena eilutė.
+
+Kiekvienas siuntimas turi `change_id` (naujas UUID) ir `base_revision`. Atsakymas: `{ result, revision, last_change_id }`.
+
+| `result` | Reikšmė |
+| --- | --- |
+| `saved` | Įrašyta, `revision` padidėjo 1 |
+| `duplicate` | Šis `change_id` jau įrašytas; nieko nepakeista |
+| `conflict` | `base_revision` ne serverio; nieko nepakeista |
+| `deleted` | Treniruotė ištrinta; pirma atkurti |
+| `not_found`, `not_restorable` | Ištrynimo ir atkūrimo funkcijoms |
+
+**Taisyklė telefonui (TR-1.5): dingęs atsakymas nėra konfliktas su savimi.** Telefonas kiekvieną išsiųstą, bet nepatvirtintą pakeitimą laiko kaip (`change_id`, `base_revision`). Gavęs `conflict`, lygina:
+1. Jei `last_change_id` yra vienas iš šio telefono nepatvirtintų `change_id` ir `revision` = to pakeitimo `base_revision` + 1, tai serveris turi telefono paties ankstesnį siuntimą (atsakymas dingo). Telefonas pažymi jį patvirtintu, perima `revision` kaip naują `base_revision`, siunčia dabartinę būseną su nauju `change_id` ir **neklausia savininko**.
+2. Kitu atveju pakeitimą padarė kitas įrenginys: savininkas renkasi versiją, o atmesta versija 30 dienų lieka telefone.
+Konflikto atsakymas nieko nekeičia. Kelių nepatvirtintų siuntimų grandinėje taisyklė taikoma paskutiniam, kurį serveris matė.
+
+Du skirtingi žingsniai: `button_step_kg` (`train_exercise_settings`) yra mygtukų − / + žingsnis, o įrangos žingsnis `step_kg` yra `train_exercises` (pradinė reikšmė iš `data/train/pratimai.csv`), o savininkas gali jį pakeisti `train_exercise_settings.step_kg`. Svorio siūlymai naudoja įrangos žingsnį: pirma `train_exercise_settings.step_kg`, jei jo nėra – `train_exercises.step_kg`. Jų nesumaišyti.
 
 Kūno svorį ir apimtis registruoja EAT. TRAIN jų neregistruoja ir lentelės nekuria; po sujungimo skaitys iš EAT `measurements`.
 

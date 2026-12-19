@@ -31,7 +31,7 @@ P1 – būtina pereiti nuo Hevy. P2 – patarėjas ir Claude jungtis. P3 – pla
 
 | Nr. | Funkcija | Priėmimo kriterijus | Etapas |
 | --- | --- | --- | --- |
-| K1 | Pratimų sąrašas | 61 pradinis pratimas iš `data/train/pratimai.csv` su lietuviškais pavadinimais ir raumenimis; paieška be lietuviškų raidžių ir pagal Hevy pavadinimą | P1 |
+| K1 | Pratimų sąrašas | 62 pradiniai pratimai iš `data/train/pratimai.csv` (56 jėgos, 2 laiko, 4 kardio) su lietuviškais pavadinimais; jėgos ir laiko pratimai turi raumenis, kardio – ne; paieška be lietuviškų raidžių ir pagal Hevy pavadinimą | P1 |
 | K2 | Savi pratimai | Sukuriami treniruotės metu per 20 s | P1 |
 | K3 | Pratimo nustatymai | Pakartojimų ribos, tikslinis RPE, poilsio laikas, svorio − / + mygtukų žingsnis (pagal nutylėjimą 1,25 kg; tai ne įrangos žingsnis `step_kg`, žr. „Treniruotės ekranas“) | P1 |
 | K4 | Rutinos | Sukuriamos iš nulio arba iš atliktos treniruotės | P1 |

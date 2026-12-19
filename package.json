@@ -9,11 +9,12 @@
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
     "test": "jest",
-    "check": "npm run typecheck && npm run lint && npm run test",
+    "check": "npm run typecheck && npm run lint && npm run db:seed:check && npm run test",
     "build:web": "expo export --platform web && node scripts/postbuild-web.mjs",
     "test:e2e": "playwright test",
+    "db:seed:check": "node scripts/make-exercise-seed.mjs --check",
     "db:types": "node scripts/db-types.mjs",
-    "test:db": "node --test scripts/test-db.mjs",
+    "test:db": "node --test scripts/test-db.mjs scripts/test-db-model.mjs",
     "test:e2e:auth": "node scripts/e2e-auth.mjs"
   },
   "dependencies": {
