@@ -58,9 +58,10 @@ Sukurti:
 - Raumenų priskyrimą parodyti savininkui peržiūrėti.
 - **Baigta, kai:** testai apima `null`, svetimo įrašo prijungimą, pakartotą siuntimą ir `revision` konfliktą.
 
-### [~] TR-1.2 Hevy importas (H1)
+### [x] TR-1.2 Hevy importas (H1)
 - A dalis (bazė ir skaičiavimai): padaryta, sujungta (PR #10), migracija pritaikyta tikroje bazėje.
-- B dalis (ekranai, siuntimas, tęsimas, atšaukimas, patikros lentelė, duomenų kopija, e2e): padaryta, laukia savininko patvirtinimo ir bandymo telefone. Kol iPhone neišbandytas, failo pasirinkimas, kopijos išsaugojimas iš pradžios ekrano programos ir budėjimas importo metu nelaikomi veikiančiais.
+- B dalis (ekranai, siuntimas, tęsimas, atšaukimas, patikros lentelė, duomenų kopija, e2e): padaryta, sujungta (PR #11), patikrinta savininko tikru failu kompiuteryje.
+- **Nepatikrinta iPhone programoje:** failo pasirinkimas, ekrano budėjimas importo metu, nebaigto importo juostelė po programos uždarymo. Kol neišbandyta, jų nelaikyti veikiančiais.
 - Pirma testai su `src/train/__tests__/fixtures/hevy-pavyzdys.csv`. Tikrą failą savininkas įkelia per programos ekraną.
 - **Baigta, kai:** peržiūros skaičiai sutampa su savininko turimais patikros skaičiais, o antras importas prideda 0 įrašų.
 
