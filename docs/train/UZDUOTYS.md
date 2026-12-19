@@ -58,7 +58,8 @@ Sukurti:
 - Raumenų priskyrimą parodyti savininkui peržiūrėti.
 - **Baigta, kai:** testai apima `null`, svetimo įrašo prijungimą, pakartotą siuntimą ir `revision` konfliktą.
 
-### [ ] TR-1.2 Hevy importas (H1)
+### [~] TR-1.2 Hevy importas (H1)
+- A dalis (bazė ir skaičiavimai): padaryta, laukia savininko patvirtinimo. B dalis (ekranai, siuntimas, kopija, e2e): dar ne.
 - Pirma testai su `src/train/__tests__/fixtures/hevy-pavyzdys.csv`. Tikrą failą savininkas įkelia per programos ekraną.
 - **Baigta, kai:** peržiūros skaičiai sutampa su savininko turimais patikros skaičiais, o antras importas prideda 0 įrašų.
 

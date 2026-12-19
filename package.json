@@ -14,7 +14,7 @@
     "test:e2e": "playwright test",
     "db:seed:check": "node scripts/make-exercise-seed.mjs --check",
     "db:types": "node scripts/db-types.mjs",
-    "test:db": "node --test scripts/test-db.mjs scripts/test-db-model.mjs",
+    "test:db": "node --test scripts/test-db.mjs scripts/test-db-model.mjs scripts/test-db-import.mjs",
     "test:e2e:auth": "node scripts/e2e-auth.mjs"
   },
   "dependencies": {
