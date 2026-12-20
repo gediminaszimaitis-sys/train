@@ -157,6 +157,12 @@ Kūno svorį ir apimtis registruoja EAT. TRAIN jų neregistruoja ir lentelės ne
 
 Istorija nekeičiama atgaline data: pakeitus pratimo raumenis perskaičiuojami grafikai, bet ne įrašytos serijos.
 
+## „Ką dariau paskutinį kartą“ (TR-1.4)
+
+- `train_last_sets(p_exercise_ids)` – tik skaitoma, `security invoker`, skaito tik `*_live` rodinius ir tik baigtas (`done`) treniruotes. Kiekvienam pratimui grąžina visas paskutinės baigtos treniruotės serijas (su tipu, trukme, RPE, data); apšilimo serijos pažymėtos `set_type`. Be sąrašo – visi naudotojo pratimai.
+- Greitis (3000 treniruočių, 60 000 serijų, `npm run measure:last-sets`, `authenticated` rolė su RLS): visi pratimai ~150 ms be statistikos ir ~70 ms po `ANALYZE`; vienas pratimas ~30 ms. Funkcija turi `enable_bitmapscan = off`, nes be statistikos planuotojas pasirinkdavo planą, trunkantį sekundes.
+- Telefonas atsisiunčia visų savininko pratimų skaičius iš anksto (veikia be ryšio ir pakeitus pratimą). Dar neišsiųsta vietinė treniruotė laikoma naujesne už serverio.
+
 ## Claude jungtis
 
 Atskira TRAIN jungtis: Supabase Edge Function su OAuth 2.1 ir sutikimo puslapiu. Vadovas: https://supabase.com/docs/guides/ai-tools/byo-mcp. Sujungus programas, įrankiai perkeliami į bendrą jungtį, todėl jau dabar turi priešdėlį.
