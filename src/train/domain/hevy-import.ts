@@ -368,7 +368,7 @@ export function planImport(input: PlanInput): ImportPlan {
     let status: WorkoutStatus;
     if (state === 'present') status = 'present';
     else if (state === 'owner_deleted') status = 'owner_deleted';
-    else if (skipKeys.has(key)) status = 'skipped';
+    else if (skipKeys.has(`hevy:${key}`)) status = 'skipped';
     else if (problems.length > 0 || unmatchedUnique.length > 0) status = 'blocked';
     else status = 'ready';
     const ready = status === 'ready' && start && end;

@@ -9,7 +9,7 @@ import { onOnline } from '@/platform/network';
 import { pickTextFile } from '@/platform/file-io';
 import { useTheme } from '@/theme/use-theme';
 import {
-  countSaved, createExercise, currentUserId, DataError, hevySummary, linkAlias, listImports, loadCatalogue, loadExercise, loadExisting, pickUnfinished,
+  countSaved, createExercise, currentUserId, DataError, hevySummary, linkAlias, listImports, loadCatalogue, loadExercise, loadExisting, loadTrainSpans, pickUnfinished,
   sendWorkouts, setImportCounts, startImport, undoImport, type Catalogue, type ExerciseOption, type ImportRow,
 } from '../data/hevy-import-client';
 import { clearImportMarker, getImportMarker, setImportMarker } from '../data/import-marker';
@@ -18,6 +18,9 @@ import {
   compareTotals, exerciseIdFor, planImport, type CatalogueEntry, type CheckLine, type ExerciseChoice, type ExistingState, type ImportPlan, type Issue, type Kind,
 } from '../domain/hevy-import';
 import { expectedAfterImport, fileHash, summarizePlan } from '../domain/import-flow';
+import { findOverlaps, mergeSpans, phoneSpans, skipKeysFor, type Overlap, type TrainSpan } from '../domain/hevy-overlap';
+import { formatVilniusDateTime } from '../domain/history';
+import { useWorkoutsOptional } from '../data/workouts';
 import { localDateOf } from '../domain/vilnius-time';
 import { normalizeSearch } from '../domain/numbers';
 import { lt as lt0 } from '@/i18n/lt';
@@ -30,7 +33,7 @@ const MAX_LINES = 20;
 type Mapping = { type: 'existing'; option: ExerciseOption } | { type: 'new'; kind: Kind } | { type: 'skip' };
 type Phase = 'checking' | 'idle' | 'reading' | 'preview' | 'sending' | 'interrupted' | 'incomplete' | 'done' | 'error' | 'offline';
 type Mode = { kind: 'new' } | { kind: 'same'; row: ImportRow } | { kind: 'continue'; row: ImportRow };
-type Loaded = { text: string; hash: string; catalogue: Catalogue; existing: Record<string, ExistingState>; unmatched: ImportPlan['unmatched'] };
+type Loaded = { text: string; hash: string; catalogue: Catalogue; existing: Record<string, ExistingState>; unmatched: ImportPlan['unmatched']; serverSpans: TrainSpan[] };
 type Unfinished = { row: ImportRow; saved: number | null };
 type Verify = { state: 'checking' } | { state: 'error' } | { state: 'ready'; lines: CheckLine[] };
 
@@ -56,6 +59,10 @@ export function ImportScreen() {
   const [mode, setMode] = useState<Mode>({ kind: 'new' });
   const [mapping, setMapping] = useState<Record<string, Mapping>>({});
   const [markWarm, setMarkWarm] = useState(false);
+  const [include, setInclude] = useState<Record<string, boolean>>({});
+  const [frozenSkip, setFrozenSkip] = useState<string[] | null>(null);
+  const ws = useWorkoutsOptional();
+  const phone = ws?.unsent;
   const [notice, setNotice] = useState<string | null>(null);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [saved, setSaved] = useState(0);
@@ -119,10 +126,14 @@ export function ImportScreen() {
     const open = loaded.unmatched.filter((u) => !mapping[u.name]);
     const choices = { ...mine };
     for (const u of open) choices[u.name] = planChoices({ [u.name]: { type: 'new', kind: u.guess } })[u.name];
-    const plan = planImport({ ...input, choices, existing: loaded.existing });
+    // Hevy workouts that overlap in time with TRAIN ones (on the server or finished on this phone) are left out unless chosen.
+    const first = planImport({ ...input, choices, existing: loaded.existing });
+    const overlaps = findOverlaps(first.workouts, mergeSpans(loaded.serverSpans, phoneSpans(phone ?? [])));
+    const skipKeys = skipKeysFor(overlaps, include);
+    const plan = skipKeys.length > 0 ? planImport({ ...input, choices, existing: loaded.existing, skipKeys }) : first;
     const whole = planImport({ ...input, choices, existing: {} });
-    return { plan, whole, unmatched: loaded.unmatched };
-  }, [loaded, importId, mapping, markWarm]);
+    return { plan, whole, unmatched: loaded.unmatched, overlaps, skipKeys };
+  }, [loaded, importId, mapping, markWarm, include, phone]);
   const plan: ImportPlan | null = plans?.plan ?? null;
   const whole: ImportPlan | null = plans?.whole ?? null;
 
@@ -144,12 +155,14 @@ export function ImportScreen() {
         setPhase('idle');
         return setNotice(lt.hevy.notSameFile);
       }
-      const [catalogue, existing] = await Promise.all([loadCatalogue(sb), loadExisting(sb)]);
+      const [catalogue, existing, serverSpans] = await Promise.all([loadCatalogue(sb), loadExisting(sb), loadTrainSpans(sb)]);
       setMode(open ? (open.file_hash === hash ? { kind: 'same', row: open } : { kind: 'continue', row: open }) : { kind: 'new' });
       setMapping({});
       setMarkWarm(false);
+      setInclude({});
+      setFrozenSkip(null);
       const names = planImport({ csv: r.file.text, importId: PREVIEW_ID, catalogue: catalogue.entries, choices: {}, existing }).unmatched;
-      setLoaded({ text: r.file.text, hash, catalogue, existing, unmatched: names });
+      setLoaded({ text: r.file.text, hash, catalogue, existing, unmatched: names, serverSpans });
       setPhase('preview');
     } catch (e) {
       setPhase(e instanceof DataError && e.network ? 'offline' : 'error');
@@ -215,7 +228,10 @@ export function ImportScreen() {
 
       // 3. What is already saved (read fresh: a retry must not send it again), then send the rest.
       const existing = await loadExisting(sb);
-      const real = planImport({ csv: loaded.text, importId: id, catalogue: loaded.catalogue.entries, choices, existing, markWarmups: markWarm });
+      // The left-out overlapping workouts are fixed now and stay the same for the check after the import.
+      const skipKeys = plans!.skipKeys;
+      setFrozenSkip(skipKeys);
+      const real = planImport({ csv: loaded.text, importId: id, catalogue: loaded.catalogue.entries, choices, existing, markWarmups: markWarm, skipKeys });
       const items = real.workouts.filter((w) => w.status === 'ready' && w.payload).map((w) => ({ key: w.key, payload: w.payload! }));
       setProgress({ done: 0, total: items.length });
       const out = await sendWorkouts(sb, items, { onProgress: (done, total) => setProgress({ done, total }), shouldStop: () => stopRef.current });
@@ -229,7 +245,7 @@ export function ImportScreen() {
       if (out.failed.length > 0) return setPhase('incomplete');
       // ... or while the check table has a difference. The check needs the connection too: without it the import stays open.
       setVerify({ state: 'checking' });
-      const lines = await verifyNow(sb, loaded.text, id, loaded.catalogue.entries, choices, existing, markWarm);
+      const lines = await verifyNow(sb, loaded.text, id, loaded.catalogue.entries, choices, existing, markWarm, skipKeys);
       setVerify({ state: 'ready', lines });
       if (lines.some((l) => !l.ok)) return setPhase('incomplete');
       await setImportCounts(sb, id, { status: 'done', planned, rows: plan.counts.rows, saved: nowSaved, finished_at: new Date().toISOString() });
@@ -256,11 +272,11 @@ export function ImportScreen() {
     setVerify({ state: 'checking' });
     try {
       const existing = await loadExisting(sb);
-      setVerify({ state: 'ready', lines: await verifyNow(sb, loaded.text, activeId ?? PREVIEW_ID, loaded.catalogue.entries, finalChoices, existing, markWarm) });
+      setVerify({ state: 'ready', lines: await verifyNow(sb, loaded.text, activeId ?? PREVIEW_ID, loaded.catalogue.entries, finalChoices, existing, markWarm, frozenSkip ?? plans?.skipKeys ?? []) });
     } catch {
       setVerify({ state: 'error' });
     }
-  }, [sb, loaded, finalChoices, activeId, markWarm]);
+  }, [sb, loaded, finalChoices, activeId, markWarm, frozenSkip, plans]);
 
   // ------------------------------------------------------------------ undo
   async function undo(id: string, includeEdited: boolean) {
@@ -344,6 +360,7 @@ export function ImportScreen() {
           <Text accessibilityRole="header" style={[styles.big, { color: colors.text }]}>{'✓ ' + lt.hevy.doneTitle}</Text>
           <Text style={{ color: colors.text }}>{lt.hevy.doneBody(saved)}</Text>
           <Muted>{lt.hevy.historyNote}</Muted>
+          {frozenSkip && frozenSkip.length > 0 ? <Muted>{lt.hevy.skippedNote(frozenSkip.length)}</Muted> : null}
         </Card>
         {failed.length > 0 ? (
           <Card label={lt.hevy.failedTitle(failed.length)}>
@@ -371,6 +388,9 @@ export function ImportScreen() {
         options={loaded.catalogue.options}
         markWarm={markWarm}
         setMarkWarm={setMarkWarm}
+        overlaps={plans!.overlaps}
+        include={include}
+        setInclude={setInclude}
         notice={notice}
         onImport={() => void run()}
         onBack={() => { setLoaded(null); setPhase('idle'); }}
@@ -427,8 +447,9 @@ export function ImportScreen() {
 const trim = (v: string) => (v.includes('.') ? v.replace(/\.?0+$/, '') : v);
 
 /** The file against the server: what the file promises for its workouts against `train_hevy_summary`. */
-async function verifyNow(sb: SupabaseClient, csv: string, importId: string, catalogue: CatalogueEntry[], choices: Record<string, ExerciseChoice>, existing: Record<string, ExistingState>, markWarmups: boolean): Promise<CheckLine[]> {
-  const exp = expectedAfterImport({ csv, importId, catalogue, choices, markWarmups }, existing);
+async function verifyNow(sb: SupabaseClient, csv: string, importId: string, catalogue: CatalogueEntry[], choices: Record<string, ExerciseChoice>, existing: Record<string, ExistingState>, markWarmups: boolean, skipKeys: string[]): Promise<CheckLine[]> {
+  // Workouts left out because they overlap TRAIN ones are not expected on the server: that is not a difference.
+  const exp = expectedAfterImport({ csv, importId, catalogue, choices, markWarmups, skipKeys }, existing);
   return compareTotals(exp.totals, await hevySummary(sb, exp.keys));
 }
 
@@ -493,7 +514,7 @@ function VerifyTable({ verify, onRetry }: { verify: Verify | null; onRetry: () =
 // ---------------------------------------------------------------------- preview
 function Preview(props: {
   plan: ImportPlan; whole: ImportPlan; unmatched: ImportPlan['unmatched']; mode: Mode; mapping: Record<string, Mapping>; setMapping: (m: Record<string, Mapping>) => void; options: ExerciseOption[];
-  markWarm: boolean; setMarkWarm: (v: boolean) => void; notice: string | null; onImport: () => void; onBack: () => void;
+  markWarm: boolean; setMarkWarm: (v: boolean) => void; overlaps: Overlap[]; include: Record<string, boolean>; setInclude: (v: Record<string, boolean>) => void; notice: string | null; onImport: () => void; onBack: () => void;
 }) {
   const { colors } = useTheme();
   const { plan, mapping } = props;
@@ -527,11 +548,31 @@ function Preview(props: {
         {sum.presentCount > 0 ? <Muted>{lt.hevy.summaryPresent(sum.presentCount)}</Muted> : null}
         {sum.ownerDeletedCount > 0 ? <Muted>{lt.hevy.summaryOwnerDeleted(sum.ownerDeletedCount)}</Muted> : null}
         {sum.blockedCount > 0 ? <Muted>{lt.hevy.summaryBlocked(sum.blockedCount)}</Muted> : null}
+        {sum.skippedCount > 0 ? <Muted>{lt.hevy.summarySkipped(sum.skippedCount)}</Muted> : null}
         {props.mode.kind === 'continue' ? <Muted>{lt.hevy.continuesNote(sum.presentCount)}</Muted> : null}
         <Btn variant="primary" label={lt.hevy.importButton} disabled={reason !== null} onPress={props.onImport} />
         {reason ? <Text accessibilityLiveRegion="polite" style={{ color: colors.textMuted }}>{reason}</Text> : null}
         {props.notice ? <Text accessibilityRole="alert" style={{ color: colors.danger, fontWeight: '600' }}>{'⚠ ' + props.notice}</Text> : null}
       </Card>
+
+      {props.overlaps.length > 0 ? (
+        <View style={{ gap: 8 }}>
+          <SectionTitle>{lt.hevy.overlapTitle(props.overlaps.length)}</SectionTitle>
+          <Muted>{lt.hevy.overlapHint}</Muted>
+          {props.overlaps.map((o) => {
+            const on = !!props.include[o.key];
+            const when = (a: string, b: string | null) => formatVilniusDateTime(a) + (b ? ' – ' + formatVilniusDateTime(b).slice(11) : '');
+            return (
+              <Card key={o.key} label={o.title || 'Treniruotė'}>
+                <Text style={{ color: colors.text, fontWeight: '700' }}>{lt.hevy.overlapHevy(o.title, when(o.startedAt, o.endedAt))}</Text>
+                {o.train.map((t) => <Muted key={t.id}>{lt.hevy.overlapTrain(t.name, when(t.startedAt, t.endedAt), t.where === 'phone')}</Muted>)}
+                <Text style={{ color: colors.text }}>{on ? lt.hevy.overlapWillImport : lt.hevy.overlapWillSkip}</Text>
+                <Btn label={on ? lt.hevy.overlapSkip : lt.hevy.overlapImport} onPress={() => props.setInclude({ ...props.include, [o.key]: !on })} />
+              </Card>
+            );
+          })}
+        </View>
+      ) : null}
 
       {props.unmatched.length > 0 ? (
         <View style={{ gap: 8 }}>
