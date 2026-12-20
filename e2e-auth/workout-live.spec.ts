@@ -260,13 +260,15 @@ test('finished with no connection: it waits on the phone and is sent exactly onc
     await btn(page, lt.live.finishConfirm).click();
     await expect(page.getByText(lt.live.doneTitle)).toBeVisible();
     await btn(page, lt.live.doneToday).click();
+    await expect(page).toHaveURL(/\/train$/); // the tab has really changed before the reload (otherwise the reload lands on the workout tab)
     await expect(page.getByText(lt.work.unsentTitle)).toBeVisible();
     expect(await serverWorkouts(u)).toHaveLength(0);
     // reload: still on the phone
     await page.reload();
     await expect(page.getByText(lt.work.unsentTitle)).toBeVisible({ timeout: 15_000 });
     await page.unroute('**/rest/v1/rpc/train_save_workout');
-    await btn(page, lt.work.sendNow).click();
+    // the app may send by itself the moment the route is gone: then there is no button, and the result is the same
+    await btn(page, lt.work.sendNow).click({ timeout: 3000 }).catch(() => undefined);
     await expect.poll(async () => (await serverWorkouts(u)).length, { timeout: 20_000 }).toBe(1);
     await expect(page.getByText(lt.work.unsentTitle)).toHaveCount(0, { timeout: 20_000 });
     await page.waitForTimeout(3000);
