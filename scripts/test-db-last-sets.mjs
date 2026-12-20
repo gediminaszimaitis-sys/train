@@ -106,6 +106,12 @@ describe('train_last_sets', () => {
     assert.deepEqual((await last(a, [row])).map((r) => r.reps), [5]);
   });
 
+  it('an exercise twice in one workout: the sets of both entries come back', async () => {
+    const BIG = uuidV5('exercise:Dumbbell Row');
+    await save(a, payload({ started: '2026-12-16T06:00:00Z', exercises: [ex(BIG, 0, sets([100, 5])), ex(BIG, 1, sets([90, 6], [90, 7]))] }));
+    assert.deepEqual((await last(a, [BIG])).map((r) => [r.exercise_position, r.reps]), [[0, 5], [1, 6], [1, 7]]);
+  });
+
   it('another user sees nothing of it', async () => {
     assert.deepEqual(await last(b), []);
     assert.deepEqual(await last(b, [BENCH, SQUAT]), []);
