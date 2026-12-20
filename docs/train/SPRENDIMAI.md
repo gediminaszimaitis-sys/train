@@ -98,6 +98,7 @@
 | 2026-12-20 | Telefonas prisimena paskutinio prisijungusio naudotojo ID (`train.auth.lastUserId`); užmirštamas tik savininkui pačiam atsijungus | Serveriui atmetus sesiją raktas pašalinamas, bet neišsiųstos ir vykstanti treniruotės lieka matomos, registruoti galima toliau, istorija ir rutinos rodomos iš telefono kopijos |
 | 2026-12-20 | Siuntimo klaidos: 5xx, 408, 429, PGRST000–003, 08xxx, 53xxx, 57xxx, 40001, 40P01 – „vėliau“; 42501/28000/401 – „reikia prisijungti“ tik jei galiojančios sesijos nebėra, kitaip serverio „ne“; PGRST202 – „Duomenų bazė dar neatnaujinta“ | Laikina klaida niekada netampa „Serveris nepriėmė“ |
 | 2026-12-20 | Baigiant ir atšaukiant treniruotę pirma laukiama, kol visi pakeitimai įrašyti telefone (`WorkoutSession.finish/cancel`) | Varnelė ir iškart „Baigti“ nebepraranda serijos |
+| 2026-12-20 | Hevy treniruotė „laike persidengia“ su TRAIN treniruote, kai jų laiko tarpai turi bendro laiko (susiliečiantys galai – ne); tarpas be pabaigos laikomas tašku. Lyginama su serverio (`source = train`, baigtos) ir telefono baigtomis neišsiųstomis. Tokios Hevy treniruotės pagal nutylėjimą neimportuojamos (būsena `skipped`), sąraše kiekvieną galima pasirinkti; pasirinkimas užfiksuojamas importo pradžioje. Patikros lentelė praleistų nelaiko klaida | Ta pati treniruotė vienu metu registruota ir TRAIN, ir Hevy duplikuotųsi; savininkas sprendžia pats |
 
 ## Bendro karkaso pakeitimai
 

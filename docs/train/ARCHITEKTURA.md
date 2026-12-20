@@ -163,6 +163,12 @@ Istorija nekeičiama atgaline data: pakeitus pratimo raumenis perskaičiuojami g
 - Greitis (3000 treniruočių, 60 000 serijų, `npm run measure:last-sets`, `authenticated` rolė su RLS): visi pratimai ~150 ms be statistikos ir ~70 ms po `ANALYZE`; vienas pratimas ~30 ms. Funkcija turi `enable_bitmapscan = off`, nes be statistikos planuotojas pasirinkdavo planą, trunkantį sekundes.
 - Telefonas atsisiunčia visų savininko pratimų skaičius iš anksto (veikia be ryšio ir pakeitus pratimą). Dar neišsiųsta vietinė treniruotė laikoma naujesne už serverio.
 
+## Hevy importas ir TRAIN treniruotės (TR-1.4)
+
+- `src/train/domain/hevy-overlap.ts`: laiko persidengimas (`spansOverlap`), serverio ir telefono treniruočių sujungimas (`mergeSpans`, kartą skaičiuojama ir išsiųsta, bet dar telefone esanti), `findOverlaps` (tik tos Hevy treniruotės, kurios būtų importuotos), `skipKeysFor`.
+- Serverio treniruotes skaito `loadTrainSpans` (`train_workouts_live`, `source = train`, `done`); telefono – `phoneSpans(unsent)`.
+- Praleistos treniruotės į `planImport` perduodamos `skipKeys` (būsena `skipped`, be `payload`), todėl `expectedAfterImport` jų nelaukia ir patikros lentelėje jos klaida nelaikomos.
+
 ## Claude jungtis
 
 Atskira TRAIN jungtis: Supabase Edge Function su OAuth 2.1 ir sutikimo puslapiu. Vadovas: https://supabase.com/docs/guides/ai-tools/byo-mcp. Sujungus programas, įrankiai perkeliami į bendrą jungtį, todėl jau dabar turi priešdėlį.
