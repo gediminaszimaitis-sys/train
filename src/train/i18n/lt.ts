@@ -628,6 +628,8 @@ export const trainLt = {
     signOut: "Atsijungti",
     reloginBanner: "Prisijunkite iš naujo, kad duomenys būtų išsiųsti",
     reloginButton: "Prisijungti iš naujo",
+    readNeedsSignInTitle: "Reikia prisijungti iš naujo",
+    readNeedsSignInHint: "Serveris nebepriima šio telefono prisijungimo, o šio sąrašo kopijos telefone dar nėra. Treniruotė ir telefone esantys duomenys saugūs. Prisijunkite iš naujo, ir sąrašas bus įkeltas.",
     reloginBack: "Grįžti į programą",
     reloginIntro: "Serveris nebepriima šio telefono prisijungimo. Programa ir telefone esantys duomenys liko, treniruotė nenutraukta. Prisijunkite iš naujo.",
     stateSignedIn: "Prisijungimas galioja.",

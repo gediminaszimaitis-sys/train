@@ -8,6 +8,7 @@ import { activeRoutines } from '../domain/routines';
 import { loadRoutinesData, type RoutinesData } from '../data/routines-client';
 import { useCachedResource } from '../data/use-cached-resource';
 import { trainLt as lt } from '../i18n/lt';
+import { ReadError } from './read-error';
 import { exerciseFromInfo, isSetExercise } from '../domain/workout-edit';
 import type { Routine } from '../domain/routines';
 import { useWorkouts } from '../data/workouts';
@@ -42,7 +43,7 @@ export function TodayRoutines() {
     <View style={{ gap: 8 }}>
       <SectionTitle>{lt.trial.realTitle}</SectionTitle>
       {res.phase === 'loading' ? <ScreenState kind="loading" /> : null}
-      {res.phase === 'error' ? <ScreenState kind="error" onRetry={res.refresh} info={res.errorInfo ?? undefined} /> : null}
+      {res.phase === 'error' ? <ReadError onRetry={res.refresh} info={res.errorInfo ?? undefined} /> : null}
       {res.phase === 'noConnection' ? <ScreenState kind="empty" title={'⚠ ' + lt.hist.noConnTitle} hint={lt.hist.noConnHint} /> : null}
       {res.phase === 'ready' && list.length === 0 ? <ScreenState kind="empty" title={lt.rout.emptyTitle} hint={lt.rout.emptyHint} /> : null}
       {list.map((r) => (

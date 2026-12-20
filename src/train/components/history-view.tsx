@@ -13,6 +13,7 @@ import {
 import { formatDecimal } from '../domain/numbers';
 import { useHistory } from '../data/use-history';
 import { trainLt as lt } from '../i18n/lt';
+import { ReadError } from './read-error';
 import { HistoryDetail } from './history-detail';
 import { Btn, Chip, Muted, SectionTitle } from './ui';
 
@@ -136,7 +137,7 @@ export function HistoryView() {
     return (
       <Screen title={lt.screens.history.title}>
         {h.phase === 'error' ? (
-          <ScreenState kind="error" onRetry={h.refresh} info={h.errorInfo ?? undefined} />
+          <ReadError onRetry={h.refresh} info={h.errorInfo ?? undefined} />
         ) : (
           <>
             <ScreenState kind="empty" title={'⚠ ' + lt.hist.noConnTitle} hint={lt.hist.noConnHint} />

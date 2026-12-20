@@ -87,6 +87,10 @@ test('the server refuses the saved session: workouts stay on screen, recording g
   await tab(page, lt.tabs.history);
   await expect(page.getByText('Bandymo treniruotė').first()).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(common.states.errorTitle)).toHaveCount(0);
+  // the routines on "Šiandien" were never read, so there is no copy of them: "sign in again", not "something failed"
+  await tab(page, lt.tabs.today);
+  await expect(page.getByText('⚠ ' + lt.auth.readNeedsSignInTitle).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(common.states.errorTitle)).toHaveCount(0);
   // after a reload everything is still there
   await page.reload();
   await tab(page, lt.tabs.today);
@@ -98,6 +102,28 @@ test('the server refuses the saved session: workouts stay on screen, recording g
   await fillLogin(page, emails[0]);
   await expect.poll(async () => (await serverWorkouts(ids[0])).length, { timeout: 20_000 }).toBe(2);
   await expect(page.getByText(lt.work.unsentTitle)).toHaveCount(0);
+});
+
+test('the server refuses the session and the phone has no copy of the history: "sign in again", never "something failed"', async ({ page }) => {
+  test.setTimeout(90_000);
+  const email = `s3-${randomUUID().slice(0, 8)}@example.test`;
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  expect(error).toBeNull();
+  ids.push(data.user!.id);
+  await signIn(page, email);
+  await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('train.auth.session')!);
+    localStorage.setItem('train.auth.session', JSON.stringify({ ...s, access_token: 'x', refresh_token: 'not-a-token', expires_at: 1 }));
+  });
+  await page.goto('/train/istorija');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('train.auth.session')), { timeout: 20_000 }).toBeNull();
+  await expect(page.getByText('⚠ ' + lt.auth.readNeedsSignInTitle).first()).toBeVisible({ timeout: 15_000 });
+  await expect(btn(page, lt.auth.reloginButton).first()).toBeVisible();
+  await expect(page.getByText(common.states.errorTitle)).toHaveCount(0);
+  // signing in again brings the list back
+  await btn(page, lt.auth.reloginButton).first().click();
+  await fillLogin(page, email);
+  await expect(page.getByText('⚠ ' + lt.auth.readNeedsSignInTitle)).toHaveCount(0, { timeout: 20_000 });
 });
 
 test('another user signing in does not see the earlier user’s workout', async ({ page }) => {

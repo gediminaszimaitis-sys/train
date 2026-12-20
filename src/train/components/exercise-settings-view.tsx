@@ -22,6 +22,7 @@ import { getSupabase } from '../data/supabase';
 import { useCachedResource } from '../data/use-cached-resource';
 import { useUnsavedChanges, useUnsavedOptional } from '../data/unsaved';
 import { trainLt as lt } from '../i18n/lt';
+import { ReadError } from './read-error';
 import { ExerciseSearch } from './exercise-search';
 import { TextField } from './text-field';
 import { Btn, Card, Muted } from './ui';
@@ -165,7 +166,7 @@ export function ExerciseSettingsView() {
     return (
       <Screen title={lt.exset.title}>
         {res.phase === 'error' ? (
-          <ScreenState kind="error" onRetry={res.refresh} info={res.errorInfo ?? undefined} />
+          <ReadError onRetry={res.refresh} info={res.errorInfo ?? undefined} />
         ) : (
           <>
             <ScreenState kind="empty" title={'⚠ ' + lt.hist.noConnTitle} hint={lt.hist.noConnHint} />
