@@ -52,6 +52,9 @@ export type SendState = {
   lastTryAt: string | null;
 };
 
+/** An exercise the owner made during a workout. It lives on the phone until it is sent, together with the workout that uses it. */
+export type NewExercise = { id: string; name: string; kind: ExerciseKind; loadKind: string };
+
 export type StoredWorkout = {
   /** The format of this record, so a later version of the app can still read it. */
   format: number;
@@ -69,6 +72,8 @@ export type StoredWorkout = {
   sessionRpe: number | null;
   note: string;
   exercises: StoredExercise[];
+  /** Own exercises made on the phone that the server may not have yet; sent (once, by id) before the workout. Older records have none. */
+  newExercises?: NewExercise[];
   send: SendState | null;
   cancelledAt: string | null;
   savedAt: string;

@@ -8,7 +8,8 @@ import { formatVilniusDateTime } from '../domain/history';
 import { formatDecimal } from '../domain/numbers';
 import { DEFAULT_WEIGHT_STEP_KG } from '../domain/weight-step';
 import {
-  addExercise, addSet, exerciseFromInfo, patchSet, removeExercise, removeSet, setExerciseNote, setPain, setSessionNote, setSessionRpe, tickSet, untickSet,
+  addExercise, addNewExercise, addSet, canMove, DEFAULT_NEW_SETS, endsSupersetRound, exerciseFromInfo, joinSuperset, moveExercise, patchSet, removeExercise,
+  removeSet, replaceExercise, setExerciseNote, setPain, setSessionNote, setSessionRpe, setsLikeLast, splitSuperset, tickSet, untickSet, withNewExercise,
   type ExerciseInfo,
 } from '../domain/workout-edit';
 import { canFinish, countUndone, suggestedEnd, IDLE_END_MIN, type StoredWorkout } from '../domain/workout-record';
@@ -110,7 +111,8 @@ function Running() {
   const view = useSession(session);
   const settings = useCachedResource<SettingsData>('settings', loadSettingsData);
   const rest = useRest();
-  const [picker, setPicker] = useState(false);
+  const ws = useWorkouts();
+  const [picker, setPicker] = useState<{ mode: 'add' } | { mode: 'replace'; exId: string } | null>(null);
   const [finishing, setFinishing] = useState(false);
   const [cancelAsk, setCancelAsk] = useState(false);
   const [cancelFailed, setCancelFailed] = useState(false);
@@ -128,12 +130,27 @@ function Running() {
   const status = statusText(view.status);
 
   if (picker) {
+    // own exercises made on the phone and not on the server yet (in this workout or in one waiting to be sent)
+    const extra = [...(ws.active?.newExercises ?? []), ...ws.unsent.flatMap((u) => u.newExercises ?? []), ...(w.newExercises ?? [])];
+    const setsFor = (id: string) => setsLikeLast(live.last.get(id)?.sets.length);
+    const finish = () => setPicker(null);
     return (
       <LivePicker
-        onBack={() => setPicker(false)}
+        extra={extra}
+        title={picker.mode === 'replace' ? lt.live.changeTitle : lt.workout.pickerAddTitle}
+        hint={picker.mode === 'replace' ? lt.live.changeHint : undefined}
+        onBack={finish}
         onPick={(info: ExerciseInfo) => {
-          apply((x) => addExercise(x, exerciseFromInfo(info, 1)));
-          setPicker(false);
+          const def = extra.find((x) => x.id === info.id);
+          const prep = (x: StoredWorkout) => (def ? withNewExercise(x, def) : x);
+          if (picker.mode === 'replace') apply((x) => replaceExercise(prep(x), picker.exId, info, setsFor(info.id)));
+          else apply((x) => addExercise(prep(x), exerciseFromInfo(info, setsFor(info.id))));
+          finish();
+        }}
+        onCustom={(def) => {
+          if (picker.mode === 'replace') apply((x) => replaceExercise(withNewExercise(x, def), picker.exId, { id: def.id, name: def.name, kind: def.kind, loadKind: def.loadKind }, DEFAULT_NEW_SETS));
+          else apply((x) => addNewExercise(x, def, DEFAULT_NEW_SETS));
+          finish();
         }}
       />
     );
@@ -177,7 +194,7 @@ function Running() {
       </View>
 
       {w.exercises.length === 0 ? <Muted>{lt.live.routineEmpty}</Muted> : null}
-      {w.exercises.map((e) => (
+      {w.exercises.map((e, idx) => (
         <LiveExerciseCard
           key={e.id}
           exercise={e}
@@ -190,7 +207,8 @@ function Running() {
           onPatchSet={(setId, patch) => apply((x) => patchSet(x, e.id, setId, patch))}
           onTick={(setId, hint) => {
             apply((x) => tickSet(x, e.id, setId, new Date(), hint));
-            rest.start(w.id, e.exerciseId, setId, restOf.get(e.exerciseId) ?? DEFAULT_REST_S); // only a tick starts it; editing a ticked set does not
+            // only a tick starts it (editing a ticked set does not), and in a superset only the last exercise's set does
+            if (endsSupersetRound(w, e.id)) rest.start(w.id, e.exerciseId, setId, restOf.get(e.exerciseId) ?? DEFAULT_REST_S);
           }}
           onUntick={(setId) => {
             apply((x) => untickSet(x, e.id, setId));
@@ -201,9 +219,16 @@ function Running() {
           onNote={(note) => apply((x) => setExerciseNote(x, e.id, note))}
           onPain={(pain) => apply((x) => setPain(x, e.id, pain))}
           onRemove={() => apply((x) => removeExercise(x, e.id))}
+          onChange={() => setPicker({ mode: 'replace', exId: e.id })}
+          onMove={(dir) => apply((x) => moveExercise(x, e.id, dir))}
+          canMoveUp={canMove(w, e.id, 'up')}
+          canMoveDown={canMove(w, e.id, 'down')}
+          canJoin={idx < w.exercises.length - 1 && !(e.supersetGroup !== null && e.supersetGroup === w.exercises[idx + 1].supersetGroup)}
+          onJoin={() => apply((x) => joinSuperset(x, e.id))}
+          onSplit={() => apply((x) => splitSuperset(x, e.id))}
         />
       ))}
-      <Btn label={lt.live.addExercise} onPress={() => setPicker(true)} />
+      <Btn label={lt.live.addExercise} onPress={() => setPicker({ mode: 'add' })} />
       <Btn label={lt.live.finish} variant="primary" onPress={() => setFinishing(true)} />
       <Btn label={lt.live.cancel} variant="plain" onPress={() => setCancelAsk(true)} />
     </View>

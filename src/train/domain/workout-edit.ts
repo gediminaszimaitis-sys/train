@@ -1,7 +1,8 @@
 import { roundTo } from './numbers';
 import type { SetType } from './metrics';
+import { newId } from './ids';
 import {
-  canTick, newExercise, newSet, type ExerciseKind, type StoredExercise, type StoredSet, type StoredWorkout,
+  canTick, newExercise, newSet, type ExerciseKind, type NewExercise, type StoredExercise, type StoredSet, type StoredWorkout,
 } from './workout-record';
 
 /**
@@ -26,7 +27,7 @@ const mapSet = (w: StoredWorkout, exId: string, setId: string, fn: (s: StoredSet
   mapExercise(w, exId, (e) => ({ ...e, sets: e.sets.map((s) => (s.id === setId ? fn(s) : s)) }));
 
 export const addExercise = (w: StoredWorkout, e: StoredExercise): StoredWorkout => ({ ...w, exercises: [...w.exercises, e] });
-export const removeExercise = (w: StoredWorkout, id: string): StoredWorkout => ({ ...w, exercises: w.exercises.filter((e) => e.id !== id) });
+export const removeExercise = (w: StoredWorkout, id: string): StoredWorkout => ({ ...w, exercises: normalizeGroups(w.exercises.filter((e) => e.id !== id)) });
 export const doneCountOf = (e: StoredExercise): number => e.sets.filter((s) => s.done).length;
 
 export const addSet = (w: StoredWorkout, exId: string): StoredWorkout => mapExercise(w, exId, (e) => ({ ...e, sets: [...e.sets, newSet()] }));
@@ -93,3 +94,148 @@ export function tickSet(w: StoredWorkout, exId: string, setId: string, now: Date
 
 export const untickSet = (w: StoredWorkout, exId: string, setId: string): StoredWorkout =>
   mapSet(w, exId, setId, (s) => (s.done ? { ...s, done: false, completedAt: null } : s));
+
+
+// ---------------------------------------------------------------- sets of a new exercise
+
+export const DEFAULT_NEW_SETS = 3;
+/** A new exercise starts with as many sets as the owner did last time (1–12); with no history, three. */
+export const setsLikeLast = (lastSets: number | null | undefined): number =>
+  typeof lastSets === 'number' && Number.isInteger(lastSets) && lastSets >= 1 ? Math.min(lastSets, 12) : DEFAULT_NEW_SETS;
+
+// ---------------------------------------------------------------- changing an exercise (L6)
+
+/**
+ * Swaps an exercise for another one in the middle of a workout. Ticked sets stay with the old exercise (they were done
+ * on it). The sets not ticked yet move to the new exercise with NEW ids and empty numbers (the grey numbers come from the
+ * new exercise's last time). If nothing was ticked, the old exercise is simply replaced in the same place. If there are no
+ * unticked sets, the new exercise gets `fallbackSets`.
+ */
+export function replaceExercise(w: StoredWorkout, exId: string, info: ExerciseInfo, fallbackSets: number): StoredWorkout {
+  const i = w.exercises.findIndex((e) => e.id === exId);
+  if (i < 0 || info.id === w.exercises[i].exerciseId) return w;
+  const old = w.exercises[i];
+  const kept = old.sets.filter((s) => s.done);
+  const moving = old.sets.filter((s) => !s.done);
+  const fresh = exerciseFromInfo(info, 0);
+  const types: SetType[] = moving.length > 0 ? moving.map((s) => s.type) : Array.from({ length: fallbackSets }, () => 'normal' as SetType);
+  fresh.sets = types.map((t) => newSet(t));
+  fresh.id = newId();
+  fresh.note = '';
+  if (kept.length === 0) {
+    // nothing was done on the old one: the new exercise takes its place (and its superset)
+    fresh.supersetGroup = old.supersetGroup;
+    const list = [...w.exercises];
+    list[i] = fresh;
+    return { ...w, exercises: normalizeGroups(list) };
+  }
+  const list = [...w.exercises];
+  list[i] = { ...old, sets: kept };
+  list.splice(i + 1, 0, fresh);
+  return { ...w, exercises: list };
+}
+
+/** The exercise the owner made, with its definition kept in the workout so it is sent with it. */
+export const withNewExercise = (w: StoredWorkout, def: NewExercise): StoredWorkout =>
+  (w.newExercises ?? []).some((x) => x.id === def.id) ? w : { ...w, newExercises: [...(w.newExercises ?? []), def] };
+
+export function addNewExercise(w: StoredWorkout, def: NewExercise, sets: number): StoredWorkout {
+  return addExercise(withNewExercise(w, def), exerciseFromInfo({ id: def.id, name: def.name, kind: def.kind, loadKind: def.loadKind }, sets));
+}
+
+/** The definitions of own exercises that a workout uses (only those it needs are sent with it). */
+export const usedNewExercises = (w: StoredWorkout): NewExercise[] => {
+  const used = new Set(w.exercises.map((e) => e.exerciseId));
+  return (w.newExercises ?? []).filter((x) => used.has(x.id));
+};
+
+// ---------------------------------------------------------------- order and supersets
+
+/** Groups are always made of neighbours; a group of one is no group. Numbers are kept 1, 2, 3… in order of appearance. */
+export function normalizeGroups(list: StoredExercise[]): StoredExercise[] {
+  const count = new Map<number, number>();
+  for (const e of list) if (e.supersetGroup !== null) count.set(e.supersetGroup, (count.get(e.supersetGroup) ?? 0) + 1);
+  const renumber = new Map<number, number>();
+  return list.map((e) => {
+    if (e.supersetGroup === null || (count.get(e.supersetGroup) ?? 0) < 2) return e.supersetGroup === null ? e : { ...e, supersetGroup: null };
+    if (!renumber.has(e.supersetGroup)) renumber.set(e.supersetGroup, renumber.size + 1);
+    const g = renumber.get(e.supersetGroup)!;
+    return g === e.supersetGroup ? e : { ...e, supersetGroup: g };
+  });
+}
+
+/** Neighbouring exercises of one superset are one block; every other exercise is a block of its own. */
+function blocksOf(list: StoredExercise[]): StoredExercise[][] {
+  const out: StoredExercise[][] = [];
+  for (const e of list) {
+    const last = out[out.length - 1];
+    if (last && e.supersetGroup !== null && last[0].supersetGroup === e.supersetGroup) last.push(e);
+    else out.push([e]);
+  }
+  return out;
+}
+
+export function canMove(w: StoredWorkout, exId: string, dir: 'up' | 'down'): boolean {
+  const i = w.exercises.findIndex((e) => e.id === exId);
+  return i >= 0 && w.exercises[dir === 'up' ? i - 1 : i + 1] !== undefined;
+}
+
+/**
+ * One step up or down. Inside a superset the exercise changes places with its neighbour in the group; at the edge of a
+ * superset (or outside one) the exercise, or the whole superset, steps over the neighbouring block, so a superset is never torn apart.
+ */
+export function moveExercise(w: StoredWorkout, exId: string, dir: 'up' | 'down'): StoredWorkout {
+  const i = w.exercises.findIndex((e) => e.id === exId);
+  if (i < 0) return w;
+  const e = w.exercises[i];
+  const step = dir === 'up' ? -1 : 1;
+  const nb = w.exercises[i + step];
+  if (!nb) return w;
+  if (e.supersetGroup !== null && nb.supersetGroup === e.supersetGroup) {
+    const list = [...w.exercises];
+    [list[i], list[i + step]] = [list[i + step], list[i]];
+    return { ...w, exercises: list };
+  }
+  const blocks = blocksOf(w.exercises);
+  const bi = blocks.findIndex((b) => b.some((x) => x.id === exId));
+  const target = bi + step;
+  if (target < 0 || target >= blocks.length) return w;
+  [blocks[bi], blocks[target]] = [blocks[target], blocks[bi]];
+  return { ...w, exercises: blocks.flat() };
+}
+
+/** Puts the exercise and the one right below it in one superset (joining their groups when either has one). */
+export function joinSuperset(w: StoredWorkout, exId: string): StoredWorkout {
+  const i = w.exercises.findIndex((e) => e.id === exId);
+  const next = w.exercises[i + 1];
+  if (i < 0 || !next) return w;
+  const a = w.exercises[i];
+  if (a.supersetGroup !== null && a.supersetGroup === next.supersetGroup) return w;
+  const free = Math.max(0, ...w.exercises.map((e) => e.supersetGroup ?? 0)) + 1;
+  const group = a.supersetGroup ?? next.supersetGroup ?? free;
+  const merge = new Set([a.supersetGroup, next.supersetGroup].filter((g): g is number => g !== null));
+  const list = w.exercises.map((e, k) => (k === i || k === i + 1 || (e.supersetGroup !== null && merge.has(e.supersetGroup)) ? { ...e, supersetGroup: group } : e));
+  return { ...w, exercises: normalizeGroups(list) };
+}
+
+/** Takes one exercise out of its superset. From the middle of a group, the group splits in two around it. */
+export function splitSuperset(w: StoredWorkout, exId: string): StoredWorkout {
+  const i = w.exercises.findIndex((e) => e.id === exId);
+  const g = i < 0 ? null : w.exercises[i].supersetGroup;
+  if (g === null) return w;
+  const free = Math.max(0, ...w.exercises.map((e) => e.supersetGroup ?? 0)) + 1;
+  const list = w.exercises.map((e, k) => {
+    if (k === i) return { ...e, supersetGroup: null };
+    if (k > i && e.supersetGroup === g) return { ...e, supersetGroup: free };
+    return e;
+  });
+  return { ...w, exercises: normalizeGroups(list) };
+}
+
+/** Is this the last exercise of its superset (or not in one)? The rest after a round of a superset starts only then. */
+export function endsSupersetRound(w: StoredWorkout, exId: string): boolean {
+  const i = w.exercises.findIndex((e) => e.id === exId);
+  if (i < 0) return true;
+  const g = w.exercises[i].supersetGroup;
+  return g === null || w.exercises[i + 1]?.supersetGroup !== g;
+}
