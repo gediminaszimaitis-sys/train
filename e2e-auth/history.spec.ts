@@ -91,7 +91,7 @@ async function signIn(page: Page, mail = email) {
   await page.getByRole('textbox', { name: lt.auth.email, exact: true }).fill(mail);
   await page.getByLabel(lt.auth.password, { exact: true }).fill(password);
   await page.getByRole('button', { name: lt.auth.submit, exact: true }).click();
-  await expect(btn(page, lt.trial.start)).toBeVisible();
+  await expect(page.getByRole('tab', { name: lt.tabs.today })).toBeVisible(); // the app is open (the phone's storage may be broken in some tests)
 }
 const openHistory = (page: Page) => page.getByRole('tab', { name: lt.tabs.history }).click();
 const listRow = (page: Page, date: string, title: string) => btn(page, `${lt.history.open}: ${date} ${title}`);
@@ -229,7 +229,7 @@ for (const expired of [false, true]) {
       }
       await context.setOffline(true);
       await page.goto('/train');
-      await expect(btn(page, lt.trial.start)).toBeVisible({ timeout: 5000 });
+      await expect(btn(page, lt.live.startEmpty)).toBeVisible({ timeout: 5000 });
       await expect(page.getByText(lt.auth.reloginBanner)).toHaveCount(0); // no connection is not a refused sign-in
       await openHistory(page);
       // the list is there from the phone's copy, labelled as such

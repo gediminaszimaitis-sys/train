@@ -37,7 +37,7 @@ async function signIn(page: Page) {
   await page.getByRole('textbox', { name: lt.auth.email, exact: true }).fill(email);
   await page.getByLabel(lt.auth.password, { exact: true }).fill(password);
   await page.getByRole('button', { name: lt.auth.submit, exact: true }).click();
-  await expect(btn(page, lt.trial.start)).toBeVisible();
+  await expect(btn(page, lt.live.startEmpty)).toBeVisible();
 }
 async function openImport(page: Page) {
   await page.getByRole('tab', { name: lt.tabs.settings }).click();
@@ -428,7 +428,7 @@ test('the history screen, already open, shows an import and its undo without rel
   await signIn(page);
   await undoAll(page);
   await page.goto('/train');
-  await expect(btn(page, lt.trial.start)).toBeVisible();
+  await expect(btn(page, lt.live.startEmpty)).toBeVisible();
   // the history is opened (and read) first: it stays mounted behind the other tabs
   await page.getByRole('tab', { name: lt.tabs.history }).click();
   await expect(page.getByText(lt.hist.emptyTitle, { exact: true })).toBeVisible();

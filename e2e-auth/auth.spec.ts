@@ -31,7 +31,7 @@ const readSession = (page: Page) => page.evaluate((k) => JSON.parse(localStorage
 const changeSession = (page: Page, patch: Record<string, unknown>) =>
   page.evaluate(([k, p]) => localStorage.setItem(k as string, JSON.stringify({ ...JSON.parse(localStorage.getItem(k as string)!), ...(p as object) })), [SESSION_KEY, patch]);
 const removeSession = (page: Page) => page.evaluate((k) => localStorage.removeItem(k), SESSION_KEY);
-const appIsOpen = (page: Page) => expect(page.getByRole('button', { name: lt.trial.start, exact: true })).toBeVisible();
+const appIsOpen = (page: Page) => expect(page.getByRole('button', { name: lt.live.startEmpty, exact: true }).first()).toBeVisible();
 
 async function signIn(page: Page) {
   await page.goto('/train');
@@ -44,7 +44,7 @@ async function signIn(page: Page) {
 test('without signing in only the sign-in screen is shown', async ({ page }) => {
   await page.goto('/train');
   await expect(page.getByRole('heading', { name: lt.auth.title, exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: lt.trial.start, exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: lt.live.startEmpty, exact: true })).toHaveCount(0);
 });
 
 test('a wrong password and an empty form are refused with a clear message', async ({ page }) => {
@@ -55,12 +55,12 @@ test('a wrong password and an empty form are refused with a clear message', asyn
   await passwordField(page).fill('netinkamas-slaptazodis');
   await signInButton(page).click();
   await expect(page.getByText('⚠ ' + lt.auth.errors.invalid)).toBeVisible();
-  await expect(page.getByRole('button', { name: lt.trial.start, exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: lt.live.startEmpty, exact: true })).toHaveCount(0);
 });
 
 test('signing in opens the app, and a reload keeps the owner signed in', async ({ page }) => {
   await signIn(page);
-  await expect(page.getByText(lt.trial.cardBody)).toBeVisible(); // made-up data stays labelled and apart
+  await expect(page.getByText(lt.trial.cardBody)).toHaveCount(0); // signed in: the made-up trial workout is not shown, so it is not mistaken for a real one
   await page.reload();
   await appIsOpen(page);
 });
@@ -123,7 +123,7 @@ test('offline with an expired token the app opens within 2 s, and the session re
     await changeSession(page, { expires_at: Math.floor(Date.now() / 1000) - 3600 });
     await context.setOffline(true);
     await page.goto('/train');
-    await expect(page.getByRole('button', { name: lt.trial.start, exact: true })).toBeVisible({ timeout: 2000 });
+    await expect(page.getByRole('button', { name: lt.live.startEmpty, exact: true })).toBeVisible({ timeout: 2000 });
     await expect(reloginBanner(page)).toHaveCount(0); // a missing connection is not a refused session
 
     await context.setOffline(false);
@@ -146,8 +146,8 @@ test('the server refuses the refresh token: the app and a workout stay, a banner
   await expect(page.getByRole('heading', { name: lt.auth.title, exact: true })).toHaveCount(0); // not thrown out
 
   // A workout can still be started and is not interrupted.
-  await page.getByRole('button', { name: lt.trial.start, exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Stūmimas' })).toBeVisible();
+  await page.getByRole('button', { name: lt.live.startEmpty, exact: true }).click();
+  await expect(page.getByRole('button', { name: lt.live.finish, exact: true })).toBeVisible();
 
   // Settings → Account shows the true state.
   await page.getByRole('tab', { name: lt.tabs.settings }).click();
@@ -159,7 +159,7 @@ test('the server refuses the refresh token: the app and a workout stay, a banner
   await expect(page.getByRole('heading', { name: lt.auth.title, exact: true })).toBeVisible();
   await page.getByRole('button', { name: lt.auth.reloginBack, exact: true }).click();
   await page.getByRole('tab', { name: lt.tabs.workout }).click();
-  await expect(page.getByRole('heading', { name: 'Stūmimas' })).toBeVisible();
+  await expect(page.getByRole('button', { name: lt.live.finish, exact: true })).toBeVisible();
 
   // Signing in again clears the banner and keeps the workout.
   await page.getByRole('button', { name: lt.auth.reloginButton, exact: true }).first().click();
@@ -168,7 +168,7 @@ test('the server refuses the refresh token: the app and a workout stay, a banner
   await signInButton(page).click();
   await expect(reloginBanner(page)).toHaveCount(0);
   await expect(page.getByRole('heading', { name: lt.auth.title, exact: true })).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Stūmimas' })).toBeVisible();
+  await expect(page.getByRole('button', { name: lt.live.finish, exact: true })).toBeVisible();
   expect((await readSession(page))!.refresh_token).not.toBe('neegzistuoja');
   await page.getByRole('tab', { name: lt.tabs.settings }).click();
   await expect(page.getByText('✓ ' + lt.auth.stateSignedIn)).toBeVisible();
@@ -209,11 +209,11 @@ test('a new version is offered on the sign-in screen and after signing in, but n
     await appIsOpen(page);
     await expect(banner).toBeVisible();
     await page.getByRole('tab', { name: lt.tabs.today }).click();
-    await page.getByRole('button', { name: lt.trial.start, exact: true }).click();
+    await page.getByRole('button', { name: lt.live.startEmpty, exact: true }).click();
     await expect(page).toHaveURL(/\/train\/treniruote$/);
     await expect(banner).toHaveCount(0);
-    await page.getByRole('button', { name: lt.workout.cancel, exact: true }).click();
-    await page.getByRole('button', { name: lt.workout.cancelYes, exact: true }).click();
+    await page.getByRole('button', { name: lt.live.cancel, exact: true }).click();
+    await page.getByRole('button', { name: lt.live.cancelYes, exact: true }).click();
     await expect(banner).toBeVisible();
 
     // Taking the new version reloads into it; the owner stays signed in.

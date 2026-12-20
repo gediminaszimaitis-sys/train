@@ -163,6 +163,12 @@ Istorija nekeičiama atgaline data: pakeitus pratimo raumenis perskaičiuojami g
 - Greitis (3000 treniruočių, 60 000 serijų, `npm run measure:last-sets`, `authenticated` rolė su RLS): visi pratimai ~150 ms be statistikos ir ~70 ms po `ANALYZE`; vienas pratimas ~30 ms. Funkcija turi `enable_bitmapscan = off`, nes be statistikos planuotojas pasirinkdavo planą, trunkantį sekundes.
 - Telefonas atsisiunčia visų savininko pratimų skaičius iš anksto (veikia be ryšio ir pakeitus pratimą). Dar neišsiųsta vietinė treniruotė laikoma naujesne už serverio.
 
+## Treniruotės ekranas (TR-1.4, PR 4)
+
+- `LiveWorkoutProvider` (`src/train/data/live-workout.tsx`) laiko vykstančią treniruotę šiam langui: paima ją iš telefono saugyklos atidarius programą, laiko vieno lango užraktą, pradeda (`repo.start`, atsisako jei saugykla neveikia) ir baigia / atšaukia tik per `WorkoutSession`. Jame pat – praėjusių kartų skaičiai (`train_last_sets` visiems pratimams, kopija telefone, plius neišsiųstos telefone esančios treniruotės).
+- Keitimai – gryni veiksmai `src/train/domain/workout-edit.ts` (`patchSet`, `tickSet`, …), perduodami `session.apply`. Praėjusio karto grupavimas – `src/train/domain/last-times.ts`.
+- Ekranas: `live-workout-view.tsx`, `live-exercise-card.tsx`, `live-set-row.tsx` (varnelė iš `stored`, skaičiai iš `intended`), `live-picker.tsx`, `live-start.tsx` (pradžia ir atkūrimas „Šiandien“).
+
 ## Claude jungtis
 
 Atskira TRAIN jungtis: Supabase Edge Function su OAuth 2.1 ir sutikimo puslapiu. Vadovas: https://supabase.com/docs/guides/ai-tools/byo-mcp. Sujungus programas, įrankiai perkeliami į bendrą jungtį, todėl jau dabar turi priešdėlį.

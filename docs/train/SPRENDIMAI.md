@@ -98,6 +98,12 @@
 | 2026-12-20 | Telefonas prisimena paskutinio prisijungusio naudotojo ID (`train.auth.lastUserId`); užmirštamas tik savininkui pačiam atsijungus | Serveriui atmetus sesiją raktas pašalinamas, bet neišsiųstos ir vykstanti treniruotės lieka matomos, registruoti galima toliau, istorija ir rutinos rodomos iš telefono kopijos |
 | 2026-12-20 | Siuntimo klaidos: 5xx, 408, 429, PGRST000–003, 08xxx, 53xxx, 57xxx, 40001, 40P01 – „vėliau“; 42501/28000/401 – „reikia prisijungti“ tik jei galiojančios sesijos nebėra, kitaip serverio „ne“; PGRST202 – „Duomenų bazė dar neatnaujinta“ | Laikina klaida niekada netampa „Serveris nepriėmė“ |
 | 2026-12-20 | Baigiant ir atšaukiant treniruotę pirma laukiama, kol visi pakeitimai įrašyti telefone (`WorkoutSession.finish/cancel`) | Varnelė ir iškart „Baigti“ nebepraranda serijos |
+| 2026-12-20 | Prisijungus „Šiandien“ ir „Treniruotė“ rodo tikrą treniruotę; bandymo (eskizo) treniruotė nerodoma. Be duomenų bazės eskizas lieka iki paskutinio TR-1.4 PR | Kad bandymo treniruotė nebūtų palaikyta tikra |
+| 2026-12-20 | Pradėti galima tik kai telefono saugykla veikia ir yra ilgalaikė (`workoutStoreIsDurable`); kitaip paaiškinama kodėl ir nieko nepradedama. Pradedant kviečiama `navigator.storage.persist()`, atsisakymas parodomas ekrane | Pažymėta serija niekada neprarandama |
+| 2026-12-20 | Ekrane varnelė imama tik iš `stored` (telefono patvirtinta), skaičiai – iš `intended`. Pabaiga ir atšaukimas – tik per `WorkoutSession.finish/cancel`. Tuščias ištuštintas pažymėtos serijos skaičius ignoruojamas (pažymėta serija neprarandama reikšmės, dėl kurios ji serija) | Taisyklė „žinoma tik tai, kas išsaugota“ |
+| 2026-12-20 | Rutinos pratimas be nurodyto serijų skaičiaus pradedamas su 3 serijomis; kardio pratimai rutinoje praleidžiami (kardio – atskira forma). Rutinos pastaba ir superserijos grupė perkeliamos | Rutina gali neturėti serijų skaičiaus; kardio čia nėra serijų |
+| 2026-12-20 | Praėjusio karto serija pagal vietą: apšilimo su apšilimo, kitos su kitomis; papildoma serija rodo paskutinę darbinę. RPE rodomas tik informacijai ir niekada nekopijuojamas | SPEC: serija be RPE yra serija be RPE |
+| 2026-12-20 | Praėjusio karto skaičiai: serverio `train_last_sets` (visi pratimai, telefono kopija atsijungus) + neišsiųstos telefone esančios treniruotės, jei jos pradėtos vėliau | Dar neišsiųsta treniruotė yra naujesnė už serverio |
 
 ## Bendro karkaso pakeitimai
 
@@ -146,3 +152,5 @@ Savininko bandymo rezultatai: iOS versija, kas patvirtinta „taip“, kas „ne
 | 2026-12-19 | `app/train/_layout.tsx`, `app/train/nustatymai.tsx` | Paslėptas maršrutas `importas`, nebaigto importo juostelė; Nustatymuose skyriai „Hevy importas“ ir „Duomenų kopija“ (rodomi tik prijungus duomenų bazę) |
 | 2026-12-19 | `src/platform/file-io.ts` (+ `.web.ts`) | Nauji: failo pasirinkimas, išsaugojimas (bendrinimas / atsisiuntimas) |
 | 2026-12-19 | `src/train/data/data-changed.ts`, `save-limit.ts` | TRAIN failai (ne bendri); bendrų failų šioje pataisoje nekeista |
+| 2026-12-20 | `src/platform/persist.ts` (+ `.web.ts`) | Nauji: `navigator.storage.persist()` užklausa pirmai treniruotei |
+| 2026-12-20 | `app/train/_layout.tsx`, `app/train/index.tsx`, `app/train/treniruote.tsx`, `src/train/components/today-routines.tsx` | `LiveWorkoutProvider`; prisijungus – tikras treniruotės ekranas ir pradžia iš rutinos (eskizas lieka be duomenų bazės). Bendrų komponentų (`number-field`, `ui`) nekeista |
