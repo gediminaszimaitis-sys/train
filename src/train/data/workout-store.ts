@@ -151,7 +151,7 @@ export function createWorkoutRepo(store: LocalStore, userId: string, now: () => 
 
 // ---- transitions that also move the "in progress" pointer ------------------------------------------
 
-export type Moved = { ok: true; record: StoredWorkout } | { ok: false; reason: 'stale' | 'invalid' | 'active_exists'; check?: FinishCheck };
+export type Moved = { ok: true; record: StoredWorkout } | { ok: false; reason: 'stale' | 'invalid' | 'active_exists' | 'unsaved'; check?: FinishCheck };
 
 export async function finishWorkout(repo: WorkoutRepo, rec: StoredWorkout, endedAt: Date): Promise<Moved> {
   const c = checkFinish(rec, endedAt);

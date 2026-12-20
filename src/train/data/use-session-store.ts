@@ -9,7 +9,7 @@ const cache = new WeakMap<WorkoutSession, { key: string; view: View }>();
 
 function snapshot(s: WorkoutSession | null): View {
   if (!s) return NONE;
-  const key = `${s.stored.version}|${s.status}|${s.unconfirmed}|${s.intended === s.stored}`;
+  const key = `${s.revision}|${s.stored.version}|${s.status}`; // revision moves with every change, also several during one write
   const hit = cache.get(s);
   if (hit && hit.key === key) return hit.view;
   const view: View = { stored: s.stored, intended: s.intended, status: s.status, unconfirmed: s.unconfirmed };

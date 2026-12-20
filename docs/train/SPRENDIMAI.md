@@ -95,6 +95,9 @@
 | 2026-12-19 | Atšaukta treniruotė su pažymėtomis serijomis laikoma 7 dienas ir ją galima atkurti; be pažymėtų – iškart nebelaikoma | Atsitiktinis atšaukimas neprarandamas |
 | 2026-12-19 | Įrašo formatas turi versiją (`RECORD_FORMAT`) ir atnaujinimo grandinę; naujesnio formato įrašas neliečiamas | Nauja programos versija turi skaityti seną neišsiųstą treniruotę ir nesugadinti naujesnės |
 | 2026-12-19 | WebKit bandymai paleidžiami tik GitHub CI (`TRAIN_WEBKIT=1`) | Šioje aplinkoje WebKit parsisiųsti negalima; vietoje bandyta tik Chromium |
+| 2026-12-20 | Telefonas prisimena paskutinio prisijungusio naudotojo ID (`train.auth.lastUserId`); užmirštamas tik savininkui pačiam atsijungus | Serveriui atmetus sesiją raktas pašalinamas, bet neišsiųstos ir vykstanti treniruotės lieka matomos, registruoti galima toliau, istorija ir rutinos rodomos iš telefono kopijos |
+| 2026-12-20 | Siuntimo klaidos: 5xx, 408, 429, PGRST000–003, 08xxx, 53xxx, 57xxx, 40001, 40P01 – „vėliau“; 42501/28000/401 – „reikia prisijungti“ tik jei galiojančios sesijos nebėra, kitaip serverio „ne“; PGRST202 – „Duomenų bazė dar neatnaujinta“ | Laikina klaida niekada netampa „Serveris nepriėmė“ |
+| 2026-12-20 | Baigiant ir atšaukiant treniruotę pirma laukiama, kol visi pakeitimai įrašyti telefone (`WorkoutSession.finish/cancel`) | Varnelė ir iškart „Baigti“ nebepraranda serijos |
 
 ## Bendro karkaso pakeitimai
 

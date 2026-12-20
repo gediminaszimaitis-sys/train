@@ -4,18 +4,19 @@ import { workoutStore, workoutStoreIsDurable } from '@/platform/local-store';
 import { isOnline, onOnline } from '@/platform/network';
 
 import type { SaveResult } from '../domain/save-flow';
-import type { StoredWorkout } from '../domain/workout-record';
+import { mayBeAuthRefusal, type StoredWorkout } from '../domain/workout-record';
 import { useAuthOptional } from './auth';
 import { notifyChanged } from './data-changed';
 import { saveWorkout } from './routines-client';
 import { withSaveLimit } from './save-limit';
 import { getSupabase } from './supabase';
+import { DataError } from './hevy-import-client';
 import { currentUserId } from './use-history';
 import { onWorkouts } from './workout-changes';
 import { createWorkoutRepo, type WorkoutRepo } from './workout-store';
 import { retryRejected, sendAll, type SendFn } from './workout-sync';
 
-export type Trouble = 'network' | 'auth';
+export type Trouble = 'network' | 'auth' | 'schema';
 
 export type WorkoutsState = {
   /** The first read of the phone's storage has finished. Until then `active` is not known. */
@@ -35,18 +36,34 @@ export type WorkoutsState = {
   durable: boolean;
   /** The storage could not be read (not "no workouts"). */
   storageFailed: boolean;
+  /** The server refused the saved session: the workouts stay and can be recorded, but cannot be sent until the owner signs in again. */
+  needsSignIn: boolean;
+  /** Read the phone's storage again. */
+  reload: () => void;
   sendNow: () => Promise<void>;
   retry: (id: string) => Promise<void>;
 };
 
 const Ctx = createContext<WorkoutsState | null>(null);
 
-const realSend = (sb: NonNullable<ReturnType<typeof getSupabase>>): SendFn => (p) => withSaveLimit(saveWorkout(sb, p) as Promise<SaveResult>);
+const realSend = (sb: NonNullable<ReturnType<typeof getSupabase>>): SendFn => async (p) => {
+  try {
+    return await withSaveLimit(saveWorkout(sb, p) as Promise<SaveResult>);
+  } catch (e) {
+    // 42501 / 28000 / 401 mean "sign in again" only when no valid session is left; with one they are the server's own "no"
+    if (e instanceof DataError && mayBeAuthRefusal(e)) {
+      const lost = await sb.auth.getSession().then((r) => !r.data.session, () => false);
+      if (lost) throw new DataError(e.message, false, e.code, e.status, true);
+    }
+    throw e;
+  }
+};
 
 /** Keeps the list of workouts that live on the phone, and sends the finished ones. Lives below the sign-in gate. */
 export function WorkoutsProvider({ children, userIdOverride, sendOverride }: { children: ReactNode; userIdOverride?: string | null; sendOverride?: SendFn | null }) {
   const auth = useAuthOptional();
   const status = auth?.status;
+  const needsSignIn = status === 'needsSignIn';
   const userId = useMemo(() => userIdOverride ?? currentUserId() ?? (process.env.EXPO_PUBLIC_TEST_HARNESS === '1' ? 'diagnostic' : null), [userIdOverride, status]); // eslint-disable-line react-hooks/exhaustive-deps
   const repo = useMemo(() => (userId ? createWorkoutRepo(workoutStore, userId) : null), [userId]);
   const [state, setState] = useState<Pick<WorkoutsState, 'ready' | 'active' | 'unsent' | 'unreadable' | 'cancelled' | 'storageFailed'>>({
@@ -74,6 +91,7 @@ export function WorkoutsProvider({ children, userIdOverride, sendOverride }: { c
         return;
       }
       try {
+        await repo.purgeCancelled().catch(() => 0); // cancelled ones older than 7 days go when the app opens
         const listed = await repo.list();
         const recs = listed.flatMap((l) => (l.kind === 'ok' ? [l.record] : []));
         if (!alive) return;
@@ -100,6 +118,7 @@ export function WorkoutsProvider({ children, userIdOverride, sendOverride }: { c
     const sb = getSupabase();
     const send = sendOverride ?? (sb ? realSend(sb) : null);
     if (!repo || !userId || !send) return;
+    if (needsSignIn) return; // the saved session was refused: nothing is tried until the owner signs in again; the workouts stay
     if (!isOnline()) {
       setTrouble((t) => ({ ...t, ...Object.fromEntries(state.unsent.filter((u) => u.send?.status === 'waiting').map((u) => [u.id, 'network' as Trouble])) }));
       return;
@@ -115,7 +134,7 @@ export function WorkoutsProvider({ children, userIdOverride, sendOverride }: { c
       if (alive.current) setSending(false);
       refresh();
     }
-  }, [repo, userId, refresh, sendOverride, state.unsent]);
+  }, [repo, userId, refresh, sendOverride, state.unsent, needsSignIn]);
 
   const retry = useCallback(async (id: string) => {
     const rec = state.unsent.find((u) => u.id === id);
@@ -136,6 +155,10 @@ export function WorkoutsProvider({ children, userIdOverride, sendOverride }: { c
     fresh.forEach((u) => attempted.current.add(u.id));
     void sendRef.current();
   }, [state.unsent]);
+  // signed in again: what waited is sent now
+  useEffect(() => {
+    if (status === 'signedIn') void sendRef.current();
+  }, [status]);
   useEffect(() => {
     const go = () => void sendRef.current();
     const offOnline = onOnline(go);
@@ -152,8 +175,8 @@ export function WorkoutsProvider({ children, userIdOverride, sendOverride }: { c
   }, []);
 
   const value = useMemo<WorkoutsState>(
-    () => ({ ...state, userId, repo, sending, trouble, durable: workoutStoreIsDurable, sendNow, retry }),
-    [state, userId, repo, sending, trouble, sendNow, retry],
+    () => ({ ...state, userId, repo, sending, trouble, durable: workoutStoreIsDurable, needsSignIn, reload: refresh, sendNow, retry }),
+    [state, userId, repo, sending, trouble, needsSignIn, refresh, sendNow, retry],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

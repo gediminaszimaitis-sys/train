@@ -1,6 +1,6 @@
 import { newId } from '../domain/ids';
 import type { StoredWorkout } from '../domain/workout-record';
-import type { WorkoutRepo } from './workout-store';
+import { cancelWorkout, finishWorkout, type Moved, type WorkoutRepo } from './workout-store';
 
 /**
  * saved: what is on screen is on the phone. saving: a write is on its way. slow: it has taken longer than 1.5 s.
@@ -47,6 +47,46 @@ export class WorkoutSession {
       this.status = s;
       this.emit();
     }
+  }
+
+  /** Changes with every apply and every confirmed write, so a screen that reads the session always sees the latest state. */
+  get revision(): number {
+    return this.seq * 1_000_000 + this.writtenSeq;
+  }
+
+  /** Waits until every change made so far is on the phone. `false`: not possible (the window lost the workout, or the storage does not answer). */
+  flush(timeoutMs = 6000): Promise<boolean> {
+    if (this.status === 'taken') return Promise.resolve(false);
+    if (!this.unconfirmed) return Promise.resolve(true);
+    const seq = this.seq;
+    const done = new Promise<boolean>((resolve) => this.waiters.push({ seq, resolve }));
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<boolean>((resolve) => {
+      timer = setTimeout(() => resolve(false), timeoutMs);
+    });
+    return Promise.race([done, timeout]).finally(() => clearTimeout(timer));
+  }
+
+  /** Finishes the workout AFTER every change made before is on the phone (a tick and an immediate "Finish" keep the tick). */
+  async finish(endedAt: Date): Promise<Moved> {
+    if (!(await this.flush())) return { ok: false, reason: 'unsaved' };
+    const r = await finishWorkout(this.repo, this.stored, endedAt);
+    if (r.ok) this.adopt(r.record);
+    return r;
+  }
+
+  async cancel(now: Date): Promise<Moved> {
+    if (!(await this.flush())) return { ok: false, reason: 'unsaved' };
+    const r = await cancelWorkout(this.repo, this.stored, now);
+    if (r.ok) this.adopt(r.record);
+    return r;
+  }
+
+  private adopt(record: StoredWorkout) {
+    this.stored = record;
+    this.intended = record;
+    this.closed = true; // this workout is over: nothing is written to it from here
+    this.emit();
   }
 
   /** Some change is not on the phone yet. */

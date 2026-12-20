@@ -6,7 +6,7 @@ import type { WorkoutRepo } from './workout-store';
 export type SendFn = (payload: WorkoutPayload) => Promise<SaveResult>;
 
 export type SendOutcome = 'sent' | 'later' | 'rejected' | 'skipped';
-export type Attempt = { id: string; outcome: SendOutcome; why?: 'network' | 'auth'; code?: string };
+export type Attempt = { id: string; outcome: SendOutcome; why?: 'network' | 'auth' | 'schema'; code?: string };
 
 /**
  * One try for one workout. Only the server's own "saved" / "duplicate" removes the workout from the phone. If the answer

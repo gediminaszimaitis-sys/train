@@ -14,7 +14,7 @@ function Row({ w }: { w: StoredWorkout }) {
   const ws = useWorkoutsOptional()!;
   const [copied, setCopied] = useState<'none' | 'ok' | 'failed'>('none');
   const rejected = w.send?.status === 'rejected';
-  const trouble = ws.trouble[w.id];
+  const trouble = ws.needsSignIn ? 'auth' : ws.trouble[w.id];
   const text = recordText(w);
   async function copy() {
     setCopied((await copyText(text)) ? 'ok' : 'failed');
@@ -41,7 +41,8 @@ function Row({ w }: { w: StoredWorkout }) {
       ) : (
         <View style={{ gap: 4 }}>
           <Text style={{ color: colors.text }}>{'✓ ' + lt.work.savedOnPhone + ' · ' + (ws.sending ? lt.work.sending : lt.work.waiting)}</Text>
-          {trouble ? <Muted>{trouble === 'auth' ? lt.work.whyAuth : lt.work.whyNetwork}</Muted> : null}
+          {ws.needsSignIn ? <Text accessibilityRole="alert" style={{ color: colors.danger, fontWeight: '700' }}>{'⚠ ' + lt.work.needsSignIn}</Text> : null}
+          {trouble ? <Muted>{trouble === 'auth' ? lt.work.whyAuth : trouble === 'schema' ? lt.work.whySchema : lt.work.whyNetwork}</Muted> : null}
         </View>
       )}
     </Card>
@@ -51,11 +52,19 @@ function Row({ w }: { w: StoredWorkout }) {
 /** What is on the phone and not on the server: every finished workout that waits, and any the server refused. Shows nothing when there is none. */
 export function UnsentWorkouts() {
   const ws = useWorkoutsOptional();
+  const { colors } = useTheme();
   if (!ws || !ws.ready) return null;
-  const waiting = ws.unsent.some((u) => u.send?.status === 'waiting');
+  const waiting = ws.unsent.some((u) => u.send?.status === 'waiting') && !ws.needsSignIn;
   if (ws.unsent.length === 0 && ws.unreadable === 0 && !ws.storageFailed && ws.durable) return null;
   return (
     <View style={{ gap: 8 }}>
+      {ws.storageFailed ? (
+        <Card label={lt.work.storageFailedTitle}>
+          <Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: 16, fontWeight: '700' }}>{'⚠ ' + lt.work.storageFailedTitle}</Text>
+          <Muted>{lt.work.storageFailedBody}</Muted>
+          <Btn label={lt.work.retry} variant="primary" onPress={ws.reload} />
+        </Card>
+      ) : null}
       {ws.unsent.length > 0 ? (
         <>
           <SectionTitle>{lt.work.unsentTitle}</SectionTitle>

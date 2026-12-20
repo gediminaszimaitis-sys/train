@@ -8,7 +8,7 @@ import { getQueryParam } from '@/platform/query-param';
 import { Screen } from '@/components/screen';
 import { useSession } from '@/train/data/use-session-store';
 import { WorkoutSession } from '@/train/data/workout-session';
-import { cancelWorkout, createWorkoutRepo, finishWorkout, restoreWorkout } from '@/train/data/workout-store';
+import { createWorkoutRepo, restoreWorkout } from '@/train/data/workout-store';
 import { useWorkouts } from '@/train/data/workouts';
 import { newExercise, newWorkout, type StoredWorkout } from '@/train/domain/workout-record';
 import { trainLt as lt } from '@/train/i18n/lt';
@@ -91,8 +91,8 @@ function Harness() {
     const w = newWorkout({
       userId: ws.userId, name: 'Bandymo treniruotė', now: new Date(),
       exercises: [
-        newExercise({ exerciseId: ids[0], kind: 'strength', loadKind: 'external', sets: 3 }),
-        newExercise({ exerciseId: ids[1] ?? ids[0], kind: 'time', loadKind: 'none', sets: 1 }),
+        newExercise({ exerciseId: ids[0], kind: 'strength', loadKind: 'external', sets: 3, name: 'Fiktyvus spaudimas' }),
+        newExercise({ exerciseId: ids[1] ?? ids[0], kind: 'time', loadKind: 'none', sets: 1, name: 'Fiktyvus planka' }),
       ],
     });
     started.current = true;
@@ -125,8 +125,8 @@ function Harness() {
           )))}
           <Btn label={lt.harness.tickAll} disabled={!mine} onPress={() => { rec.exercises.forEach((e, ei) => e.sets.forEach((_, si) => void session.apply((w) => tickOf(w, ei, si)))); }} />
           <Btn label={lt.harness.fix} onPress={() => { flaky.failing = false; flaky.delayMs = 0; session.retry(); redraw((n) => n + 1); }} />
-          <Btn label={lt.harness.finish} disabled={!mine} onPress={() => repo && void finishWorkout(repo, session.stored, new Date()).then((r) => { if (r.ok) { hold.current?.release(); setSession(null); } })} />
-          <Btn label={lt.harness.cancel} disabled={!mine} onPress={() => repo && void cancelWorkout(repo, session.stored, new Date()).then((r) => { if (r.ok) { hold.current?.release(); setSession(null); } })} />
+          <Btn label={lt.harness.finish} disabled={!mine} onPress={() => session && void session.finish(new Date()).then((r) => { if (r.ok) { hold.current?.release(); setSession(null); } })} />
+          <Btn label={lt.harness.cancel} disabled={!mine} onPress={() => session && void session.cancel(new Date()).then((r) => { if (r.ok) { hold.current?.release(); setSession(null); } })} />
           <Text selectable>{`JSON: ${JSON.stringify(rec)}`}</Text>
         </View>
       ) : null}

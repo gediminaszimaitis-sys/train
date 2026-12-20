@@ -33,6 +33,8 @@ export type StoredExercise = {
   kind: ExerciseKind;
   /** external, per_hand, bodyweight, assisted, none */
   loadKind: string;
+  /** The exercise's name when it was recorded (for the text a person can copy). Older records have none. */
+  name?: string;
   supersetGroup: number | null;
   note: string;
   pain: boolean;
@@ -80,9 +82,9 @@ export function newWorkout(a: { userId: string; name?: string; routineId?: strin
   };
 }
 
-export function newExercise(a: { exerciseId: string; kind: ExerciseKind; loadKind: string; sets?: number }): StoredExercise {
+export function newExercise(a: { exerciseId: string; kind: ExerciseKind; loadKind: string; sets?: number; name?: string }): StoredExercise {
   return {
-    id: newId(), exerciseId: a.exerciseId, kind: a.kind, loadKind: a.loadKind, supersetGroup: null, note: '', pain: false,
+    id: newId(), exerciseId: a.exerciseId, kind: a.kind, loadKind: a.loadKind, ...(a.name ? { name: a.name } : {}), supersetGroup: null, note: '', pain: false,
     sets: Array.from({ length: a.sets ?? 0 }, () => newSet()),
   };
 }
@@ -221,8 +223,8 @@ export function toWorkoutPayload(w: StoredWorkout): WorkoutPayload {
 
 export type SendVerdict =
   | { kind: 'sent' }
-  /** No answer, or a sign-in that ran out: try again later, keep everything. */
-  | { kind: 'later'; why: 'network' | 'auth' }
+  /** No answer, a server that is busy, a sign-in that ran out, a database not yet updated: try again later, keep everything. */
+  | { kind: 'later'; why: 'network' | 'auth' | 'schema' }
   /** The server answered "no": the workout stays on the phone, with the code to show. */
   | { kind: 'rejected'; code: string; message: string | null };
 
@@ -230,9 +232,29 @@ export function verdictOfAnswer(result: string): SendVerdict {
   return result === 'saved' || result === 'duplicate' ? { kind: 'sent' } : { kind: 'rejected', code: result, message: null };
 }
 
-export function verdictOfError(e: { code?: string; message?: string; network?: boolean }): SendVerdict {
-  if (/jwt expired/i.test(e.message ?? '') || /^PGRST30[0-3]$/.test(e.code ?? '')) return { kind: 'later', why: 'auth' };
-  if (e.network) return { kind: 'later', why: 'network' };
+export type SendError = { code?: string; message?: string; network?: boolean; status?: number; authLost?: boolean };
+
+/** Codes that can also mean "your sign-in is not valid": the sender then looks whether a valid session is left (`authLost`). */
+export const mayBeAuthRefusal = (e: SendError): boolean => e.code === '42501' || e.code === '28000' || e.status === 401;
+
+/** Busy or unreachable server: nothing was refused, the same change is sent again later. */
+function isTemporary(e: SendError): boolean {
+  const code = e.code ?? '';
+  const st = e.status;
+  return (
+    e.network === true || (typeof st === 'number' && (st >= 500 || st === 408 || st === 429)) || /^PGRST00[0-3]$/.test(code) ||
+    /^(08|53|57)/.test(code) || code === '40001' || code === '40P01'
+  );
+}
+
+/**
+ * What a failed send means. Everything temporary or about the sign-in is "later" (the workout stays as it is and is sent
+ * again with the same change_id); only a real "no" from the server is "rejected" and shown with its code.
+ */
+export function verdictOfError(e: SendError): SendVerdict {
+  if (e.authLost || /jwt expired/i.test(e.message ?? '') || /^PGRST30[0-3]$/.test(e.code ?? '')) return { kind: 'later', why: 'auth' };
+  if (e.code === 'PGRST202') return { kind: 'later', why: 'schema' }; // the function is not in the database yet
+  if (isTemporary(e)) return { kind: 'later', why: 'network' };
   return { kind: 'rejected', code: e.code ?? 'ERR', message: e.message ?? null };
 }
 
@@ -242,7 +264,7 @@ export function recordText(w: StoredWorkout): string {
   w.exercises.forEach((e) => {
     const done = doneSetsOf(e);
     if (done.length === 0) return;
-    lines.push(`${e.exerciseId}${e.pain ? ' (skausmas)' : ''}`);
+    lines.push(`${e.name ?? e.exerciseId}${e.pain ? ' (skausmas)' : ''}`);
     done.forEach((s, i) => lines.push(`  ${i + 1}. ${s.type} ${s.weight ?? '–'} kg × ${s.reps ?? '–'}${s.durationS !== null ? ` · ${s.durationS} s` : ''} · RPE ${s.rpe ?? '–'}`));
   });
   if (w.send && w.endedAt) lines.push('', JSON.stringify(toWorkoutPayload(w)));

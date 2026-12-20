@@ -24,6 +24,7 @@ export function BackupSection() {
   const [state, setState] = useState<State>({ kind: 'idle' });
   const [saveNote, setSaveNote] = useState<string | null>(null);
   const [phoneCount, setPhoneCount] = useState<number | null>(null);
+  const [phoneFailed, setPhoneFailed] = useState(false);
   const textRef = useRef<string | null>(null);
   const sb = getSupabase();
   const ws = useWorkoutsOptional();
@@ -33,11 +34,20 @@ export function BackupSection() {
     if (!sb) return;
     textRef.current = null;
     setSaveNote(null);
+    setPhoneFailed(false);
     setState({ kind: 'reading', text: '' });
     try {
       const uid = await currentUserId(sb);
-      const phone = ws?.repo ? await ws.repo.rawAll() : [];
-      setPhoneCount(phone.length);
+      // A phone storage that cannot be read must not stop the copy of the server's data: say so instead
+      let phone: unknown[] = [];
+      let failed = false;
+      try {
+        phone = ws?.repo ? await ws.repo.rawAll() : [];
+      } catch {
+        failed = true;
+      }
+      setPhoneFailed(failed);
+      setPhoneCount(failed ? null : phone.length);
       const res = await readBackup(sb, uid, (t, n) => setState({ kind: 'reading', text: lt.hevy.backupReading(t, n) }), () => new Date(), phone);
       if (!res.ok) return setState({ kind: 'mismatch', lines: res.lines.filter((l) => !l.ok) });
       textRef.current = res.text;
@@ -79,6 +89,7 @@ export function BackupSection() {
             <Text accessibilityLiveRegion="polite" style={{ color: colors.text, fontWeight: '700', fontSize: 16 }}>{lt.hevy.backupReady}</Text>
             <Muted>{lt.hevy.backupReadyBody(state.rows, state.version)}</Muted>
             {phoneCount !== null ? <Muted>{lt.work.phoneBackup(phoneCount)}</Muted> : null}
+            {phoneFailed ? <Text accessibilityRole="alert" style={{ color: colors.danger, fontWeight: '600' }}>{'⚠ ' + lt.work.phoneBackupFailed}</Text> : null}
             {canShare ? <Btn variant="primary" label={lt.hevy.backupShare} onPress={() => void save(state.name, 'share')} /> : null}
             <Btn variant={canShare ? 'secondary' : 'primary'} label={lt.hevy.backupDownload} onPress={() => void save(state.name, 'download')} />
             <Muted>{lt.hevy.backupShareHint}</Muted>
