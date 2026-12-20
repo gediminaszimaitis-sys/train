@@ -8,7 +8,7 @@ export function fileHash(text: string): string {
 
 export type PreviewSummary = {
   workouts: number; sets: number; cardio: number; exercises: number; period: { from: string; to: string } | null;
-  newCount: number; presentCount: number; ownerDeletedCount: number; blockedCount: number;
+  newCount: number; presentCount: number; ownerDeletedCount: number; blockedCount: number; skippedCount: number;
 };
 
 /** The short summary shown first: what is in the file (`whole`: planned with nothing marked as existing) and how much of it is new. */
@@ -17,7 +17,7 @@ export function summarizePlan(plan: ImportPlan, whole: ImportPlan = plan): Previ
   const w = whole.counts;
   return {
     workouts: c.workouts, sets: w.sets, cardio: w.cardio, exercises: w.exercises, period: plan.period,
-    newCount: c.ready, presentCount: c.present, ownerDeletedCount: c.ownerDeleted, blockedCount: c.blocked,
+    newCount: c.ready, presentCount: c.present, ownerDeletedCount: c.ownerDeleted, blockedCount: c.blocked, skippedCount: c.skipped,
   };
 }
 

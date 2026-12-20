@@ -104,6 +104,7 @@
 | 2026-12-20 | Rutinos pratimas be nurodyto serijų skaičiaus pradedamas su 3 serijomis; kardio pratimai rutinoje praleidžiami (kardio – atskira forma). Rutinos pastaba ir superserijos grupė perkeliamos | Rutina gali neturėti serijų skaičiaus; kardio čia nėra serijų |
 | 2026-12-20 | Praėjusio karto serija pagal vietą: apšilimo su apšilimo, kitos su kitomis; papildoma serija rodo paskutinę darbinę. RPE rodomas tik informacijai ir niekada nekopijuojamas | SPEC: serija be RPE yra serija be RPE |
 | 2026-12-20 | Praėjusio karto skaičiai: serverio `train_last_sets` (visi pratimai, telefono kopija atsijungus) + neišsiųstos telefone esančios treniruotės, jei jos pradėtos vėliau | Dar neišsiųsta treniruotė yra naujesnė už serverio |
+| 2026-12-20 | Hevy treniruotė „laike persidengia“ su TRAIN treniruote, kai jų laiko tarpai turi bendro laiko (susiliečiantys galai – ne); tarpas be pabaigos laikomas tašku. Lyginama su serverio (`source = train`, baigtos) ir telefono baigtomis neišsiųstomis. Tokios Hevy treniruotės pagal nutylėjimą neimportuojamos (būsena `skipped`), sąraše kiekvieną galima pasirinkti; pasirinkimas užfiksuojamas importo pradžioje. Patikros lentelė praleistų nelaiko klaida | Ta pati treniruotė vienu metu registruota ir TRAIN, ir Hevy duplikuotųsi; savininkas sprendžia pats |
 
 ## Bendro karkaso pakeitimai
 

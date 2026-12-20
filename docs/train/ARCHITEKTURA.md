@@ -168,6 +168,11 @@ Istorija nekeičiama atgaline data: pakeitus pratimo raumenis perskaičiuojami g
 - `LiveWorkoutProvider` (`src/train/data/live-workout.tsx`) laiko vykstančią treniruotę šiam langui: paima ją iš telefono saugyklos atidarius programą, laiko vieno lango užraktą, pradeda (`repo.start`, atsisako jei saugykla neveikia) ir baigia / atšaukia tik per `WorkoutSession`. Jame pat – praėjusių kartų skaičiai (`train_last_sets` visiems pratimams, kopija telefone, plius neišsiųstos telefone esančios treniruotės).
 - Keitimai – gryni veiksmai `src/train/domain/workout-edit.ts` (`patchSet`, `tickSet`, …), perduodami `session.apply`. Praėjusio karto grupavimas – `src/train/domain/last-times.ts`.
 - Ekranas: `live-workout-view.tsx`, `live-exercise-card.tsx`, `live-set-row.tsx` (varnelė iš `stored`, skaičiai iš `intended`), `live-picker.tsx`, `live-start.tsx` (pradžia ir atkūrimas „Šiandien“).
+## Hevy importas ir TRAIN treniruotės (TR-1.4)
+
+- `src/train/domain/hevy-overlap.ts`: laiko persidengimas (`spansOverlap`), serverio ir telefono treniruočių sujungimas (`mergeSpans`, kartą skaičiuojama ir išsiųsta, bet dar telefone esanti), `findOverlaps` (tik tos Hevy treniruotės, kurios būtų importuotos), `skipKeysFor`.
+- Serverio treniruotes skaito `loadTrainSpans` (`train_workouts_live`, `source = train`, `done`); telefono – `phoneSpans(unsent)`.
+- Praleistos treniruotės į `planImport` perduodamos `skipKeys` (būsena `skipped`, be `payload`), todėl `expectedAfterImport` jų nelaukia ir patikros lentelėje jos klaida nelaikomos.
 
 ## Claude jungtis
 
