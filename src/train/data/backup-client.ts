@@ -9,7 +9,7 @@ export type BackupResult = { ok: true; file: BackupFile; text: string; lines: Co
  * Reads every row of the owner's data (deleted ones too), a page at a time, and only then asks the server how many rows
  * there are. The copy is "ready" only when every table matches; otherwise nothing is offered for saving.
  */
-export async function readBackup(sb: SupabaseClient, userId: string, onTable?: (table: string, rows: number) => void, now = () => new Date()): Promise<BackupResult> {
+export async function readBackup(sb: SupabaseClient, userId: string, onTable?: (table: string, rows: number) => void, now = () => new Date(), phoneWorkouts: unknown[] = []): Promise<BackupResult> {
   const tables: Record<string, Row[]> = {};
   for (const table of BACKUP_TABLES) {
     tables[table] = await readAll<Row>((a, b) => sb.from(table).select('*').eq('user_id', userId).order('id').range(a, b));
@@ -22,6 +22,6 @@ export async function readBackup(sb: SupabaseClient, userId: string, onTable?: (
   const server = counts.data as ServerCounts;
   const cmp = compareCounts(tables, server);
   if (!cmp.ok) return { ok: false, lines: cmp.lines };
-  const file = buildBackup({ now: now(), schemaVersion: server.schema_version, tables, profile: (prof.data as Row | null) ?? null });
+  const file = buildBackup({ now: now(), schemaVersion: server.schema_version, tables, profile: (prof.data as Row | null) ?? null, phoneWorkouts });
   return { ok: true, file, text: JSON.stringify(file), lines: cmp.lines };
 }

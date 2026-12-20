@@ -7,6 +7,11 @@ export default defineConfig({
   timeout: 30_000,
   fullyParallel: true,
   reporter: 'list',
+  projects: [
+    { name: 'chromium' },
+    // WebKit (Safari's engine) runs the phone-storage tests where it is installed: in CI, and wherever TRAIN_WEBKIT=1.
+    ...(process.env.TRAIN_WEBKIT ? [{ name: 'webkit', testMatch: /storage\.spec\.ts/, use: { browserName: 'webkit' as const, launchOptions: {} } }] : []),
+  ],
   use: {
     baseURL: `http://localhost:${PORT}`,
     viewport: { width: 360, height: 740 },
@@ -21,6 +26,7 @@ export default defineConfig({
     command: `npm run build:web && npx serve -s dist -l ${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
+    env: { EXPO_PUBLIC_TEST_HARNESS: '1' },
     timeout: 240_000,
   },
 });

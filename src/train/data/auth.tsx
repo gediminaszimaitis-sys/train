@@ -14,6 +14,7 @@ import {
   type SignInProblem,
 } from '../domain/auth';
 import { clearAllCopies } from './history-cache';
+import { forgetUserId, rememberUserId } from './last-user';
 import { getSupabase, SESSION_KEY } from './supabase';
 
 /** Remembers that the owner signed in on this phone, so the app opens with no connection. */
@@ -64,6 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { data, error } = await supabase.auth.getSession();
         if (!alive) return;
         if (data.session) {
+          rememberUserId(data.session.user.id);
           authStorage.setItem(SIGNED_IN_MARK, data.session.user.email ?? '1');
           setEmail(data.session.user.email ?? null);
         }
@@ -75,6 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // Subscribe first, so that a sign-out during the first check is not missed.
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (session?.user.id && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED')) rememberUserId(session.user.id);
       if (session?.user.email && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED')) {
         authStorage.setItem(SIGNED_IN_MARK, session.user.email);
         setEmail(session.user.email);
@@ -108,6 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     const supabase = getSupabase();
     authStorage.removeItem(SIGNED_IN_MARK);
+    forgetUserId(); // only the owner's own sign-out: the phone no longer shows this user's workouts
     setEmail(null);
     apply('signedOut');
     // Local sign-out even without a connection: the session is dropped on this phone.

@@ -5,7 +5,7 @@ import type { CatalogueEntry, ExistingState, Kind, SavePayload, ServerTotals } f
 
 /** A failed call. `network` is true when the request never got an answer (no connection, timeout). */
 export class DataError extends Error {
-  constructor(message: string, readonly network: boolean, readonly code?: string) {
+  constructor(message: string, readonly network: boolean, readonly code?: string, readonly status?: number, readonly authLost?: boolean) {
     super(message);
   }
 }
@@ -19,12 +19,13 @@ type Err = { message?: string; code?: string } | null | undefined;
 export function isTransient(error: NonNullable<Err>, status?: number): boolean {
   if (!error.code) return true;
   if (error.code === '57014' || /^PGRST30[0-3]$/.test(error.code)) return true;
-  if (typeof status === 'number' && status >= 500) return true;
+  if (typeof status === 'number' && (status >= 500 || status === 408 || status === 429)) return true;
+  if (/^PGRST00[0-3]$/.test(error.code) || /^(08|53|57)/.test(error.code) || error.code === '40001' || error.code === '40P01') return true;
   return /jwt expired/i.test(error.message ?? '');
 }
 /** `network` on the error means "transient": the import stops as unfinished and can be continued. */
 function fail(error: NonNullable<Err>, status?: number): never {
-  throw new DataError(error.message ?? 'error', isTransient(error, status), error.code);
+  throw new DataError(error.message ?? 'error', isTransient(error, status), error.code, status);
 }
 
 /** Reads every row, a page at a time: the API returns at most 1000 rows, so one plain read would cut a long history. */

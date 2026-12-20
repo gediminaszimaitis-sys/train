@@ -34,6 +34,16 @@ EAT – atskira programa; iki sujungimo ryšio nėra
 - Prašoma `navigator.storage.persist()`. Savininkui aiškiai parodoma, kaip įdėti programą į pradžios ekraną: Safari neįdėtų svetainių duomenis po 7 nenaudojimo dienų gali ištrinti.
 - Ekrano budėjimas – Screen Wake Lock. Į pradžios ekraną įdėtoje programoje iPhone jis veikia nuo iOS 18.4. Grįžus į programą budėjimo prašoma iš naujo.
 
+### Treniruotės telefono saugykla ir siuntimas (TR-1.4)
+
+- Aktyvi, baigta ir atšaukta treniruotė laikoma `workoutStore` (naršyklėje IndexedDB `train-workouts`, griežtas patvarumas, 3 s riba). Raktai: `w.<naudotojas>.<id>`, rodyklė į aktyvią `a.<naudotojas>`. Visi ID – UUID.
+- Įrašymas: `update` viena transakcija su versijos patikra (CAS); du langai vienas kito nepersirašo. Aktyvią treniruotę vienu metu tvarko vienas langas (Web Locks), kitas rodo „perimta“.
+- „✓“ ekrane rodoma tik tada, kai serija perskaityta iš saugyklos. Jei įrašas užtrunka >1,5 s – „lėtai“, kartojama; ekranas ir saugykla vėl sutapatinami.
+- Siuntimas: `train_save_workout` su tuo pačiu `change_id` (dublikatų nebus); po vieną, seniausia pirma; nesėkmė kitų nestabdo. Tinklo / sesijos klaida → lieka „laukia“; serveris atmetė (kodas) → „Serveris nepriėmė“, lieka telefone, kopijuojamas kodas.
+- Siunčiamos tik pažymėtos serijos. Atšaukta su pažymėtomis – 7 dienas, galima atkurti.
+- Įrašo formatas turi versiją; senesni atnaujinami grandine, naujesni neliečiami. Duomenų kopija (JSON) turi `phone_workouts`.
+- Neišsiųstos treniruotės nepriklauso nuo prisijungimo: atsijungus ar pasibaigus sesijai lieka; kitas naudotojas jų nemato.
+
 ### Istorijos telefono kopija (TR-1.3 B)
 
 - Kopija skirta tik skaitymui (istorijos sąrašas, pratimų vardai, atidarytos treniruotės). **Tai nėra siuntimo eilė** – ji priklauso TR-1.5.

@@ -13,9 +13,21 @@ import { onChanged } from './data-changed';
 import { copyKey, detailName, purgeOtherUsers, readCopy, writeCopy } from './history-cache';
 import { loadDetail, refreshHistory, withTimeout } from './history-client';
 import { DataError } from './hevy-import-client';
+import { rememberedUserId, rememberUserId } from './last-user';
 import { getSupabase, SESSION_KEY } from './supabase';
 
-export const currentUserId = (): string | null => storedUserId(authStorage.getItem(SESSION_KEY));
+/**
+ * The signed-in user, from the saved session (no network call). When the server has refused the session the key is gone:
+ * the user who last signed in on this phone is still the one whose data the phone shows (see last-user.ts).
+ */
+export const currentUserId = (): string | null => {
+  const id = storedUserId(authStorage.getItem(SESSION_KEY));
+  if (id) {
+    rememberUserId(id);
+    return id;
+  }
+  return rememberedUserId();
+};
 
 export type HistoryData = {
   /** loading: nothing to show yet. noConnection / error: nothing to show and the first read failed. */

@@ -207,6 +207,9 @@ describe('a phone storage that fails does not hide what the server said', () => 
     },
     remove: async () => undefined,
     keys: async () => [],
+    update: async () => {
+      throw new DOMException('full', 'QuotaExceededError');
+    },
   });
 
   it('returns the rows and says they were not saved', async () => {
@@ -221,7 +224,7 @@ describe('a phone storage that fails does not hide what the server said', () => 
   });
 
   it('a storage that never answers fails within the limit instead of waiting for ever', async () => {
-    const hung = withStoreLimit({ get: () => new Promise(() => undefined), set: () => new Promise(() => undefined), remove: () => new Promise(() => undefined), keys: () => new Promise(() => undefined) }, 20);
+    const hung = withStoreLimit({ get: () => new Promise(() => undefined), set: () => new Promise(() => undefined), remove: () => new Promise(() => undefined), keys: () => new Promise(() => undefined), update: () => new Promise(() => undefined) }, 20);
     await expect(hung.keys('x')).rejects.toThrow('did not answer');
     const fresh = await refreshHistory(fakeSb({ train_history_summary: pager(make(5)), ...others }), hung, 'u1');
     expect(fresh.rows).toHaveLength(5);

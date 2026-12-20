@@ -29,15 +29,16 @@ export async function loadSettingsData(sb: SupabaseClient): Promise<SettingsData
   return { settings, names: await loadExerciseNames(sb) };
 }
 
-type Rpc = { data: unknown; error: { message?: string; code?: string } | null };
+type Rpc = { data: unknown; error: { message?: string; code?: string } | null; status?: number };
 function answer(r: Rpc): SaveResult {
   // No code: the request got no answer, so nobody knows if it was written. The caller keeps the same change_id for the next try.
-  if (r.error) throw new DataError(r.error.message ?? 'error', isTransient(r.error), r.error.code);
+  if (r.error) throw new DataError(r.error.message ?? 'error', isTransient(r.error, r.status), r.error.code, r.status);
   const a = r.data as SaveResult | null;
   if (!a || typeof a.result !== 'string') throw new DataError('bad answer', false);
   return a;
 }
 
+export const saveWorkout = async (sb: SupabaseClient, p: unknown): Promise<SaveResult> => answer(await sb.rpc('train_save_workout', { p }));
 export const saveRoutine = async (sb: SupabaseClient, p: SavePayload): Promise<SaveResult> => answer(await sb.rpc('train_save_routine', { p }));
 export const saveSettings = async (sb: SupabaseClient, p: SettingsPayload): Promise<SaveResult> => answer(await sb.rpc('train_save_exercise_settings', { p }));
 export const setRoutineArchived = async (sb: SupabaseClient, id: string, baseRevision: number, changeId: string, archived: boolean): Promise<SaveResult> =>

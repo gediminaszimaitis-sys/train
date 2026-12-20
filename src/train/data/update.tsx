@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 
 import { registerServiceWorker, subscribeUpdate } from '@/platform/pwa';
 import { useSketch } from './sketch-store';
+import { useWorkoutsOptional } from './workouts';
 import { isWorkoutActive } from '../domain/update-policy';
 
 type UpdateState = { available: boolean; workoutActive: boolean; setWorkoutActive: (active: boolean) => void };
@@ -35,7 +36,11 @@ export function useUpdate(): UpdateState {
 export function ActiveWorkoutReporter() {
   const { setWorkoutActive } = useUpdate();
   const { state } = useSketch();
-  const active = isWorkoutActive(state.draft);
+  // The workout in progress is taken from the phone's storage (so it is right after a reload too). Until the storage has
+  // answered it is not known, and the prompt is not shown.
+  const stored = useWorkoutsOptional();
+  const storedActive = stored ? !stored.ready || stored.active !== null : false;
+  const active = isWorkoutActive(state.draft) || storedActive;
   useEffect(() => {
     setWorkoutActive(active);
     return () => setWorkoutActive(false);

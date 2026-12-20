@@ -36,14 +36,19 @@ export type BackupFile = {
   row_counts: Record<string, TableCount>;
   tables: Record<string, Row[]>;
   profile: Row | null;
+  /**
+   * Workouts that are only on this phone: the one in progress, finished ones the server does not have yet, cancelled ones
+   * kept for 7 days. They are NOT in `tables` and not in `row_counts` (the server does not have them).
+   */
+  phone_workouts: unknown[];
 };
 
-export function buildBackup(args: { now: Date; schemaVersion: string | null; tables: Record<string, Row[]>; profile: Row | null }): BackupFile {
+export function buildBackup(args: { now: Date; schemaVersion: string | null; tables: Record<string, Row[]>; profile: Row | null; phoneWorkouts?: unknown[] }): BackupFile {
   const row_counts: Record<string, TableCount> = {};
   for (const t of BACKUP_TABLES) row_counts[t] = countRows(t, args.tables[t] ?? []);
   return {
     format: 'train-backup', version: 1, created_at: args.now.toISOString(), schema_version: args.schemaVersion,
-    row_counts, tables: args.tables, profile: args.profile,
+    row_counts, tables: args.tables, profile: args.profile, phone_workouts: args.phoneWorkouts ?? [],
   };
 }
 
