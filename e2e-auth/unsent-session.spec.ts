@@ -37,7 +37,7 @@ async function fillLogin(page: Page, email: string) {
 async function signIn(page: Page, email: string) {
   await page.goto('/train');
   await fillLogin(page, email);
-  await expect(btn(page, lt.trial.start)).toBeVisible({ timeout: 15_000 });
+  await expect(btn(page, lt.live.startEmpty)).toBeVisible({ timeout: 15_000 });
 }
 const serverWorkouts = async (userId: string) => (await admin.from('train_workouts').select('id').eq('user_id', userId)).data ?? [];
 const tab = (page: Page, name: string) => page.getByRole('tab', { name }).click();
@@ -111,7 +111,7 @@ test('another user signing in does not see the earlier user’s workout', async 
   await btn(page, lt.auth.signOutYes).click();
   await expect(page.getByRole('textbox', { name: lt.auth.email, exact: true })).toBeVisible({ timeout: 15_000 });
   await fillLogin(page, emails[1]);
-  await expect(btn(page, lt.trial.start)).toBeVisible({ timeout: 15_000 });
+  await expect(btn(page, lt.live.startEmpty)).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(lt.work.unsentTitle)).toHaveCount(0);
   await page.unroute('**/rest/v1/rpc/train_save_workout');
 });

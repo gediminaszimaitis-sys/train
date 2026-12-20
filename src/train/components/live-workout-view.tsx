@@ -1,0 +1,296 @@
+import { useRouter } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { ScreenState } from '@/components/screen-state';
+import { useTheme } from '@/theme/use-theme';
+import { formatVilniusDateTime } from '../domain/history';
+import { formatDecimal } from '../domain/numbers';
+import { formatClock } from '../domain/rest-timer';
+import { DEFAULT_WEIGHT_STEP_KG } from '../domain/weight-step';
+import {
+  addExercise, addSet, exerciseFromInfo, patchSet, removeExercise, removeSet, setExerciseNote, setPain, setSessionNote, setSessionRpe, tickSet, untickSet,
+  type ExerciseInfo,
+} from '../domain/workout-edit';
+import { canFinish, countUndone, suggestedEnd, IDLE_END_MIN, type StoredWorkout } from '../domain/workout-record';
+import { useLive } from '../data/live-workout';
+import { loadSettingsData, type SettingsData } from '../data/routines-client';
+import { useCachedResource } from '../data/use-cached-resource';
+import { useSession } from '../data/use-session-store';
+import { useWorkouts } from '../data/workouts';
+import { trainLt as lt } from '../i18n/lt';
+import { LiveExerciseCard } from './live-exercise-card';
+import { LivePicker } from './live-picker';
+import type { BarField } from './live-set-row';
+import { CancelledList, StartProblem, useSlow, useStarter } from './live-start';
+import { Btn, Card, Chip, Muted, SectionTitle } from './ui';
+import { useNow } from './use-now';
+
+const SESSION_RPE = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+const hhmm = (iso: string | Date) => formatVilniusDateTime(typeof iso === 'string' ? iso : iso.toISOString()).slice(11);
+
+/** The real workout screen (signed in): everything is recorded on the phone first, then sent. */
+export function LiveWorkoutView() {
+  const { colors } = useTheme();
+  const router = useRouter();
+  const ws = useWorkouts();
+  const live = useLive();
+  const starter = useStarter();
+  const slow = useSlow(!ws.ready, 6000);
+
+  if (!ws.ready) return slow ? <StartProblem outcome="blocked_broken" /> : <ScreenState kind="loading" />;
+  if (ws.storageFailed) {
+    return (
+      <Card label={lt.work.storageFailedTitle}>
+        <Text accessibilityRole="alert" style={[styles.h, { color: colors.danger }]}>{'⚠ ' + lt.work.storageFailedTitle}</Text>
+        <Muted>{lt.work.storageFailedBody}</Muted>
+        <Btn label={lt.work.retry} variant="primary" onPress={ws.reload} />
+      </Card>
+    );
+  }
+  if (live.otherWindow) {
+    return (
+      <Card label={lt.live.otherWindowTitle}>
+        <Text accessibilityRole="alert" style={[styles.h, { color: colors.text }]}>{'⚠ ' + lt.live.otherWindowTitle}</Text>
+        <Muted>{lt.live.otherWindow}</Muted>
+        <Btn label={lt.live.takeOver} variant="primary" onPress={live.takeOver} />
+      </Card>
+    );
+  }
+  if (live.lost) {
+    return (
+      <Card label={lt.live.lostTitle}>
+        <Text accessibilityRole="alert" style={[styles.h, { color: colors.text }]}>{'⚠ ' + lt.live.lostTitle}</Text>
+        <Muted>{lt.live.lost}</Muted>
+        <Btn label={lt.live.reopen} variant="primary" onPress={live.reopen} />
+      </Card>
+    );
+  }
+  if (live.session) return <Running />;
+  if (live.justFinished) {
+    return (
+      <Card label={lt.live.doneTitle}>
+        <Text accessibilityRole="alert" style={[styles.h, { color: colors.text }]}>{lt.live.doneTitle}</Text>
+        <Muted>{lt.live.doneBody}</Muted>
+        <Btn label={lt.live.doneHistory} variant="primary" onPress={() => { live.dismissDone(); router.navigate('/train/istorija'); }} />
+        <Btn label={lt.live.doneToday} onPress={() => { live.dismissDone(); router.navigate('/train'); }} />
+      </Card>
+    );
+  }
+  if (ws.active) {
+    // the workout is on the phone but this window has not taken it yet (it is being opened)
+    return <Muted>{lt.live.loading}</Muted>;
+  }
+  return (
+    <View style={styles.gap}>
+      <ScreenState kind="empty" title={lt.live.emptyTitle} hint={lt.live.emptyHint} />
+      <Btn label={lt.live.startEmpty} variant="primary" size={56} disabled={starter.busy} onPress={() => void starter.go({ name: '', routineId: null, exercises: [] })} />
+      <Btn label={lt.live.toToday} onPress={() => router.navigate('/train')} />
+      <StartProblem outcome={starter.outcome} />
+      <CancelledList />
+    </View>
+  );
+}
+
+function statusText(status: string): string | null {
+  if (status === 'saved') return lt.live.statusSaved;
+  if (status === 'saving') return lt.live.statusSaving;
+  if (status === 'slow') return lt.live.statusSlow;
+  if (status === 'failed') return lt.live.statusFailed;
+  if (status === 'taken') return lt.live.statusTaken;
+  return null;
+}
+
+function Running() {
+  const { colors } = useTheme();
+  const live = useLive();
+  const session = live.session!;
+  const view = useSession(session);
+  const settings = useCachedResource<SettingsData>('settings', loadSettingsData);
+  const [picker, setPicker] = useState(false);
+  const [finishing, setFinishing] = useState(false);
+  const [cancelAsk, setCancelAsk] = useState(false);
+  const [cancelFailed, setCancelFailed] = useState(false);
+  const [bar, setBar] = useState<{ setId: string; field: BarField } | null>(null);
+  const now = useNow(true, 1000);
+  const w = view.intended;
+  const stored = view.stored;
+  const steps = useMemo(() => new Map((settings.data?.settings ?? []).map((s) => [s.exercise_id, s.button_step_kg])), [settings.data]);
+  if (!w || !stored) return null;
+
+  const lastState = live.lastPhase === 'loading' ? 'loading' : live.lastPhase === 'ready' ? 'ready' : 'missing';
+  const apply = (fn: (x: StoredWorkout) => StoredWorkout) => void session.apply(fn);
+  const doneCount = stored.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0);
+  const status = statusText(view.status);
+
+  if (picker) {
+    return (
+      <LivePicker
+        onBack={() => setPicker(false)}
+        onPick={(info: ExerciseInfo) => {
+          apply((x) => addExercise(x, exerciseFromInfo(info, 1)));
+          setPicker(false);
+        }}
+      />
+    );
+  }
+  if (finishing) return <Finish onBack={() => setFinishing(false)} />;
+  if (cancelAsk) {
+    return (
+      <Card label={lt.live.cancelTitle}>
+        <Text accessibilityRole="alert" style={[styles.h, { color: colors.text }]}>{'⚠ ' + lt.live.cancelTitle}</Text>
+        <Muted>{lt.live.cancelBody(doneCount)}</Muted>
+        {cancelFailed ? <Text accessibilityRole="alert" style={{ color: colors.danger }}>{'⚠ ' + lt.live.cancelFailed}</Text> : null}
+        <Btn
+          label={lt.live.cancelYes}
+          onPress={() => void live.cancel().then((r) => {
+            if (r.ok) setCancelAsk(false);
+            else setCancelFailed(true);
+          })}
+        />
+        <Btn label={lt.live.cancelNo} variant="primary" onPress={() => { setCancelAsk(false); setCancelFailed(false); }} />
+      </Card>
+    );
+  }
+
+  return (
+    <View style={styles.gap}>
+      <View style={styles.head}>
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{w.name || lt.live.unnamed}</Text>
+        <Muted>{`${lt.live.elapsed} ${formatClock(Math.max(0, Math.floor((now - new Date(w.startedAt).getTime()) / 1000)))}`}</Muted>
+        {status ? (
+          <Text
+            accessibilityLiveRegion="polite"
+            accessibilityRole={view.status === 'failed' || view.status === 'taken' || view.status === 'slow' ? 'alert' : undefined}
+            style={{ color: view.status === 'saved' ? colors.textMuted : colors.danger, fontSize: 14, fontWeight: view.status === 'saved' ? '400' : '700' }}
+          >
+            {status}
+          </Text>
+        ) : null}
+        {view.status === 'failed' || view.status === 'slow' ? <Btn label={lt.live.retrySave} onPress={() => session.retry()} /> : null}
+        {live.persist === 'denied' ? <Muted>{'⚠ ' + lt.live.persistDenied}</Muted> : null}
+      </View>
+
+      {w.exercises.length === 0 ? <Muted>{lt.live.routineEmpty}</Muted> : null}
+      {w.exercises.map((e) => (
+        <LiveExerciseCard
+          key={e.id}
+          exercise={e}
+          stored={stored.exercises.find((x) => x.id === e.id) ?? null}
+          last={live.last.get(e.exerciseId)}
+          lastState={lastState}
+          stepKg={steps.get(e.exerciseId) ?? DEFAULT_WEIGHT_STEP_KG}
+          bar={bar}
+          onOpenBar={(setId, field) => setBar({ setId, field })}
+          onPatchSet={(setId, patch) => apply((x) => patchSet(x, e.id, setId, patch))}
+          onTick={(setId, hint) => apply((x) => tickSet(x, e.id, setId, new Date(), hint))}
+          onUntick={(setId) => apply((x) => untickSet(x, e.id, setId))}
+          onAddSet={() => apply((x) => addSet(x, e.id))}
+          onRemoveSet={(setId) => apply((x) => removeSet(x, e.id, setId))}
+          onNote={(note) => apply((x) => setExerciseNote(x, e.id, note))}
+          onPain={(pain) => apply((x) => setPain(x, e.id, pain))}
+          onRemove={() => apply((x) => removeExercise(x, e.id))}
+        />
+      ))}
+      <Btn label={lt.live.addExercise} onPress={() => setPicker(true)} />
+      <Btn label={lt.live.finish} variant="primary" onPress={() => setFinishing(true)} />
+      <Btn label={lt.live.cancel} variant="plain" onPress={() => setCancelAsk(true)} />
+    </View>
+  );
+}
+
+/** Finishing: unticked sets, the end time when the owner forgot to finish, the overall RPE and a note. */
+function Finish({ onBack }: { onBack: () => void }) {
+  const { colors } = useTheme();
+  const live = useLive();
+  const session = live.session!;
+  const view = useSession(session);
+  const stored = view.stored!;
+  const typed = view.intended!;
+  const [now] = useState(() => new Date());
+  const suggestion = suggestedEnd(stored, now);
+  const [endAt, setEndAt] = useState<'now' | 'last'>(suggestion ? 'last' : 'now');
+  const [rpe, setRpe] = useState<number | null>(typed.sessionRpe);
+  const [note, setNote] = useState(typed.note);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const undone = countUndone(stored);
+  const ok = canFinish(stored);
+
+  // kept on the phone at once, so going back or closing the app does not lose them
+  const pickRpe = (v: number | null) => {
+    setRpe(v);
+    void session.apply((x) => setSessionRpe(x, v));
+  };
+  const changeNote = (t: string) => {
+    setNote(t);
+    void session.apply((x) => setSessionNote(x, t));
+  };
+
+  async function confirm() {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const endedAt = endAt === 'last' && suggestion ? new Date(suggestion) : new Date();
+    const r = await live.finish(endedAt);
+    setBusy(false);
+    if (r.ok) return;
+    setError(r.reason === 'unsaved' ? lt.live.finishFailed : r.reason === 'stale' ? lt.live.finishStale : lt.live.finishNothing);
+  }
+
+  return (
+    <View style={styles.gap}>
+      <SectionTitle>{lt.live.finishTitle}</SectionTitle>
+      {!ok ? (
+        <Card><Text accessibilityRole="alert" style={[styles.warn, { color: colors.text }]}>{'⚠ ' + lt.live.finishNothing}</Text></Card>
+      ) : undone > 0 ? (
+        <Card><Text accessibilityRole="alert" style={[styles.warn, { color: colors.text }]}>{'⚠ ' + lt.live.finishUndone(undone)}</Text></Card>
+      ) : null}
+      {suggestion ? (
+        <Card label={lt.live.endTitle}>
+          <Text style={[styles.h2, { color: colors.text }]}>{lt.live.endTitle}</Text>
+          <Muted>{lt.live.endGap(IDLE_END_MIN)}</Muted>
+          <View style={styles.wrap}>
+            <Chip label={lt.live.endLast(hhmm(suggestion))} selected={endAt === 'last'} onPress={() => setEndAt('last')} />
+            <Chip label={lt.live.endNow(hhmm(now))} selected={endAt === 'now'} onPress={() => setEndAt('now')} />
+          </View>
+        </Card>
+      ) : null}
+      <Card label={lt.live.rpeTitle}>
+        <Text style={[styles.h2, { color: colors.text }]}>{lt.live.rpeTitle}</Text>
+        <Muted>{lt.live.rpeHint}</Muted>
+        <View style={styles.wrap}>
+          {SESSION_RPE.map((v) => (
+            <Chip key={v} label={formatDecimal(v)} accessibilityLabel={`${lt.live.rpeValue} ${v}`} selected={rpe === v} onPress={() => pickRpe(v)} />
+          ))}
+          <Chip label={lt.live.rpeSkip} selected={rpe === null} onPress={() => pickRpe(null)} />
+        </View>
+      </Card>
+      <TextInput
+        accessibilityLabel={lt.live.note}
+        aria-label={lt.live.note}
+        value={note}
+        onChangeText={changeNote}
+        placeholder={lt.live.notePlaceholder}
+        placeholderTextColor={colors.textMuted}
+        multiline
+        style={[styles.note, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]}
+      />
+      {error ? <Text accessibilityRole="alert" style={{ color: colors.danger, fontWeight: '700' }}>{'⚠ ' + error}</Text> : null}
+      <Btn label={lt.live.finishConfirm} variant="primary" disabled={!ok || busy} onPress={() => void confirm()} />
+      <Btn label={lt.live.finishBack} onPress={onBack} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  gap: { gap: 12 },
+  head: { gap: 4 },
+  title: { fontSize: 22, fontWeight: '700' },
+  h: { fontSize: 17, fontWeight: '700' },
+  h2: { fontSize: 16, fontWeight: '600' },
+  warn: { fontSize: 15 },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  note: { minHeight: 72, borderWidth: 1, borderRadius: 10, padding: 10, fontSize: 16, textAlignVertical: 'top' },
+});

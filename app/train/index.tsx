@@ -8,6 +8,7 @@ import { useTheme } from '@/theme/use-theme';
 import { ROUTINES } from '@/train/data/sketch-data';
 import { getSupabase } from '@/train/data/supabase';
 import { TodayRoutines } from '@/train/components/today-routines';
+import { LiveToday } from '@/train/components/live-start';
 import { useSketch } from '@/train/data/sketch-store';
 import { cardioMetric, CardioForm } from '@/train/components/cardio-form';
 import { previewState } from '@/train/components/state-preview';
@@ -36,19 +37,8 @@ export default function TodayScreen() {
         connected ? (
           <>
             <UnsentWorkouts />
+            <LiveToday />
             <TodayRoutines />
-            <View style={[styles.trial, { borderColor: colors.textMuted }]}>
-              <Text accessibilityRole="header" style={[styles.h, { color: colors.text }]}>{lt.trial.cardTitle}</Text>
-              <SketchBadge text={lt.trial.cardBody} />
-              {running ? (
-                <>
-                  <Text style={[styles.line, { color: colors.text }]}>{`${lt.today.runningTitle}: ${draft.name}`}</Text>
-                  <Btn label={lt.today.resume} variant="primary" onPress={() => router.navigate('/train/treniruote')} />
-                </>
-              ) : (
-                <Btn label={lt.trial.start} variant="primary" size={56} onPress={() => start(ROUTINES[0].id)} />
-              )}
-            </View>
           </>
         ) : (
         <>

@@ -5,6 +5,9 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ScreenState } from '@/components/screen-state';
 import { SPACING } from '@/theme/layout';
 import { useTheme } from '@/theme/use-theme';
+import { Screen } from '@/components/screen';
+import { getSupabase } from '@/train/data/supabase';
+import { LiveWorkoutView } from '@/train/components/live-workout-view';
 import { useSketch } from '@/train/data/sketch-store';
 import { formatClock } from '@/train/domain/rest-timer';
 import { ExerciseCard } from '@/train/components/exercise-card';
@@ -19,7 +22,19 @@ import { trainLt as lt } from '@/train/i18n/lt';
 
 type Picker = { mode: 'add' } | { mode: 'replace'; key: string; exerciseId: string } | null;
 
+/** Signed in: the real workout, kept on the phone. Without a database the sketch below stays until the last PR. */
 export default function WorkoutScreen() {
+  if (getSupabase() !== null) {
+    return (
+      <Screen title={lt.screens.workout.title}>
+        <LiveWorkoutView />
+      </Screen>
+    );
+  }
+  return <SketchWorkoutScreen />;
+}
+
+function SketchWorkoutScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const s = useSketch();

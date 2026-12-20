@@ -8,15 +8,36 @@ import { activeRoutines } from '../domain/routines';
 import { loadRoutinesData, type RoutinesData } from '../data/routines-client';
 import { useCachedResource } from '../data/use-cached-resource';
 import { trainLt as lt } from '../i18n/lt';
+import { exerciseFromInfo, isSetExercise } from '../domain/workout-edit';
+import type { Routine } from '../domain/routines';
+import { useWorkouts } from '../data/workouts';
+import { StartProblem, useStarter } from './live-start';
 import { Btn, Card, Muted, SectionTitle } from './ui';
 
-/** The owner's real routines on the "Šiandien" screen. Starting a workout from one comes with TR-1.4. */
+/** Sets of a routine exercise that has no set count of its own. */
+const DEFAULT_SETS = 3;
+
+/** The workout a routine starts: its exercises in order, with their kind and name. Cardio is recorded in its own form, so it is left out. */
+export function specFromRoutine(r: Routine, names: Map<string, { id: string; name: string; kind: string; loadKind: string }>) {
+  const exercises = r.exercises.flatMap((e) => {
+    const info = names.get(e.exercise_id) ?? { id: e.exercise_id, name: lt.hist.unknownExercise, kind: 'strength', loadKind: 'external' };
+    if (!isSetExercise(info.kind)) return [];
+    const ex = exerciseFromInfo(info, e.sets && e.sets > 0 ? e.sets : DEFAULT_SETS);
+    return [{ ...ex, supersetGroup: e.superset_group, note: e.note ?? '' }];
+  });
+  return { name: r.name, routineId: r.id, exercises };
+}
+
+/** The owner's real routines on the "Šiandien" screen; each starts a workout. */
 export function TodayRoutines() {
   const { colors } = useTheme();
   const router = useRouter();
   const res = useCachedResource<RoutinesData>('routines', loadRoutinesData);
   const names = indexNames(res.data?.names ?? []);
   const list = activeRoutines(res.data?.routines ?? []);
+  const ws = useWorkouts();
+  const starter = useStarter();
+  const canStart = ws.ready && !ws.active;
   return (
     <View style={{ gap: 8 }}>
       <SectionTitle>{lt.trial.realTitle}</SectionTitle>
@@ -28,9 +49,12 @@ export function TodayRoutines() {
         <Card key={r.id} label={r.name}>
           <Text style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{r.name}</Text>
           <Muted>{r.exercises.map((e) => names.get(e.exercise_id)?.name ?? lt.hist.unknownExercise).join(', ') || lt.rout.noneExercises}</Muted>
+          {canStart ? (
+            <Btn label={lt.live.startRoutine} accessibilityLabel={lt.live.startRoutineLabel(r.name)} variant="primary" size={56} disabled={starter.busy} onPress={() => void starter.go(specFromRoutine(r, names))} />
+          ) : null}
         </Card>
       ))}
-      {res.phase === 'ready' ? <Muted>{lt.rout.startLater}</Muted> : null}
+      <StartProblem outcome={starter.outcome} />
       <Btn label={lt.rout.open} icon="list" onPress={() => router.navigate('/train/rutinos')} />
     </View>
   );

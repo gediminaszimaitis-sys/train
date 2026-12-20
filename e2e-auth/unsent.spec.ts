@@ -37,7 +37,7 @@ async function signIn(page: Page, email: string) {
   await page.getByRole('textbox', { name: lt.auth.email, exact: true }).fill(email);
   await page.getByLabel(lt.auth.password, { exact: true }).fill(password);
   await page.getByRole('button', { name: lt.auth.submit, exact: true }).click();
-  await expect(btn(page, lt.trial.start)).toBeVisible({ timeout: 15_000 });
+  await expect(btn(page, lt.live.startEmpty)).toBeVisible({ timeout: 15_000 });
 }
 async function signOut(page: Page) {
   await page.getByRole('tab', { name: lt.tabs.settings }).click();
@@ -78,7 +78,8 @@ test('a finished workout is sent by itself, once; only the ticked sets arrive an
   await expect(page.getByText(lt.work.unsentTitle)).toHaveCount(0);
   // a second try sends nothing more
   await page.reload();
-  await expect(btn(page, lt.trial.start)).toBeVisible();
+  await goToday(page);
+  await expect(btn(page, lt.live.startEmpty).first()).toBeVisible();
   expect(await serverWorkouts(ids[0])).toHaveLength(1);
 });
 
@@ -164,7 +165,7 @@ test('another user does not see, change or send it; the first user finds it agai
   await signIn(page, emails[1]);
   await expect(page.getByText(lt.work.unsentTitle)).toHaveCount(0);
   await page.reload();
-  await expect(btn(page, lt.trial.start)).toBeVisible();
+  await expect(btn(page, lt.live.startEmpty)).toBeVisible();
   await expect(page.getByText(lt.work.unsentTitle)).toHaveCount(0);
   expect(await serverWorkouts(ids[1])).toHaveLength(0);
   await signOut(page);

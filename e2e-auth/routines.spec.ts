@@ -154,7 +154,7 @@ test('a routine from a done workout: reorder, set count, rename, archive, restor
   // Šiandien shows the real routine, and starting from it is not offered
   await page.getByRole('tab', { name: lt.tabs.today }).click();
   await expect(page.getByRole('group', { name: 'Kojų B', exact: true }).first()).toBeVisible();
-  await expect(page.getByText(lt.rout.startLater)).toBeVisible();
+  await expect(btn(page, lt.live.startRoutineLabel('Kojų B'))).toBeVisible(); // a routine starts a workout
 });
 
 test('the answer is lost after saving: trying again leaves one routine with the latest changes', async ({ page }) => {
@@ -434,35 +434,26 @@ for (const [name, fault] of Object.entries(faults)) {
   });
 }
 
-test('the trial workout: the warning is always in view (scrolling and finished) and nothing is written to the database', async ({ page }) => {
+test('signed in: the made-up trial workout is not shown, a real one writes nothing until it is finished with ticked sets', async ({ page }) => {
   const tables = ['train_workouts', 'train_workout_exercises', 'train_sets', 'train_cardio', 'train_routines', 'train_routine_exercises', 'train_exercise_settings'];
   const before = await Promise.all(tables.map(countRows));
   await signIn(page);
-  // Šiandien: real routines, and a clearly separate trial card with no other made-up numbers
+  // Šiandien: real routines and the real start button; no trial card, no other made-up numbers
   await page.getByRole('tab', { name: lt.tabs.today }).click();
-  await expect(page.getByText(lt.trial.cardTitle, { exact: true })).toBeVisible();
+  await expect(page.getByText(lt.trial.cardTitle, { exact: true })).toHaveCount(0);
+  await expect(page.getByText(lt.trial.cardBody)).toHaveCount(0);
   await expect(page.getByText(lt.history.importSoon)).toHaveCount(0);
   await expect(page.getByText(lt.today.cardioTitle, { exact: true })).toHaveCount(0);
   await assertFits(page, 44);
   await shot(page, 'siandien');
-  await btn(page, lt.trial.start).click();
-  const banner = page.getByText(lt.trial.banner, { exact: true });
-  await expect(banner).toBeInViewport();
-  await page.mouse.move(180, 400);
-  await page.mouse.wheel(0, 3000);
-  await page.waitForTimeout(300);
-  await expect(banner).toBeInViewport(); // still there after scrolling down
+  await btn(page, lt.live.startEmpty).click();
+  await expect(page.getByText(lt.trial.banner, { exact: true })).toHaveCount(0);
+  await expect(btn(page, lt.live.finish)).toBeVisible();
   await shot(page, 'bandymas');
-  // tick a set, finish, and the warning is still there on the summary
-  await btn(page, lt.workout.finish).click();
-  await btn(page, lt.workout.finishConfirm).click();
-  await expect(page.getByText(lt.workout.summaryNotSaved)).toBeVisible();
-  await expect(banner).toBeInViewport();
-  await shot(page, 'bandymas-pabaiga');
-  await btn(page, lt.workout.summaryClose).click();
+  await btn(page, lt.live.cancel).click();
+  await btn(page, lt.live.cancelYes).click();
   const after = await Promise.all(tables.map(countRows));
-  expect(after.slice(0, 4)).toEqual(before.slice(0, 4)); // not one workout, exercise, set or cardio row
-  expect(after).toEqual(before);
+  expect(after).toEqual(before); // not one workout, exercise, set or cardio row
   // Pažanga shows no made-up charts
   await page.getByRole('tab', { name: lt.tabs.progress }).click();
   await expect(page.getByText(lt.trial.progressTitle)).toBeVisible();

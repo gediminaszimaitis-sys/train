@@ -17,7 +17,8 @@ type Props = {
   /** Whole numbers only (reps): other characters are ignored. */
   integer?: boolean;
   onFocus?: () => void;
-  onBlur?: () => void;
+  /** `emptied`: the text was empty when the field was left (the shown value then returns to the stored one). */
+  onBlur?: (emptied: boolean) => void;
   /**
    * Two-touch mode (set rows). Until `selected`, a transparent cover takes the touch: the first touch only calls
    * `onSelect` and the real input gets no focus, so no keyboard. Once selected the cover is gone, so the second touch
@@ -63,7 +64,7 @@ export function NumberField({ value, placeholder = null, onChange, label, max = 
       }}
       onFocus={onFocus}
       onBlur={() => {
-        onBlur?.();
+        onBlur?.(text.trim() === '');
         setText(formatDecimal(value));
       }}
       style={[
