@@ -13,6 +13,7 @@ import { UnsavedProvider, useUnsaved } from '@/train/data/unsaved';
 import { SketchProvider } from '@/train/data/sketch-store';
 import { WorkoutsProvider } from '@/train/data/workouts';
 import { LiveWorkoutProvider } from '@/train/data/live-workout';
+import { RestTimerProvider } from '@/train/data/rest-timer';
 import { ActiveWorkoutReporter, UpdateProvider } from '@/train/data/update';
 import { UpdateBanner } from '@/train/components/update-banner';
 import { trainLt } from '@/train/i18n/lt';
@@ -83,6 +84,7 @@ export default function TrainTabsLayout() {
             <SketchProvider>
               <WorkoutsProvider>
                 <LiveWorkoutProvider>
+                  <RestTimerProvider>
                   <UnsavedProvider>
                     <ActiveWorkoutReporter />
                     <View style={{ flex: 1 }}>
@@ -91,6 +93,7 @@ export default function TrainTabsLayout() {
                       <TrainTabs />
                     </View>
                   </UnsavedProvider>
+                  </RestTimerProvider>
                 </LiveWorkoutProvider>
               </WorkoutsProvider>
             </SketchProvider>

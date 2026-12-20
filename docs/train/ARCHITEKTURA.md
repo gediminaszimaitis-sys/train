@@ -168,6 +168,11 @@ Istorija nekeičiama atgaline data: pakeitus pratimo raumenis perskaičiuojami g
 - `LiveWorkoutProvider` (`src/train/data/live-workout.tsx`) laiko vykstančią treniruotę šiam langui: paima ją iš telefono saugyklos atidarius programą, laiko vieno lango užraktą, pradeda (`repo.start`, atsisako jei saugykla neveikia) ir baigia / atšaukia tik per `WorkoutSession`. Jame pat – praėjusių kartų skaičiai (`train_last_sets` visiems pratimams, kopija telefone, plius neišsiųstos telefone esančios treniruotės).
 - Keitimai – gryni veiksmai `src/train/domain/workout-edit.ts` (`patchSet`, `tickSet`, …), perduodami `session.apply`. Praėjusio karto grupavimas – `src/train/domain/last-times.ts`.
 - Ekranas: `live-workout-view.tsx`, `live-exercise-card.tsx`, `live-set-row.tsx` (varnelė iš `stored`, skaičiai iš `intended`), `live-picker.tsx`, `live-start.tsx` (pradžia ir atkūrimas „Šiandien“).
+## Poilsio laikmatis, garsas ir ekrano budėjimas (TR-1.4, PR 5)
+- `domain/rest-state.ts` – grynos funkcijos (pradžia, ±15 s, likutis, ar garsas dar tinka). `data/rest-timer.tsx` (`RestTimerProvider`, `useRest`) laiko poilsį kaip pabaigos laiką telefono saugykloje ir valdo garsą bei Wake Lock. `data/prefs.ts` – du jungikliai (ekranas, garsas) kiekvienam telefonui.
+- Naršyklės dalys už `src/platform/`: `rest-signal(.web).ts` (garsas, nuostatų saugykla), `capabilities(.web).ts` (Wake Lock). Klaidos jose gaudomos – serijos įrašymo niekas nestabdo.
+- Juosta `live-rest-bar.tsx` yra virš slenkamos dalies, todėl matoma slenkant ir neuždengia serijų.
+
 ## Hevy importas ir TRAIN treniruotės (TR-1.4)
 
 - `src/train/domain/hevy-overlap.ts`: laiko persidengimas (`spansOverlap`), serverio ir telefono treniruočių sujungimas (`mergeSpans`, kartą skaičiuojama ir išsiųsta, bet dar telefone esanti), `findOverlaps` (tik tos Hevy treniruotės, kurios būtų importuotos), `skipKeysFor`.

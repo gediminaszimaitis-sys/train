@@ -5,6 +5,7 @@ import { Screen } from '@/components/screen';
 import { useTheme } from '@/theme/use-theme';
 import { EXERCISES, exerciseById, ROUTINES } from '@/train/data/sketch-data';
 import { useSketch } from '@/train/data/sketch-store';
+import { DeviceSettings } from '@/train/components/device-settings';
 import { BackupSection } from '@/train/components/backup-section';
 import { getSupabase } from '@/train/data/supabase';
 import { AccountSection } from '@/train/components/account-section';
@@ -76,8 +77,12 @@ export default function SettingsScreen() {
             </>
           )}
 
-          <SectionTitle>{lt.settings.soundTitle}</SectionTitle>
-          <Muted>{lt.settings.soundBody}</Muted>
+          {connected ? <DeviceSettings /> : (
+            <>
+              <SectionTitle>{lt.settings.soundTitle}</SectionTitle>
+              <Muted>{lt.settings.soundBody}</Muted>
+            </>
+          )}
 
           {getSupabase() ? (
             <View style={{ gap: 10 }}>

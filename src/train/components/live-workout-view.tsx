@@ -6,7 +6,6 @@ import { ScreenState } from '@/components/screen-state';
 import { useTheme } from '@/theme/use-theme';
 import { formatVilniusDateTime } from '../domain/history';
 import { formatDecimal } from '../domain/numbers';
-import { formatClock } from '../domain/rest-timer';
 import { DEFAULT_WEIGHT_STEP_KG } from '../domain/weight-step';
 import {
   addExercise, addSet, exerciseFromInfo, patchSet, removeExercise, removeSet, setExerciseNote, setPain, setSessionNote, setSessionRpe, tickSet, untickSet,
@@ -15,6 +14,8 @@ import {
 import { canFinish, countUndone, suggestedEnd, IDLE_END_MIN, type StoredWorkout } from '../domain/workout-record';
 import { useLive } from '../data/live-workout';
 import { loadSettingsData, type SettingsData } from '../data/routines-client';
+import { useRest } from '../data/rest-timer';
+import { DEFAULT_REST_S, formatClock } from '../domain/rest-timer';
 import { useCachedResource } from '../data/use-cached-resource';
 import { useSession } from '../data/use-session-store';
 import { useWorkouts } from '../data/workouts';
@@ -108,6 +109,7 @@ function Running() {
   const session = live.session!;
   const view = useSession(session);
   const settings = useCachedResource<SettingsData>('settings', loadSettingsData);
+  const rest = useRest();
   const [picker, setPicker] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [cancelAsk, setCancelAsk] = useState(false);
@@ -116,6 +118,7 @@ function Running() {
   const now = useNow(true, 1000);
   const w = view.intended;
   const stored = view.stored;
+  const restOf = useMemo(() => new Map((settings.data?.settings ?? []).map((s) => [s.exercise_id, s.rest_s])), [settings.data]);
   const steps = useMemo(() => new Map((settings.data?.settings ?? []).map((s) => [s.exercise_id, s.button_step_kg])), [settings.data]);
   if (!w || !stored) return null;
 
@@ -169,6 +172,7 @@ function Running() {
           </Text>
         ) : null}
         {view.status === 'failed' || view.status === 'slow' ? <Btn label={lt.live.retrySave} onPress={() => session.retry()} /> : null}
+        {rest.awakeFailed ? <Muted>{'⚠ ' + lt.live.awakeFailed}</Muted> : null}
         {live.persist === 'denied' ? <Muted>{'⚠ ' + lt.live.persistDenied}</Muted> : null}
       </View>
 
@@ -184,8 +188,14 @@ function Running() {
           bar={bar}
           onOpenBar={(setId, field) => setBar({ setId, field })}
           onPatchSet={(setId, patch) => apply((x) => patchSet(x, e.id, setId, patch))}
-          onTick={(setId, hint) => apply((x) => tickSet(x, e.id, setId, new Date(), hint))}
-          onUntick={(setId) => apply((x) => untickSet(x, e.id, setId))}
+          onTick={(setId, hint) => {
+            apply((x) => tickSet(x, e.id, setId, new Date(), hint));
+            rest.start(w.id, e.exerciseId, setId, restOf.get(e.exerciseId) ?? DEFAULT_REST_S); // only a tick starts it; editing a ticked set does not
+          }}
+          onUntick={(setId) => {
+            apply((x) => untickSet(x, e.id, setId));
+            rest.stopFor(setId);
+          }}
           onAddSet={() => apply((x) => addSet(x, e.id))}
           onRemoveSet={(setId) => apply((x) => removeSet(x, e.id, setId))}
           onNote={(note) => apply((x) => setExerciseNote(x, e.id, note))}

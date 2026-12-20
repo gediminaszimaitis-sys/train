@@ -7,6 +7,7 @@ import { SPACING } from '@/theme/layout';
 import { useTheme } from '@/theme/use-theme';
 import { Screen } from '@/components/screen';
 import { getSupabase } from '@/train/data/supabase';
+import { LiveRestBar } from '@/train/components/live-rest-bar';
 import { LiveWorkoutView } from '@/train/components/live-workout-view';
 import { useSketch } from '@/train/data/sketch-store';
 import { formatClock } from '@/train/domain/rest-timer';
@@ -26,9 +27,12 @@ type Picker = { mode: 'add' } | { mode: 'replace'; key: string; exerciseId: stri
 export default function WorkoutScreen() {
   if (getSupabase() !== null) {
     return (
-      <Screen title={lt.screens.workout.title}>
-        <LiveWorkoutView />
-      </Screen>
+      <View style={{ flex: 1 }}>
+        <LiveRestBar />
+        <Screen title={lt.screens.workout.title}>
+          <LiveWorkoutView />
+        </Screen>
+      </View>
     );
   }
   return <SketchWorkoutScreen />;
