@@ -207,21 +207,31 @@ function Finish({ onBack }: { onBack: () => void }) {
   const session = live.session!;
   const view = useSession(session);
   const stored = view.stored!;
+  const typed = view.intended!;
   const [now] = useState(() => new Date());
   const suggestion = suggestedEnd(stored, now);
   const [endAt, setEndAt] = useState<'now' | 'last'>(suggestion ? 'last' : 'now');
-  const [rpe, setRpe] = useState<number | null>(stored.sessionRpe);
-  const [note, setNote] = useState(stored.note);
+  const [rpe, setRpe] = useState<number | null>(typed.sessionRpe);
+  const [note, setNote] = useState(typed.note);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const undone = countUndone(stored);
   const ok = canFinish(stored);
 
+  // kept on the phone at once, so going back or closing the app does not lose them
+  const pickRpe = (v: number | null) => {
+    setRpe(v);
+    void session.apply((x) => setSessionRpe(x, v));
+  };
+  const changeNote = (t: string) => {
+    setNote(t);
+    void session.apply((x) => setSessionNote(x, t));
+  };
+
   async function confirm() {
     if (busy) return;
     setBusy(true);
     setError(null);
-    void session.apply((x) => setSessionNote(setSessionRpe(x, rpe), note));
     const endedAt = endAt === 'last' && suggestion ? new Date(suggestion) : new Date();
     const r = await live.finish(endedAt);
     setBusy(false);
@@ -252,16 +262,16 @@ function Finish({ onBack }: { onBack: () => void }) {
         <Muted>{lt.live.rpeHint}</Muted>
         <View style={styles.wrap}>
           {SESSION_RPE.map((v) => (
-            <Chip key={v} label={formatDecimal(v)} accessibilityLabel={`${lt.live.rpeValue} ${v}`} selected={rpe === v} onPress={() => setRpe(v)} />
+            <Chip key={v} label={formatDecimal(v)} accessibilityLabel={`${lt.live.rpeValue} ${v}`} selected={rpe === v} onPress={() => pickRpe(v)} />
           ))}
-          <Chip label={lt.live.rpeSkip} selected={rpe === null} onPress={() => setRpe(null)} />
+          <Chip label={lt.live.rpeSkip} selected={rpe === null} onPress={() => pickRpe(null)} />
         </View>
       </Card>
       <TextInput
         accessibilityLabel={lt.live.note}
         aria-label={lt.live.note}
         value={note}
-        onChangeText={setNote}
+        onChangeText={changeNote}
         placeholder={lt.live.notePlaceholder}
         placeholderTextColor={colors.textMuted}
         multiline

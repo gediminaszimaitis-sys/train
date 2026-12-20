@@ -47,7 +47,7 @@ async function signIn(page: Page) {
   await page.getByRole('textbox', { name: lt.auth.email, exact: true }).fill(email);
   await page.getByLabel(lt.auth.password, { exact: true }).fill(password);
   await page.getByRole('button', { name: lt.auth.submit, exact: true }).click();
-  await expect(btn(page, lt.trial.start)).toBeVisible({ timeout: 15_000 });
+  await expect(btn(page, lt.live.startEmpty)).toBeVisible({ timeout: 15_000 });
 }
 
 test('a Hevy workout that overlaps a TRAIN one (server or still on the phone) is left out by default; the owner can choose it; the check table does not count it as an error', async ({ browser }) => {

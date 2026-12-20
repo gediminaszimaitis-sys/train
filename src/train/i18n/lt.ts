@@ -715,6 +715,7 @@ export const trainLt = {
     durationStep: 'žingsnis 5 s',
     needDuration: 'Trukmė – sveikas sekundžių skaičius nuo 1. Įveskite ją, kad pažymėtumėte seriją.',
     weightAssisted: 'Pagalbos svoris, kg',
+    weightExtra: 'Papildomas svoris, kg',
     exerciseMenu: 'Daugiau veiksmų',
     pain: 'Skausmas šiame pratime',
     painOn: '⚠ Pažymėtas skausmas. Svorio nedidinkite; jei skausmas nepraeina, kreipkitės į specialistą.',

@@ -522,3 +522,99 @@ test('the previous numbers cannot be fetched: it says so and recording still wor
     await context.close();
   }
 });
+
+test('a ticked set whose reps field is emptied with Backspace and left gets the number back that it had before editing (also seconds)', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const u = await makeUser();
+  await seedRoutine(u);
+  const { context, page } = await openSignedIn(browser, u);
+  try {
+    await startRoutine(page);
+    const s1 = setRow(card(page, BENCH_NAME), '1');
+    await typeNumber(s1, lt.workout.repsLabel, '12');
+    await tickBox(s1, '1').click();
+    await expect(tickBox(s1, '1')).toHaveAttribute('aria-checked', 'true');
+    const reps = s1.getByLabel(lt.workout.repsLabel, { exact: true });
+    await reps.click(); // the second touch: the keyboard
+    await page.waitForTimeout(300); // the browser selects the whole number on focus
+    await reps.press('ArrowRight'); // put the caret after the 2, deselecting
+    await reps.press('Backspace');
+    await expect(reps).toHaveValue('1');
+    await reps.press('Backspace');
+    await expect(reps).toHaveValue('');
+    await reps.press('Tab'); // leave the field empty
+    await expect(reps).toHaveValue('12');
+    // the same with seconds
+    const p1 = setRow(card(page, PLANK_NAME), '1');
+    await typeNumber(p1, lt.live.durationLabel, '45', lt.live.durationSelect);
+    await tickBox(p1, '1').click();
+    await expect(tickBox(p1, '1')).toHaveAttribute('aria-checked', 'true');
+    const sec = p1.getByLabel(lt.live.durationLabel, { exact: true });
+    await sec.click();
+    await page.waitForTimeout(300);
+    await sec.press('ArrowRight');
+    await sec.press('Backspace');
+    await sec.press('Backspace');
+    await expect(sec).toHaveValue('');
+    await sec.press('Tab');
+    await expect(sec).toHaveValue('45');
+    await btn(page, lt.live.finish).click();
+    await btn(page, lt.live.finishConfirm).click();
+    await expect.poll(async () => (await serverWorkouts(u)).length, { timeout: 15_000 }).toBe(1);
+    const sets = (await admin.from('train_sets').select('reps,duration_s').eq('user_id', u.id).is('deleted_at', null)).data ?? [];
+    expect(sets.map((s) => [s.reps, s.duration_s]).sort()).toEqual([[12, null], [null, 45]].sort());
+  } finally {
+    await context.close();
+  }
+});
+
+test('the note and the overall RPE written on the finish screen stay when going back and after a reload', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const u = await makeUser();
+  await seedRoutine(u);
+  const { context, page } = await openSignedIn(browser, u);
+  try {
+    await startRoutine(page);
+    const s1 = setRow(card(page, BENCH_NAME), '1');
+    await typeNumber(s1, lt.workout.repsLabel, '5');
+    await tickBox(s1, '1').click();
+    await expect(tickBox(s1, '1')).toHaveAttribute('aria-checked', 'true');
+    await btn(page, lt.live.finish).click();
+    await page.getByRole('button', { name: `${lt.live.rpeValue} 7`, exact: true }).click();
+    await page.getByLabel(lt.live.note, { exact: true }).fill('Sunkus rytas');
+    await btn(page, lt.live.finishBack).click();
+    await btn(page, lt.live.finish).click();
+    await expect(page.getByRole('button', { name: `${lt.live.rpeValue} 7`, exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByLabel(lt.live.note, { exact: true })).toHaveValue('Sunkus rytas');
+    // closing the app on the finish screen
+    await page.waitForTimeout(500);
+    await page.reload();
+    await expect(tickBox(setRow(card(page, BENCH_NAME), '1'), '1')).toBeVisible({ timeout: 15_000 });
+    await btn(page, lt.live.finish).click();
+    await expect(page.getByRole('button', { name: `${lt.live.rpeValue} 7`, exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByLabel(lt.live.note, { exact: true })).toHaveValue('Sunkus rytas');
+    await btn(page, lt.live.finishConfirm).click();
+    await expect.poll(async () => (await serverWorkouts(u)).length, { timeout: 15_000 }).toBe(1);
+    expect((await serverWorkouts(u))[0]).toMatchObject({ session_rpe: 7, note: 'Sunkus rytas' });
+  } finally {
+    await context.close();
+  }
+});
+
+test('body-weight exercises say "Papildomas svoris, kg"', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const u = await makeUser();
+  const { context, page } = await openSignedIn(browser, u);
+  try {
+    await btn(page, lt.live.startEmpty).first().click();
+    await btn(page, lt.live.addExercise).click();
+    await page.getByLabel(lt.workout.pickerSearch, { exact: true }).fill('Hanging Leg');
+    await btn(page, 'Kojų kėlimas kabant').click();
+    const c = card(page, 'Kojų kėlimas kabant');
+    await expect(c.getByText(lt.live.weightExtra, { exact: true })).toBeVisible();
+    await expect(setRow(c, '1').getByLabel(lt.live.weightExtra, { exact: true })).toBeVisible();
+    await expect(c.getByText(lt.workout.weightKg, { exact: true })).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});

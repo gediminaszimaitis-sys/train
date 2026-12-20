@@ -74,6 +74,13 @@ export function LiveSetRow(p: Props) {
     durationS: p.last?.durationS ?? p.prev?.durationS ?? null,
   };
   const time = kind === 'time';
+  const weightLabel = p.loadKind === 'assisted' ? lt.live.weightAssisted : p.loadKind === 'bodyweight' ? lt.live.weightExtra : lt.workout.weightLabel;
+  // The number the field had when the owner started editing it: a ticked set whose field is emptied and left gets it back.
+  const [before, setBefore] = useState<number | null>(null);
+  const enter = (v: number | null) => () => setBefore(v);
+  const leave = (field: 'reps' | 'durationS') => (emptied: boolean) => {
+    if (emptied && set.done && before !== null) p.onPatch({ [field]: before });
+  };
 
   const tick = () => {
     if (p.doneStored) {
@@ -113,6 +120,7 @@ export function LiveSetRow(p: Props) {
             <NumberField
               label={lt.live.durationLabel} value={set.durationS} placeholder={hint.durationS} integer width={96} max={36000}
               onChange={(durationS) => { setNeed(false); p.onPatch({ durationS }); }}
+              onFocus={enter(set.durationS)} onBlur={leave('durationS')}
               selected={p.barField === 'duration'} onSelect={() => p.onOpenBar('duration')} selectLabel={lt.live.durationSelect}
             />
             <Text style={[styles.unit, { color: colors.textMuted }]}>{lt.live.secondsUnit}</Text>
@@ -120,15 +128,16 @@ export function LiveSetRow(p: Props) {
         ) : (
           <>
             <NumberField
-              label={p.loadKind === 'assisted' ? lt.live.weightAssisted : lt.workout.weightLabel} value={set.weight} placeholder={hint.weight} width={66}
+              label={weightLabel} value={set.weight} placeholder={hint.weight} width={66}
               onChange={(weight) => p.onPatch({ weight })}
-              selected={p.barField === 'weight'} onSelect={() => p.onOpenBar('weight')} selectLabel={`${lt.workout.weightLabel}: ${lt.workout.selectField}`}
+              selected={p.barField === 'weight'} onSelect={() => p.onOpenBar('weight')} selectLabel={`${weightLabel}: ${lt.workout.selectField}`}
             />
             <Text style={[styles.unit, { color: colors.textMuted }]}>{lt.units.kg}</Text>
             <Text style={[styles.times, { color: colors.textMuted }]}>×</Text>
             <NumberField
               label={lt.workout.repsLabel} value={set.reps} placeholder={hint.reps} width={48} integer
               onChange={(reps) => { setNeed(false); p.onPatch({ reps }); }}
+              onFocus={enter(set.reps)} onBlur={leave('reps')}
               selected={p.barField === 'reps'} onSelect={() => p.onOpenBar('reps')} selectLabel={`${lt.workout.repsLabel}: ${lt.workout.selectField}`}
             />
           </>

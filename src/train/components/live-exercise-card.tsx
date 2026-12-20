@@ -43,7 +43,7 @@ export function LiveExerciseCard(p: Props) {
   const ticked = doneCountOf(e);
   const storedDone = new Set((p.stored?.sets ?? []).filter((s) => s.done).map((s) => s.id));
   const types = e.sets.map((s) => s.type);
-  const unit = e.kind === 'time' ? lt.live.durationLabel : e.loadKind === 'per_hand' ? lt.workout.weightPerHand : e.loadKind === 'assisted' ? lt.live.weightAssisted : lt.workout.weightKg;
+  const unit = e.kind === 'time' ? lt.live.durationLabel : e.loadKind === 'per_hand' ? lt.workout.weightPerHand : e.loadKind === 'assisted' ? lt.live.weightAssisted : e.loadKind === 'bodyweight' ? lt.live.weightExtra : lt.workout.weightKg;
 
   return (
     <Card label={name} style={styles.card}>

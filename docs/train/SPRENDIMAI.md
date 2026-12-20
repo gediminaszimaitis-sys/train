@@ -155,3 +155,4 @@ Savininko bandymo rezultatai: iOS versija, kas patvirtinta „taip“, kas „ne
 | 2026-12-19 | `src/train/data/data-changed.ts`, `save-limit.ts` | TRAIN failai (ne bendri); bendrų failų šioje pataisoje nekeista |
 | 2026-12-20 | `src/platform/persist.ts` (+ `.web.ts`) | Nauji: `navigator.storage.persist()` užklausa pirmai treniruotei |
 | 2026-12-20 | `app/train/_layout.tsx`, `app/train/index.tsx`, `app/train/treniruote.tsx`, `src/train/components/today-routines.tsx` | `LiveWorkoutProvider`; prisijungus – tikras treniruotės ekranas ir pradžia iš rutinos (eskizas lieka be duomenų bazės). Bendrų komponentų (`number-field`, `ui`) nekeista |
+| 2026-12-21 | `src/train/components/number-field.tsx` | `onBlur` gauna `emptied` (laukas palikas tuščias), kad pažymėtos serijos laukas grįžtų prie reikšmės, buvusios prieš redaguojant. Senas `onBlur` veikia nepakitęs |
