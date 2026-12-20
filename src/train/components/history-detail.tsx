@@ -9,6 +9,7 @@ import { setRoutineSeed } from '../data/routine-seed';
 import { useDetail } from '../data/use-history';
 import { routineFromWorkout } from '../domain/routines';
 import { trainLt as lt } from '../i18n/lt';
+import { ReadError } from './read-error';
 import { Btn, Card, Muted } from './ui';
 
 const minutes = (s: number | null): number | null => (s === null ? null : Math.round(s / 60));
@@ -125,7 +126,7 @@ export function HistoryDetail({ row, names, onBack }: { row: HistoryRow; names: 
     return (
       <View style={styles.gap}>
         {back}
-        <ScreenState kind="error" onRetry={state.retry} info={state.info} />
+        <ReadError onRetry={state.retry} info={state.info} />
       </View>
     );
   }
