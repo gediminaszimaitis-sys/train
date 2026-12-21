@@ -144,6 +144,7 @@ function Running() {
     return (
       <LivePicker
         res={nameRes}
+        alternativesFor={picker.mode === 'replace' ? stored.exercises.find((x) => x.id === picker.exId)?.exerciseId : undefined}
         extra={extra}
         title={picker.mode === 'replace' ? lt.live.changeTitle : lt.workout.pickerAddTitle}
         hint={picker.mode === 'replace' ? lt.live.changeHint : undefined}

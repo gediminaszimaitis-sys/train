@@ -10,9 +10,10 @@ import { chooseSteps, splitMuscles, youtubeUrl, type CardData } from '../domain/
 import { trainLt as lt } from '../i18n/lt';
 import { ScreenState } from '@/components/screen-state';
 import { Btn, Card, Muted, SectionTitle } from './ui';
+import { AlternativesList } from './alternatives-list';
 
 /** The card of one exercise: names, steps (Lithuanian, with a button for English), muscles, equipment and a YouTube search. */
-export function ExerciseCardView({ exerciseId, onClose, extra }: { exerciseId: string; onClose: () => void; extra?: React.ReactNode }) {
+export function ExerciseCardView({ exerciseId, onClose, onOpenOther, extra }: { exerciseId: string; onClose: () => void; onOpenOther: (id: string) => void; extra?: React.ReactNode }) {
   const res = useCachedResource<CardData>(cardName(exerciseId), (sb) => loadCard(sb, exerciseId));
   return (
     <View style={styles.root}>
@@ -24,7 +25,7 @@ export function ExerciseCardView({ exerciseId, onClose, extra }: { exerciseId: s
           <Btn label={lt.card.retry} onPress={res.refresh} />
         </View>
       ) : null}
-      {res.data ? <CardBody card={res.data} fromPhone={res.fromPhone || res.refreshFailed} extra={extra} /> : null}
+      {res.data ? <CardBody card={res.data} fromPhone={res.fromPhone || res.refreshFailed} extra={extra} onOpenOther={onOpenOther} /> : null}
     </View>
   );
 }
@@ -39,7 +40,7 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-function CardBody({ card, fromPhone, extra }: { card: CardData; fromPhone: boolean; extra?: React.ReactNode }) {
+function CardBody({ card, fromPhone, extra, onOpenOther }: { card: CardData; fromPhone: boolean; extra?: React.ReactNode; onOpenOther: (id: string) => void }) {
   const { colors } = useTheme();
   const { nameLang } = usePrefs();
   const [english, setEnglish] = useState(false);
@@ -88,6 +89,7 @@ function CardBody({ card, fromPhone, extra }: { card: CardData; fromPhone: boole
       </Card>
       <Btn label={lt.card.youtube} icon="logo-youtube" onPress={() => void Linking.openURL(youtubeUrl(card))} />
       <Muted>{lt.card.youtubeHint}</Muted>
+      <AlternativesList exerciseId={card.id} onPick={(e) => onOpenOther(e.id)} actionLabel={lt.alt.openLabel} />
       {extra}
     </View>
   );

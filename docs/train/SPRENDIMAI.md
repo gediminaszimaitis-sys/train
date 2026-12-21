@@ -220,3 +220,11 @@ Savininko bandymo rezultatai: iOS versija, kas patvirtinta „taip“, kas „ne
 - Pavadinimo kalba treniruotės ekrane, istorijoje, rutinose ir kortelėje – ta pati nuostata kaip sąrašuose. Išsaugotas treniruotės pratimo pavadinimas (momentinė kopija) lieka lietuviškas; rodoma pagal nuostatą, kai pratimas yra sąraše.
 - Hevy importo „Pasirinkti esamą“: naudoja tą patį `ExerciseSearch` (po 30, be paslėpimo – kardio ir tempimas pasiekiami iškart), vietoj 6 pirmų atitikmenų.
 - Bendrų failų pakeitimų nėra (visa TRAIN kataloguose).
+
+### TR-1.7 PR 5: alternatyvos
+
+- Taisyklė (`rankAlternatives`): tas pats pagrindinis raumuo (share 1) – būtina; to paties judesio pratimai aukščiau (+5), po to bendri pagalbiniai raumenys (iki +3), tas pats krūvio būdas (+1). Ta pati įranga nekelia: kita įranga dažnai ir reikalinga (užimtas treniruoklis), todėl priežastis tai tik pasako. Lygybės atveju pirma darytieji, tada pagal pavadinimą. Daugiausia 5.
+- Tempimo ir kardio pratimai nesiūlomi kitiems; tempimui siūlomi tik tos pačios kategorijos. Pratimas be žinomo pagrindinio raumens (savas, telefone sukurtas) alternatyvų negauna – nieko neatspėjama.
+- Priežasčių tekstai: tie patys raumenys + tas pats judesys + kita įranga / ta pati įranga; tie patys pagrindiniai raumenys + kitas judesys. Svoriai tarp skirtingų pratimų nelyginami ir nerodomi.
+- `ExerciseName` gavo `equipment` ir `movement` (talpyklos formatas 5). Raumenų žemėlapis (~2500 eilučių) skaitomas tik atidarius kortelę ar „Pakeisti pratimą“ ir saugomas telefone.
+- Paieškos sąrašo „Pakeisti pratimą“ naudoja tą patį pavadinimų sąrašo skaitymą kaip treniruotės ekranas (ne antrą).

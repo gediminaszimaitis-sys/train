@@ -11,9 +11,10 @@ import { CUSTOM_TYPES, makeCustomExercise, nameProblem, type CustomType } from '
 import type { NewExercise } from '../domain/workout-record';
 import { Btn, Chip, Muted, SectionTitle } from './ui';
 import { ExerciseSearch } from './exercise-search';
+import { AlternativesList } from './alternatives-list';
 
 /** The exercise list (the phone's copy at once, the server read at the same time) for adding an exercise to the workout. */
-export function LivePicker({ res, onPick, onCustom, onBack, extra = [], title = lt.workout.pickerAddTitle, hint }: {
+export function LivePicker({ res, onPick, onCustom, onBack, extra = [], title = lt.workout.pickerAddTitle, hint, alternativesFor }: {
   /** The exercise list, read by the workout screen (one read, not one more when the list opens). */
   res: Resource<ExerciseName[]>;
   onPick: (e: ExerciseInfo) => void;
@@ -24,6 +25,8 @@ export function LivePicker({ res, onPick, onCustom, onBack, extra = [], title = 
   extra?: NewExercise[];
   title?: string;
   hint?: string;
+  /** "Change exercise": the catalogue id of the exercise being replaced, to offer close ones first. */
+  alternativesFor?: string;
 }) {
   const { colors } = useTheme();
   const [customOpen, setCustomOpen] = useState(false);
@@ -76,6 +79,13 @@ export function LivePicker({ res, onPick, onCustom, onBack, extra = [], title = 
           <Text accessibilityRole="alert" style={[styles.emptyTitle, { color: colors.text }]}>{'⚠ ' + lt.live.pickerNoConn}</Text>
           <Btn label={lt.live.pickerRetry} onPress={res.refresh} />
         </View>
+      ) : null}
+      {alternativesFor && res.phase === 'ready' ? (
+        <AlternativesList
+          exerciseId={alternativesFor}
+          actionLabel={lt.alt.pick}
+          onPick={(e) => onPick({ id: e.id, name: e.name, kind: e.kind, loadKind: e.loadKind })}
+        />
       ) : null}
       {res.phase === 'ready' ? (
         <ExerciseSearch

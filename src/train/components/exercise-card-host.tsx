@@ -20,7 +20,7 @@ export function ExerciseCardHost({ children }: { children: ReactNode }) {
       {children}
       <Modal visible={id !== null} animationType="slide" onRequestClose={() => setId(null)}>
         <View style={[styles.sheet, { backgroundColor: colors.background }]}>
-          <ScrollView contentContainerStyle={styles.content}>{id ? <ExerciseCardView key={id} exerciseId={id} onClose={() => setId(null)} /> : null}</ScrollView>
+          <ScrollView contentContainerStyle={styles.content}>{id ? <ExerciseCardView key={id} exerciseId={id} onClose={() => setId(null)} onOpenOther={setId} /> : null}</ScrollView>
         </View>
       </Modal>
     </CardContext.Provider>

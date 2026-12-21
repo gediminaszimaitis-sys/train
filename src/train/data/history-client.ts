@@ -37,13 +37,13 @@ export async function loadHistoryRows(sb: SupabaseClient): Promise<HistoryRow[]>
 
 /** Names of the exercises with the other (Hevy) names they are known by, so that a search finds either. */
 export async function loadExerciseNames(sb: SupabaseClient): Promise<ExerciseName[]> {
-  const exercises = await readAll<{ id: string; name_lt: string; kind: string; load_kind: string; step_kg: number | null; name_en: string | null; category: string | null }>((a, b) =>
-    sb.from('train_exercises').select('id,name_lt,name_en,category,kind,load_kind,step_kg').order('id').range(a, b));
+  const exercises = await readAll<{ id: string; name_lt: string; kind: string; load_kind: string; step_kg: number | null; name_en: string | null; category: string | null; equipment: string | null; movement: string | null }>((a, b) =>
+    sb.from('train_exercises').select('id,name_lt,name_en,category,equipment,movement,kind,load_kind,step_kg').order('id').range(a, b));
   const aliases = await readAll<{ exercise_id: string; external_name: string }>((a, b) =>
     sb.from('train_exercise_aliases').select('exercise_id,external_name').is('deleted_at', null).order('id').range(a, b));
   const byExercise = new Map<string, string[]>();
   for (const x of aliases) byExercise.set(x.exercise_id, [...(byExercise.get(x.exercise_id) ?? []), x.external_name]);
-  return exercises.map((e) => ({ id: e.id, name: e.name_lt, kind: e.kind, loadKind: e.load_kind, stepKg: e.step_kg === null ? null : Number(e.step_kg), aliases: byExercise.get(e.id) ?? [], nameEn: e.name_en, category: e.category }));
+  return exercises.map((e) => ({ id: e.id, name: e.name_lt, kind: e.kind, loadKind: e.load_kind, stepKg: e.step_kg === null ? null : Number(e.step_kg), aliases: byExercise.get(e.id) ?? [], nameEn: e.name_en, category: e.category, equipment: e.equipment, movement: e.movement }));
 }
 
 /** `saved: false`: the data were read, but the phone could not keep a copy (storage full, blocked or not answering). */
