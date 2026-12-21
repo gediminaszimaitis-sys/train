@@ -214,10 +214,10 @@ export function ExerciseSettingsView() {
         items={items}
         label={lt.exset.search}
         noneText={lt.exset.none}
-        render={(e) => (
+        render={(e, n) => (
           <Btn
-            label={`${e.name}\n${textOf(byExercise.get(e.id) ?? null, e)}`}
-            accessibilityLabel={e.name}
+            label={`${n.main}\n${textOf(byExercise.get(e.id) ?? null, e)}`}
+            accessibilityLabel={n.main}
             size={56}
             disabled={!res.canChange}
             onPress={() => setOpen(e)}

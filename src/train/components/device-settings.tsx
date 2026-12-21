@@ -20,6 +20,14 @@ export function DeviceSettings() {
         <Chip label={p.sound ? lt.settings.soundOn : lt.settings.soundOff} accessibilityLabel={`${lt.settings.soundLabel}: ${p.sound ? lt.settings.soundOn : lt.settings.soundOff}`} selected={p.sound} onPress={() => setPrefs({ sound: !p.sound })} minWidth={120} />
         <Muted>{lt.settings.soundBody}</Muted>
       </Card>
+      <Card label={lt.settings.nameLangTitle}>
+        <Muted>{lt.settings.nameLangTitle}</Muted>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          <Chip label={lt.settings.nameLangEn} selected={p.nameLang === 'en'} onPress={() => setPrefs({ nameLang: 'en' })} minWidth={120} />
+          <Chip label={lt.settings.nameLangLt} selected={p.nameLang === 'lt'} onPress={() => setPrefs({ nameLang: 'lt' })} minWidth={120} />
+        </View>
+        <Muted>{lt.settings.nameLangBody}</Muted>
+      </Card>
     </View>
   );
 }

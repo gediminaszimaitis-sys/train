@@ -120,3 +120,5 @@ Sukurti:
 ## Vėliau. Sujungimas su EAT
 
 Nepradėti be atskiro savininko sprendimo. Eiga aprašyta `docs/train/ARCHITEKTURA.md`; tada daroma ir S6.
+
+- PR 3 (pavadinimai, paieška, sąrašas): nuostata „Pirma anglų / Pirma lietuvių“ (Nustatymai, tik šiame telefone, numatyta – anglų); paieška randa anglų, lietuvių (be diakritikų), Hevy ir katalogo pavadinimus; sąrašas piešia po 30 mygtukų, tempimo pratimai paslėpti, kol nepasirinkta „Rodyti visus“. **Nepadaryta:** naujų automatinių katalogo atitikmenų rodymas importo peržiūroje; importo pasirinkimo sąrašas (~900 pratimų) dar nepuslapiuotas.

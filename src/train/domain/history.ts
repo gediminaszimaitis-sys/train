@@ -26,7 +26,7 @@ export type HistoryRow = {
   avg_hr: number | null;
 };
 
-export type ExerciseName = { id: string; name: string; kind: string; loadKind: string; /** The equipment's own step (train_exercises.step_kg). */ stepKg: number | null; aliases: string[] };
+export type ExerciseName = { id: string; name: string; kind: string; loadKind: string; /** The equipment's own step (train_exercises.step_kg). */ stepKg: number | null; aliases: string[]; /** Catalogue English name (null: none). */ nameEn?: string | null; /** Catalogue category (stretching, cardio, strength...). */ category?: string | null };
 export type NameIndex = Map<string, ExerciseName>;
 
 export const indexNames = (list: ExerciseName[]): NameIndex => new Map(list.map((e) => [e.id, e]));

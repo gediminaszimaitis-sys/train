@@ -100,8 +100,8 @@ export function RoutineEditor({
           items={exerciseOptions(names)}
           label={lt.rout.pickSearch}
           noneText={lt.rout.pickNone}
-          render={(e: ExerciseName) => (
-            <Btn label={e.name} size={48} onPress={() => { setDraft(addExercise(draft, e.id)); setPicking(false); }} />
+          render={(e: ExerciseName, n) => (
+            <Btn label={n.sub ? `${n.main}\n${n.sub}` : n.main} accessibilityLabel={n.main} size={48} onPress={() => { setDraft(addExercise(draft, e.id)); setPicking(false); }} />
           )}
         />
       </View>
