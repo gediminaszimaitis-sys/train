@@ -65,14 +65,14 @@ isOneToOne: false
                   ]
                 },"train_exercise_muscles": {
                   Row: {
-                    "created_at": string,"deleted_at": string | null,"exercise_id": string,"id": string,"muscle": string,"share": number,"updated_at": string,"user_id": string | null
+                    "created_at": string,"deleted_at": string | null,"exercise_id": string,"id": string,"muscle": string,"needs_review": boolean,"share": number,"updated_at": string,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"deleted_at"?: string | null,"exercise_id": string,"id"?: string,"muscle": string,"share": number,"updated_at"?: string,"user_id"?: string | null
+                    "created_at"?: string,"deleted_at"?: string | null,"exercise_id": string,"id"?: string,"muscle": string,"needs_review"?: boolean,"share": number,"updated_at"?: string,"user_id"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"deleted_at"?: string | null,"exercise_id"?: string,"id"?: string,"muscle"?: string,"share"?: number,"updated_at"?: string,"user_id"?: string | null
+                    "created_at"?: string,"deleted_at"?: string | null,"exercise_id"?: string,"id"?: string,"muscle"?: string,"needs_review"?: boolean,"share"?: number,"updated_at"?: string,"user_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -105,17 +105,23 @@ isOneToOne: false
                   ]
                 },"train_exercises": {
                   Row: {
-                    "archived_at": string | null,"created_at": string,"equipment": string | null,"id": string,"kind": string,"load_kind": string,"name_lt": string,"step_kg": number | null,"updated_at": string,"user_id": string | null
+                    "archived_at": string | null,"category": string | null,"created_at": string,"equipment": string | null,"id": string,"info_from": string | null,"kind": string,"level": string | null,"load_kind": string,"movement": string | null,"name_en": string | null,"name_lt": string,"name_review": string,"source": string,"source_id": string | null,"source_license": string | null,"source_version": string | null,"step_kg": number | null,"updated_at": string,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"created_at"?: string,"equipment"?: string | null,"id"?: string,"kind": string,"load_kind": string,"name_lt": string,"step_kg"?: number | null,"updated_at"?: string,"user_id"?: string | null
+                    "archived_at"?: string | null,"category"?: string | null,"created_at"?: string,"equipment"?: string | null,"id"?: string,"info_from"?: string | null,"kind": string,"level"?: string | null,"load_kind": string,"movement"?: string | null,"name_en"?: string | null,"name_lt": string,"name_review"?: string,"source"?: string,"source_id"?: string | null,"source_license"?: string | null,"source_version"?: string | null,"step_kg"?: number | null,"updated_at"?: string,"user_id"?: string | null
                   }
                   Update: {
-                    "archived_at"?: string | null,"created_at"?: string,"equipment"?: string | null,"id"?: string,"kind"?: string,"load_kind"?: string,"name_lt"?: string,"step_kg"?: number | null,"updated_at"?: string,"user_id"?: string | null
+                    "archived_at"?: string | null,"category"?: string | null,"created_at"?: string,"equipment"?: string | null,"id"?: string,"info_from"?: string | null,"kind"?: string,"level"?: string | null,"load_kind"?: string,"movement"?: string | null,"name_en"?: string | null,"name_lt"?: string,"name_review"?: string,"source"?: string,"source_id"?: string | null,"source_license"?: string | null,"source_version"?: string | null,"step_kg"?: number | null,"updated_at"?: string,"user_id"?: string | null
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "train_exercises_info_from_fkey"
+      columns: ["info_from"]
+isOneToOne: false
+      referencedRelation: "train_exercises"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"train_imports": {
                   Row: {

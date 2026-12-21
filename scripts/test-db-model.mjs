@@ -82,7 +82,9 @@ describe('TRAIN data model (local)', () => {
 
   describe('starting exercises', () => {
     it('62 shared exercises with 62 Hevy names, the same as the CSV', async () => {
-      const ex = (await admin.from('train_exercises').select('*').is('user_id', null)).data;
+      // the owner's 62 (the catalogue of TR-1.7 adds more shared exercises later; test-db-catalogue.mjs counts those)
+      const ours = new Set(catalogue.map((r) => sharedId(r.hevy)));
+      const ex = (await admin.from('train_exercises').select('*').is('user_id', null).in('id', [...ours])).data;
       const al = (await admin.from('train_exercise_aliases').select('*').is('user_id', null).eq('source', 'hevy')).data;
       assert.equal(ex.length, 62);
       assert.equal(al.length, 62);
@@ -107,8 +109,17 @@ describe('TRAIN data model (local)', () => {
     });
 
     it('every strength or time exercise has exactly one main muscle, a cardio exercise has none', async () => {
-      const ex = (await admin.from('train_exercises').select('id, kind').is('user_id', null)).data;
-      const mu = (await admin.from('train_exercise_muscles').select('exercise_id, muscle, share').is('user_id', null)).data;
+      const page = async (table, columns) => {
+        const out = [];
+        for (let from = 0; ; from += 1000) {
+          const { data, error } = await admin.from(table).select(columns).is('user_id', null).order('id').range(from, from + 999);
+          assert.equal(error, null);
+          out.push(...data);
+          if (data.length < 1000) return out;
+        }
+      };
+      const ex = await page('train_exercises', 'id, kind');
+      const mu = await page('train_exercise_muscles', 'id, exercise_id, muscle, share');
       for (const e of ex) {
         const own = mu.filter((m) => m.exercise_id === e.id);
         if (e.kind === 'cardio') assert.equal(own.length, 0, e.id);

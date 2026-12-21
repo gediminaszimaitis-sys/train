@@ -29,6 +29,7 @@ export const trainLt = {
     front_delt: 'Priekiniai deltai', side_delt: 'Šoniniai deltai', rear_delt: 'Galiniai deltai',
     quads: 'Keturgalvis', hamstrings: 'Užpakalinė šlaunų dalis', glutes: 'Sėdmenys', calves: 'Blauzdos',
     abs: 'Pilvo presas', forearms: 'Dilbiai', lower_back: 'Apatinė nugaros dalis',
+    hip_flexors: 'Klubo lenkiamieji', obliques: 'Įstrižieji pilvo raumenys', adductors: 'Šlaunų pritraukiamieji', abductors: 'Šlaunų atitraukiamieji', neck: 'Kaklas',
   },
   cardioKinds: { running: 'Bėgimas', cycling: 'Dviratis', walking: 'Ėjimas' },
   cardioTypes: { easy: 'Lengvas', tempo: 'Tempo', interval: 'Intervalai', long: 'Ilgas' },

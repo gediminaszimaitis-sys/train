@@ -334,7 +334,8 @@ test('exercise settings: an empty field is the default (null, not 0); "back to t
   expect(Number((await row())!.button_step_kg)).toBe(1.25);
 
   await page.getByRole('textbox', { name: lt.exset.search, exact: true }).fill('pritupimai su stanga');
-  await expect(page.getByText(/poilsis 120 s · žingsnis 1,25 kg \(numatytasis\) · kartojimai 6–10 · RPE 8,5/)).toBeVisible();
+  // the catalogue has other squats whose names contain this text: look inside the squat's own button
+  await expect(btn(page, SQUAT_NAME)).toContainText(/poilsis 120 s · žingsnis 1,25 kg \(numatytasis\) · kartojimai 6–10 · RPE 8,5/);
   await btn(page, SQUAT_NAME).click();
   await btn(page, lt.exset.reset).click();
   for (const l of [lt.exset.restLabel, lt.exset.rpeLabel, lt.exset.repMinLabel, lt.exset.repMaxLabel]) await expect(f(l)).toHaveValue('');
@@ -342,7 +343,7 @@ test('exercise settings: an empty field is the default (null, not 0); "back to t
   await expect(page.getByText(lt.exset.saved)).toBeVisible();
   expect(await row()).toMatchObject({ rest_s: null, target_rpe: null, rep_min: null, rep_max: null, step_kg: null, revision: 2 });
   await page.getByRole('textbox', { name: lt.exset.search, exact: true }).fill('pritupimai su stanga');
-  await expect(page.getByText(/poilsis 90 s \(numatytasis\) · žingsnis 1,25 kg \(numatytasis\)/)).toBeVisible();
+  await expect(btn(page, SQUAT_NAME)).toContainText(/poilsis 90 s \(numatytasis\) · žingsnis 1,25 kg \(numatytasis\)/);
 });
 
 async function installOffline(browser: Browser) {

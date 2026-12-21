@@ -1,0 +1,852 @@
+3/4 Sit-Up|Pilvo preso lenkimas ¾|
+90/90 Hamstring|Šlaunies užpakalinio paviršiaus tempimas 90/90|
+Ab Roller|Pilvo ratukas|ab wheel;ratukas
+Adductor|Šlaunies pritraukiamųjų masažas volu|
+Adductor/Groin|Šlaunies pritraukiamųjų ir kirkšnies tempimas|
+Advanced Kettlebell Windmill|Svarmens vėjo malūnas (sudėtingas)|
+Air Bike|Oro dviratis (pilvo preso)|
+All Fours Quad Stretch|Keturgalvio tempimas keturiomis|
+Alternate Hammer Curl|Kintamas plaktuko lenkimas su hanteliais|
+Alternate Heel Touchers|Kintamas kulnų lietimas|
+Alternate Incline Dumbbell Curl|Kintamas bicepso lenkimas su hanteliais ant nuožulnaus suolo|
+Alternate Leg Diagonal Bound|Kintami šuoliai įstrižai|
+Alternating Cable Shoulder Press|Kintamas pečių spaudimas su lynu|
+Alternating Deltoid Raise|Kintamas deltinių kėlimas su hanteliais|
+Alternating Floor Press|Kintamas spaudimas nuo grindų su svarmeniu|
+Alternating Hang Clean|Kintamas svarmens ištraukimas nuo kabėjimo|
+Alternating Kettlebell Press|Kintamas svarmens spaudimas|
+Alternating Kettlebell Row|Kintama svarmens trauka pasilenkus|
+Alternating Renegade Row|Kintama „renegato“ trauka su svarmenimis|
+Ankle Circles|Kulkšnių sukimas|
+Ankle On The Knee|Kulkšnis ant kelio (tempimas)|
+Anterior Tibialis-SMR|Blauzdos priekinio raumens masažas volu|
+Anti-Gravity Press|Antigravitacinis štangos spaudimas|
+Aqua Jogging|Bėgiojimas vandenyje|aqua jogging
+Arm Circles|Rankų sukimas|
+Arnold Dumbbell Press|Arnoldo hantelių spaudimas|arnold press
+Around The Worlds|Hantelių ratai aplink pasaulį|
+Assault Runner|Bėgimo takelis „Assault“|assault runner
+Atlas Stone Trainer|Atlaso akmens treniruoklis|
+Atlas Stones|Atlaso akmenys|atlas stones
+Axle Deadlift|Mirties trauka su ašimi|
+Back Flyes - With Bands|Atvirkštinis skėtimas su guma|
+Backward Drag|Tempimas atbulomis|
+Backward Medicine Ball Throw|Medicininio kamuolio metimas atgal|
+Balance Board|Pusiausvyros lenta|
+Ball Leg Curl|Kojų lenkimas su kamuoliu|
+Band Assisted Pull-Up|Prisitraukimai su gumos pagalba|
+Band Good Morning|„Good morning“ su guma|
+Band Good Morning (Pull Through)|„Good morning“ su guma (traukimas per kojas)|
+Band Hip Adductions|Šlaunų pritraukimas su guma|
+Band Pull Apart|Gumos atitraukimas rankomis|
+Band Skull Crusher|Prancūziškas spaudimas su guma|
+Barbell Ab Rollout|Pilvo ratuko ritinimas su štanga|
+Barbell Ab Rollout - On Knees|Pilvo ratuko ritinimas su štanga ant kelių|
+Barbell Curls Lying Against An Incline|Štangos lenkimas gulint ant nuožulnaus suolo|
+Barbell Deadlift|Štangos mirties trauka|deadlift
+Barbell Full Squat|Pilnas pritūpimas su štanga|
+Barbell Glute Bridge|Sėdmenų tiltelis su štanga|
+Barbell Guillotine Bench Press|Guilotininis štangos spaudimas gulint|
+Barbell Hack Squat|Hakenšmito pritūpimai su štanga|
+Barbell Hip Thrust|Klubų kėlimas su štanga|hip thrust
+Barbell Incline Bench Press - Medium Grip|Štangos spaudimas ant nuožulnaus suolo|incline bench
+Barbell Incline Shoulder Raise|Štangos pečių kėlimas ant nuožulnaus suolo|
+Barbell Lunge|Įtūpstai su štanga|
+Barbell Rear Delt Row|Galinių deltinių trauka su štanga|
+Barbell Rollout from Bench|Štangos ritinimas nuo suolo|
+Barbell Seated Calf Raise|Blauzdų kėlimas sėdint su štanga|
+Barbell Shoulder Press|Pečių spaudimas su štanga|
+Barbell Shrug|Pečių gūžčiojimas su štanga|
+Barbell Shrug Behind The Back|Pečių gūžčiojimas su štanga už nugaros|
+Barbell Side Bend|Liemens lenkimas į šoną su štanga|
+Barbell Side Split Squat|Šoninis pritūpimas su štanga|
+Barbell Squat To A Bench|Pritūpimai ant suolo su štanga|
+Barbell Step Ups|Įlipimai ant suolo su štanga|
+Barbell Walking Lunge|Einantys įtūpstai su štanga|
+Battling Ropes|Kovos lynai|battling ropes
+Bear Crawl Sled Drags|Meškos ropojimas traukiant roges|
+Behind Head Chest Stretch|Krūtinės tempimas rankomis už galvos|
+Bench Dips|Atsispaudimai nuo suolo atgal|bench dips
+Bench Jump|Šuolis ant suolo|
+Bench Press - Powerlifting|Štangos spaudimas gulint (jėgos trikovė)|
+Bench Press - With Bands|Spaudimas gulint su guma|
+Bench Press with Chains|Štangos spaudimas gulint su grandinėmis|
+Bench Sprint|Sprintas nuo suolo|
+Bent-Arm Barbell Pullover|Štangos pulioveris sulenktomis rankomis|
+Bent-Arm Dumbbell Pullover|Hantelio pulioveris sulenktomis rankomis|
+Bent-Knee Hip Raise|Klubų kėlimas sulenktais keliais|
+Bent Over Dumbbell Rear Delt Raise With Head On Bench|Galinių deltinių kėlimas su hanteliais galvą padėjus ant suolo|
+Bent Over Low-Pulley Side Lateral|Kėlimas į šonus lynu pasilenkus|
+Bent Over One-Arm Long Bar Row|Ilgo grifo trauka viena ranka pasilenkus|
+Bent Over Two-Arm Long Bar Row|Ilgo grifo trauka dviem rankomis pasilenkus|
+Bent Over Two-Dumbbell Row|Dviejų hantelių trauka pasilenkus|
+Bent Over Two-Dumbbell Row With Palms In|Dviejų hantelių trauka pasilenkus delnais į vidų|
+Bent Press|Svarmens lenktas spaudimas|
+Bicycling, Stationary|Stacionarus dviratis|spinning;dviratis treniruoklis
+Board Press|Spaudimas nuo lentų|
+Body-Up|Kūno pakėlimas atsispiriant|
+Body Tricep Press|Tricepso spaudimas savo svoriu|
+Bodyweight Flyes|Skėtimas savo svoriu|
+Bodyweight Mid Row|Trauka savo svoriu horizontaliai|
+Bodyweight Squat|Pritūpimai be svorio|
+Bodyweight Walking Lunge|Einantys įtūpstai be svorio|
+Bosu Ball Cable Crunch With Side Bends|Pilvo lenkimas lynu su šonų lenkimu ant Bosu kamuolio|
+Bottoms-Up Clean From The Hang Position|Svarmens ištraukimas „dugnu aukštyn“ nuo kabėjimo|
+Bottoms Up|Dugnu aukštyn (pilvo presas)|
+Box Jump (Multiple Response)|Šuoliai ant dėžės (daugkartiniai)|
+Box Skip|Šuoliai ant dėžės su peršokimu|
+Box Squat|Pritūpimai ant dėžės su štanga|
+Box Squat with Bands|Pritūpimai ant dėžės su guma|
+Box Squat with Chains|Pritūpimai ant dėžės su grandinėmis|
+Brachialis-SMR|Žastinio raumens masažas volu|
+Bradford/Rocky Presses|Bredfordo / Rokio spaudimas|
+Burpees|Burpee|burpees
+Butt-Ups|Sėdmenų kilnojimas atsispiriant|
+Butt Kicks|Kulnų kėlimas prie sėdmenų|
+Butt Lift (Bridge)|Sėdmenų tiltelis|glute bridge
+Cable Chest Press|Krūtinės spaudimas lynais|
+Cable Crunch|Pilvo lenkimas lynu|
+Cable Deadlifts|Mirties trauka su lynu|
+Cable Hammer Curls - Rope Attachment|Plaktuko lenkimas lynu su virve|
+Cable Hip Adduction|Šlaunų pritraukimas lynu|
+Cable Incline Pushdown|Tricepso spaudimas žemyn lynu pasilenkus|
+Cable Incline Triceps Extension|Tricepso tiesimas lynu ant nuožulnaus suolo|
+Cable Internal Rotation|Vidinė pečio rotacija lynu|
+Cable Iron Cross|Geležinis kryžius su lynais|
+Cable Judo Flip|Dziudo metimas lynu|
+Cable Lying Triceps Extension|Tricepso tiesimas gulint lynu|
+Cable One Arm Tricep Extension|Tricepso tiesimas viena ranka lynu|
+Cable Preacher Curl|Bicepso lenkimas ant Skoto suolo lynu|
+Cable Rear Delt Fly|Galinių deltinių skėtimas lynu|
+Cable Reverse Crunch|Atvirkštinis pilvo lenkimas lynu|
+Cable Rope Rear-Delt Rows|Galinių deltinių trauka lynu su virve|
+Cable Russian Twists|Rusiški sukimai su lynu|
+Cable Seated Crunch|Sėdimas pilvo lenkimas lynu|
+Cable Seated Lateral Raise|Sėdimas kėlimas į šonus lynu|
+Cable Shoulder Press|Pečių spaudimas lynu|
+Cable Shrugs|Pečių gūžčiojimas lynu|
+Cable Wrist Curl|Riešo lenkimas lynu|
+Calf-Machine Shoulder Shrug|Pečių gūžčiojimas blauzdų treniruokliu|
+Calf Press|Blauzdų spaudimas treniruokliu|
+Calf Press On The Leg Press Machine|Blauzdų spaudimas kojų spaudimo treniruokliu|
+Calf Raise On A Dumbbell|Blauzdų kėlimas ant hantelio|
+Calf Raises - With Bands|Blauzdų kėlimas su guma|
+Calf Stretch Elbows Against Wall|Blauzdų tempimas alkūnėmis į sieną|
+Calf Stretch Hands Against Wall|Blauzdų tempimas rankomis į sieną|
+Calves-SMR|Blauzdų masažas volu|
+Car Deadlift|Automobilio kėlimas (mirties trauka)|
+Car Drivers|„Vairuotojai“ su štanga|
+Carioca Quick Step|Karioka (greiti žingsniai)|
+Cat Stretch|Katės tempimas|
+Catch and Overhead Throw|Pagavimas ir metimas virš galvos|
+Chain Handle Extension|Tricepso tiesimas su grandine|
+Chain Press|Spaudimas su grandinėmis|
+Chair Leg Extended Stretch|Kojos tempimas sėdint ant kėdės|
+Chair Lower Back Stretch|Apatinės nugaros tempimas ant kėdės|
+Chair Squat|Pritūpimai prie kėdės|
+Chair Upper Body Stretch|Viršutinės kūno dalies tempimas ant kėdės|
+Chest And Front Of Shoulder Stretch|Krūtinės ir pečių priekio tempimas|
+Chest Push from 3 point stance|Krūtinės stūmimas iš trijų taškų padėties|
+Chest Push (multiple response)|Krūtinės stūmimas (daugkartinis)|
+Chest Push (single response)|Krūtinės stūmimas (vienkartinis)|
+Chest Push with Run Release|Krūtinės stūmimas su bėgimu|
+Chest Stretch on Stability Ball|Krūtinės tempimas ant kamuolio|
+Child's Pose|Vaiko poza|
+Chin-Up|Prisitraukimai pakreiptu griebimu (delnais į save)|chin up
+Chin To Chest Stretch|Smakro prispaudimas prie krūtinės (tempimas)|
+Circus Bell|Cirko svarmuo (strongman)|
+Clean|Štangos ištraukimas ant krūtinės|clean
+Clean Deadlift|Mirties trauka su ištraukimo griebimu|
+Clean Pull|Ištraukimo trauka|
+Clean Shrug|Ištraukimo gūžčiojimas|
+Clean and Jerk|Štangos ištraukimas ir stūmimas|clean and jerk
+Clean and Press|Štangos ištraukimas ir spaudimas|
+Clean from Blocks|Štangos ištraukimas nuo kaladžių|
+Clock Push-Up|Atsispaudimai „laikrodžiu“|
+Close-Grip Barbell Bench Press|Štangos spaudimas gulint siauru griebimu|close grip bench
+Close-Grip Dumbbell Press|Hantelių spaudimas siauru griebimu|
+Close-Grip EZ-Bar Curl with Band|Bicepso lenkimas su EZ štanga ir guma siauru griebimu|
+Close-Grip EZ-Bar Press|EZ štangos spaudimas siauru griebimu|
+Close-Grip EZ Bar Curl|Bicepso lenkimas su EZ štanga siauru griebimu|
+Close-Grip Front Lat Pulldown|Viršutinio bloko trauka siauru griebimu|
+Close-Grip Push-Up off of a Dumbbell|Atsispaudimai siauru griebimu nuo hantelio|
+Close-Grip Standing Barbell Curl|Stovint štangos lenkimas siauru griebimu|
+Cocoons|Pilvo „kokonai“|
+Conan's Wheel|Konano ratas (strongman)|
+Concentration Curls|Koncentruotas bicepso lenkimas|
+Cross-Body Crunch|Pilvo lenkimas įstrižai|
+Cross Body Hammer Curl|Plaktuko lenkimas skersai kūno|
+Cross Over - With Bands|Rankų suvedimas su guma (kryžminis)|
+Reverse Lunge with Torso Rotation|Atbulinis įtūpstas su liemens pasukimu|
+Crucifix|Nukryžiavimas (strongman)|
+Crunch - Hands Overhead|Pilvo lenkimas rankomis virš galvos|
+Crunch - Legs On Exercise Ball|Pilvo lenkimas kojas padėjus ant kamuolio|
+Crunches|Pilvo lenkimai|
+Cuban Press|Kubietiškas spaudimas|
+Seated Spinal Twist|Sėdimas stuburo pasukimas|
+Dead Bug|Negyvas vabalas|
+Deadlift with Bands|Mirties trauka su guma|
+Deadlift with Chains|Mirties trauka su grandinėmis|
+Decline Barbell Bench Press|Štangos spaudimas gulint žemyn galva|
+Decline Close-Grip Bench To Skull Crusher|Spaudimas siauru griebimu žemyn galva į prancūzišką spaudimą|
+Decline Dumbbell Bench Press|Hantelių spaudimas gulint žemyn galva|
+Decline Dumbbell Flyes|Hantelių skėtimas gulint žemyn galva|
+Decline Dumbbell Triceps Extension|Tricepso tiesimas su hanteliais žemyn galva|
+Decline EZ Bar Triceps Extension|Tricepso tiesimas su EZ štanga žemyn galva|
+Decline Oblique Crunch|Įstrižų pilvo lenkimas ant nuožulnaus suolo|
+Decline Push-Up|Atsispaudimai kojas pakėlus|
+Decline Reverse Crunch|Atvirkštinis pilvo lenkimas ant nuožulnaus suolo|
+Decline Smith Press|Smito spaudimas gulint žemyn galva|
+Deficit Deadlift|Mirties trauka stovint ant pakylos|
+Depth Jump Leap|Šuolis iš aukščio ir tolyn|
+Dip Machine|Atsispaudimų lygiagretėse treniruoklis|
+Dips - Chest Version|Atsispaudimai lygiagretėse (krūtinei)|chest dips
+Donkey Calf Raises|Blauzdų kėlimas pasilenkus („asilas“)|
+Double Kettlebell Alternating Hang Clean|Kintamas dviejų svarmenų ištraukimas nuo kabėjimo|
+Double Kettlebell Jerk|Dviejų svarmenų stūmimas|
+Double Kettlebell Push Press|Dviejų svarmenų stūmimo spaudimas|
+Double Kettlebell Snatch|Dviejų svarmenų rovimas|
+Double Kettlebell Windmill|Dviejų svarmenų vėjo malūnas|
+Double Leg Butt Kick|Šuoliai su kulnų kėlimu prie sėdmenų|
+Downward Facing Balance|Pusiausvyra veidu žemyn ant kamuolio|
+Drag Curl|Bicepso lenkimas traukiant štangą išilgai kūno|
+Drop Push|Stūmimas po kritimo|
+Dumbbell Alternate Bicep Curl|Kintamas bicepso lenkimas su hanteliais|
+Dumbbell Bench Press with Neutral Grip|Hantelių spaudimas gulint neutraliu griebimu|
+Dumbbell Clean|Hantelių ištraukimas|
+Dumbbell Floor Press|Hantelių spaudimas nuo grindų|
+Dumbbell Flyes|Hantelių skėtimas gulint|dumbbell fly
+Dumbbell Incline Shoulder Raise|Hantelių pečių kėlimas ant nuožulnaus suolo|
+Dumbbell Lying One-Arm Rear Lateral Raise|Galinių deltinių kėlimas gulint viena ranka|
+Dumbbell Lying Pronation|Dilbio pronacija su hanteliu gulint|
+Dumbbell Lying Rear Lateral Raise|Galinių deltinių kėlimas gulint|
+Dumbbell Lying Supination|Dilbio supinacija su hanteliu gulint|
+Dumbbell One-Arm Shoulder Press|Pečių spaudimas viena ranka su hanteliu|
+Dumbbell One-Arm Upright Row|Hantelio trauka prie smakro viena ranka|
+Dumbbell Prone Incline Curl|Bicepso lenkimas su hanteliais gulint ant nuožulnaus suolo veidu žemyn|
+Dumbbell Raise|Hantelių kėlimas|
+Dumbbell Rear Lunge|Atbulinis įtūpstas su hanteliais|
+Dumbbell Scaption|Hantelių kėlimas mentės plokštumoje|
+Dumbbell Seated Box Jump|Šuolis ant dėžės iš sėdimos padėties su hanteliais|
+Dumbbell Seated One-Leg Calf Raise|Blauzdų kėlimas sėdint viena koja su hanteliu|
+Dumbbell Shrug|Pečių gūžčiojimas su hanteliais|
+Dumbbell Side Bend|Liemens lenkimas į šoną su hanteliu|
+Dumbbell Squat|Pritūpimai su hanteliais|
+Dumbbell Squat To A Bench|Pritūpimai ant suolo su hanteliais|
+Dumbbell Step Ups|Įlipimai ant suolo su hanteliais|
+Dumbbell Tricep Extension -Pronated Grip|Tricepso tiesimas su hanteliu viršutiniu griebimu|
+Dynamic Back Stretch|Dinaminis nugaros tempimas|
+Dynamic Chest Stretch|Dinaminis krūtinės tempimas|
+EZ-Bar Skullcrusher|Prancūziškas spaudimas su EZ štanga|skullcrusher
+Elbow Circles|Alkūnių sukimas|
+Elbow to Knee|Alkūnė prie kelio|
+Elbows Back|Alkūnių atitraukimas atgal|
+Elevated Back Lunge|Atbulinis įtūpstas ant pakylos su štanga|
+Elevated Cable Rows|Horizontali trauka lynu iš aukščio|
+Elliptical Trainer|Elipsinis treniruoklis|ellipse;elipsė
+Exercise Ball Crunch|Pilvo lenkimas ant kamuolio|
+Exercise Ball Pull-In|Kojų pritraukimas ant kamuolio|
+Extended Range One-Arm Kettlebell Floor Press|Spaudimas nuo grindų viena ranka su svarmeniu (išplėstas amplitudė)|
+External Rotation|Išorinė pečio rotacija su hanteliu|
+External Rotation with Band|Išorinė pečio rotacija su guma|
+External Rotation with Cable|Išorinė pečio rotacija su lynu|
+Face Pull|Trauka prie veido|face pull
+Fan Bike|Oro dviratis su ventiliatoriumi|
+Farmer's Walk|Ūkininko ėjimas|farmers walk
+Fast Skipping|Greitas šokinėjimas pakaitomis|
+Finger Curls|Pirštų lenkimas su štanga|
+Flat Bench Cable Flyes|Rankų suvedimas lynais gulint|
+Flat Bench Leg Pull-In|Kojų pritraukimas gulint ant suolo|
+Flat Bench Lying Leg Raise|Kojų kėlimas gulint ant suolo|
+Flexor Incline Dumbbell Curls|Lenkimas su hanteliais ant nuožulnaus suolo (lenkėjai)|
+Floor Glute-Ham Raise|Šlaunų ir sėdmenų kėlimas nuo grindų|
+Floor Press|Štangos spaudimas nuo grindų|
+Floor Press with Chains|Štangos spaudimas nuo grindų su grandinėmis|
+Flutter Kicks|Kojų plakimas gulint|
+Foot-SMR|Pėdų masažas volu|
+Forward Drag with Press|Tempimas pirmyn su spaudimu|
+Frankenstein Squat|Frankenšteino pritūpimai|
+Freehand Jump Squat|Šuolio pritūpimai be svorio|
+Frog Hops|Varlės šuoliai|
+Frog Sit-Ups|Varlės pilvo lenkimai|
+Front Barbell Squat|Pritūpimai su štanga ant krūtinės|front squat
+Front Barbell Squat To A Bench|Pritūpimai su štanga ant krūtinės iki suolo|
+Front Box Jump|Šuolis ant dėžės pirmyn|
+Front Cable Raise|Kėlimas pirmyn lynu|
+Front Cone Hops (or hurdle hops)|Šuoliai per kūgius ar kliūtis pirmyn|
+Front Dumbbell Raise|Hantelių kėlimas pirmyn|
+Front Incline Dumbbell Raise|Hantelių kėlimas pirmyn ant nuožulnaus suolo|
+Front Leg Raises|Kojų kėlimas pirmyn (tempimas)|
+Front Plate Raise|Disko kėlimas pirmyn|
+Front Raise And Pullover|Kėlimas pirmyn ir pulioveris su štanga|
+Front Squat (Clean Grip)|Pritūpimai su štanga ant krūtinės (ištraukimo griebimu)|
+Front Squats With Two Kettlebells|Pritūpimai su dviem svarmenimis ant krūtinės|
+Front Two-Dumbbell Raise|Dviejų hantelių kėlimas pirmyn|
+Full Range-Of-Motion Lat Pulldown|Viršutinio bloko trauka visa amplitude|
+Gironda Sternum Chins|Girondos prisitraukimai prie krūtinkaulio|
+Glute Ham Raise|Šlaunų ir sėdmenų kėlimas treniruokliu|
+Glute Kickback|Sėdmenų spyriai atgal|
+Goblet Squat|Taurės pritūpimai|goblet squat
+Good Morning|Lenkimasis su štanga (good morning)|good morning
+Good Morning off Pins|Lenkimasis su štanga nuo atramų|
+Gorilla Chin/Crunch|Gorilos prisitraukimas ir pilvo lenkimas|
+Groin and Back Stretch|Kirkšnies ir nugaros tempimas|
+Groiners|Kirkšnies tempimas šuoliais|
+Hack Squat|Hakenšmito pritūpimai treniruokliu|hack squat
+Hammer Grip Incline DB Bench Press|Hantelių spaudimas ant nuožulnaus suolo neutraliu griebimu|
+Hamstring-SMR|Šlaunies užpakalinio paviršiaus masažas volu|
+Hamstring Stretch|Šlaunies užpakalinio paviršiaus tempimas|
+Handstand Push-Ups|Atsispaudimai stovint ant rankų|
+Hang Clean|Štangos ištraukimas nuo kabėjimo|
+Hang Clean - Below the Knees|Štangos ištraukimas nuo kabėjimo žemiau kelių|
+Hang Snatch|Štangos rovimas nuo kabėjimo|
+Hang Snatch - Below Knees|Štangos rovimas nuo kabėjimo žemiau kelių|
+Hanging Bar Good Morning|Lenkimasis su štanga ant kabliukų (good morning)|
+Hanging Pike|Kabant kojų kėlimas lenktu kūnu|
+Heaving Snatch Balance|Štangos rovimas su pusiausvyros pritūpimu|
+Heavy Bag Thrust|Smūgis į sunkų maišą|
+High Cable Curls|Bicepso lenkimas aukštu lynu|
+High Knees|Aukšti keliai (bėgimas vietoje)|
+Hiking|Žygiai|
+Hill Sprints|Sprintai į kalną|
+Hip Circles (prone)|Klubų sukimas gulint veidu žemyn|
+Hip Extension with Bands|Klubo tiesimas su guma|
+Hip Flexion with Band|Klubo lenkimas su guma|
+Hip Lift with Band|Klubų kėlimas su guma|
+Hug A Ball|Kamuolio apkabinimas|
+Hug Knees To Chest|Kelių glėbimas prie krūtinės|
+Hurdle Hops|Šuoliai per kliūtis|
+Hyperextensions (Back Extensions)|Nugaros tiesimas ant hiperekstenzijos suolo|hyperextension;nugaros tiesimas
+Hyperextensions With No Hyperextension Bench|Nugaros tiesimas be suolo|
+IT Band and Glute Stretch|Šlaunies šoninio paviršiaus ir sėdmenų tempimas|
+Iliotibial Tract-SMR|Šlaunies šoninio paviršiaus masažas volu|
+Inchworm|Kirmėlė|
+Incline Barbell Triceps Extension|Tricepso tiesimas su štanga ant nuožulnaus suolo|
+Incline Bench Pull|Trauka gulint ant nuožulnaus suolo|
+Incline Cable Chest Press|Krūtinės spaudimas lynais ant nuožulnaus suolo|
+Incline Cable Flye|Rankų suvedimas lynais ant nuožulnaus suolo|
+Incline Dumbbell Bench With Palms Facing In|Hantelių spaudimas ant nuožulnaus suolo delnais į vidų|
+Incline Dumbbell Flyes|Hantelių skėtimas ant nuožulnaus suolo|incline fly
+Incline Dumbbell Flyes - With A Twist|Hantelių skėtimas ant nuožulnaus suolo su pasukimu|
+Incline Hammer Curls|Plaktuko lenkimas ant nuožulnaus suolo|
+Incline Inner Biceps Curl|Vidinės bicepso dalies lenkimas ant nuožulnaus suolo|
+Incline Push-Up|Atsispaudimai rankas padėjus aukščiau|
+Incline Push-Up Close-Grip|Atsispaudimai rankas padėjus aukščiau siauru griebimu|
+Incline Push-Up Depth Jump|Atsispaudimai rankas aukščiau su šuoliu|
+Incline Push-Up Medium|Atsispaudimai rankas padėjus aukščiau vidutiniu griebimu|
+Incline Push-Up Reverse Grip|Atsispaudimai rankas aukščiau atvirkštiniu griebimu|
+Incline Push-Up Wide|Atsispaudimai rankas aukščiau plačiu griebimu|
+Intermediate Groin Stretch|Kirkšnies tempimas (vidutinis)|
+Intermediate Hip Flexor and Quad Stretch|Klubo lenkiamųjų ir keturgalvio tempimas (vidutinis)|
+Internal Rotation with Band|Vidinė pečio rotacija su guma|
+Inverted Row|Atvirkštinė trauka|australian pull up
+Inverted Row with Straps|Atvirkštinė trauka su dirželiais|
+Iron Cross|Geležinis kryžius su hanteliais|
+Iron Crosses (stretch)|Geležiniai kryžiai (tempimas)|
+Isometric Chest Squeezes|Izometrinis krūtinės suspaudimas|
+Isometric Neck Exercise - Front And Back|Izometrinis kaklo pratimas – priekis ir nugara|
+Isometric Neck Exercise - Sides|Izometrinis kaklo pratimas – šonai|
+Isometric Wipers|Izometriniai „valytuvai“|
+Jackknife Sit-Up|Peilio formos pilvo lenkimas|
+Janda Sit-Up|Jandos pilvo lenkimas|
+Jefferson Squats|Džefersono pritūpimai|
+Jerk Balance|Štangos stūmimo pusiausvyra|
+Jerk Dip Squat|Štangos stūmimo pritūpimas|
+Jogging, Treadmill|Bėgiojimas bėgimo takeliu|jogging;bėgimo takelis
+Jumping Jacks|Šuoliai rankos–kojos („žvaigždė“)|jumping jack
+Keg Load|Statinės kėlimas (strongman)|
+Kettlebell Arnold Press|Arnoldo spaudimas su svarmeniu|
+Kettlebell Dead Clean|Svarmens ištraukimas nuo grindų|
+Kettlebell Figure 8|Svarmens aštuoniukė|
+Kettlebell Halo|Svarmens aplink galvą (halo)|
+Kettlebell Halo with Overhead Extension|Svarmens aplink galvą su tiesimu virš galvos|
+Kettlebell Hang Clean|Svarmens ištraukimas nuo kabėjimo|
+Kettlebell One-Legged Deadlift|Mirties trauka viena koja su svarmeniu|
+Kettlebell Overhead Triceps Extension|Tricepso tiesimas virš galvos su svarmeniu|
+Kettlebell Pass Between The Legs|Svarmens perdavimas tarp kojų|
+Kettlebell Pirate Ships|Svarmens „piratų laivai“|
+Kettlebell Pistol Squat|Pistoleto pritūpimas su svarmeniu|
+Kettlebell Seated Press|Svarmens spaudimas sėdint|
+Kettlebell Seesaw Press|Svarmenų spaudimas „sūpynėmis“|
+Kettlebell Sumo High Pull|Sumo trauka aukštyn su svarmeniu|
+Kettlebell Thruster|Svarmens pritūpimas su spaudimu|
+Kettlebell Turkish Get-Up (Lunge style)|Turkiškas atsistojimas su svarmeniu (per įtūpstą)|turkish get up
+Kettlebell Turkish Get-Up (Squat style)|Turkiškas atsistojimas su svarmeniu (per pritūpimą)|
+Kettlebell Windmill|Svarmens vėjo malūnas|
+Kickboard Swimming|Plaukimas su lenta|
+Kipping Muscle Up|Muscle-up su mostu|
+Knee Across The Body|Kelio pritraukimas skersai kūno|
+Knee Circles|Kelių sukimas|
+Knee Tuck Jump|Šuoliai kelius pritraukiant|
+Kneeling Arm Drill|Rankų pratimas klūpint|
+Kneeling Cable Crunch With Alternating Oblique Twists|Pilvo lenkimas lynu klūpint su kintamu sukimu|
+Kneeling Cable Triceps Extension|Tricepso tiesimas lynu klūpint|
+Kneeling Forearm Stretch|Dilbių tempimas klūpint|
+Kneeling High Pulley Row|Trauka iš viršutinio bloko klūpint|
+Kneeling Hip Flexor|Klubo lenkiamųjų tempimas klūpint|
+Kneeling Jump Squat|Šuolis iš klūpėjimo į pritūpimą su štanga|
+Kneeling Single-Arm High Pulley Row|Trauka iš viršutinio bloko klūpint viena ranka|
+Kneeling Squat|Pritūpimai klūpint|
+Landmine 180's|Landmine 180° sukimai|
+Landmine Linear Jammer|Landmine tiesus stūmimas|
+Lateral Bound|Šoniniai šuoliai|
+Lateral Box Jump|Šuolis ant dėžės į šoną|
+Lateral Cone Hops|Šuoliai per kūgius į šoną|
+Lateral Raise - With Bands|Kėlimas į šonus su guma|
+Latissimus Dorsi-SMR|Plačiųjų nugaros raumenų masažas volu|
+Leg-Over Floor Press|Spaudimas nuo grindų perkėlus koją|
+Leg-Up Hamstring Stretch|Šlaunies užpakalinio paviršiaus tempimas koją pakėlus|
+Leg Lift|Kojų kėlimas|
+Leg Pull-In|Kojų pritraukimas|
+Leverage Deadlift|Mirties trauka svirtiniu treniruokliu|
+Leverage Decline Chest Press|Krūtinės spaudimas žemyn svirtiniu treniruokliu|
+Leverage High Row|Aukšta trauka svirtiniu treniruokliu|
+Leverage Incline Chest Press|Krūtinės spaudimas aukštyn svirtiniu treniruokliu|
+Leverage Iso Row|Trauka vienpuse svirtiniu treniruokliu|
+Leverage Shoulder Press|Pečių spaudimas svirtiniu treniruokliu|
+Leverage Shrug|Pečių gūžčiojimas svirtiniu treniruokliu|
+Linear 3-Part Start Technique|Tiesi starto technika (trys dalys)|
+Linear Acceleration Wall Drill|Greitėjimo pratimas prie sienos|
+Linear Depth Jump|Šuolis iš aukščio pirmyn|
+Log Lift|Rąsto kėlimas (strongman)|
+London Bridges|Londono tiltai|
+Looking At Ceiling|Žiūrėjimas į lubas (kaklo tempimas)|
+Low Cable Triceps Extension|Tricepso tiesimas lynu iš apačios|
+Low Pulley Row To Neck|Trauka iš apatinio bloko prie kaklo|
+Lower Back-SMR|Apatinės nugaros masažas volu|
+Lower Back Curl|Apatinės nugaros lenkimas|
+Lunge Pass Through|Įtūpstas su svarmens perdavimu|
+Lunge Sprint|Įtūpstų sprintas|
+Lying Bent Leg Groin|Kirkšnies tempimas gulint sulenkta koja|
+Lying Cable Curl|Bicepso lenkimas lynu gulint|
+Lying Cambered Barbell Row|Trauka su išlenktu grifu gulint|
+Lying Close-Grip Bar Curl On High Pulley|Bicepso lenkimas siauru griebimu gulint prie viršutinio bloko|
+Lying Close-Grip Barbell Triceps Extension Behind The Head|Tricepso tiesimas su štanga už galvos gulint siauru griebimu|
+Lying Close-Grip Barbell Triceps Press To Chin|Tricepso spaudimas su štanga iki smakro gulint siauru griebimu|
+Lying Crossover|Kojų kryžiavimas gulint|
+Lying Dumbbell Tricep Extension|Tricepso tiesimas su hanteliais gulint|
+Lying Face Down Plate Neck Resistance|Kaklo pasipriešinimas su disku gulint veidu žemyn|
+Lying Face Up Plate Neck Resistance|Kaklo pasipriešinimas su disku gulint veidu aukštyn|
+Lying Glute|Sėdmenų tempimas gulint|
+Lying Hamstring|Šlaunies užpakalinio paviršiaus tempimas gulint|
+Lying High Bench Barbell Curl|Štangos lenkimas gulint ant aukšto suolo|
+Lying Leg Curls|Kojų lenkimas gulint|lying leg curl
+Lying Machine Squat|Pritūpimai gulint treniruokliu|
+Lying One-Arm Lateral Raise|Kėlimas į šoną gulint viena ranka|
+Lying Prone Quadriceps|Keturgalvio tempimas gulint veidu žemyn|
+Lying Rear Delt Raise|Galinių deltinių kėlimas gulint (kitas variantas)|
+Lying Supine Dumbbell Curl|Bicepso lenkimas su hanteliais gulint ant nugaros|
+Lying T-Bar Row|T grifo trauka gulint|
+Lying Triceps Press|Prancūziškas spaudimas gulint|
+Machine Bench Press|Spaudimas gulint treniruokliu|
+Machine Bicep Curl|Bicepso lenkimas treniruokliu|
+Machine Preacher Curls|Bicepso lenkimas ant Skoto suolo treniruokliu|
+Machine Triceps Extension|Tricepso tiesimas treniruokliu|
+Medicine Ball Chest Pass|Medicininio kamuolio perdavimas nuo krūtinės|
+Medicine Ball Full Twist|Pilnas liemens sukimas su medicininiu kamuoliu|
+Medicine Ball Scoop Throw|Medicininio kamuolio metimas iš apačios|
+Middle Back Shrug|Vidurinės nugaros gūžčiojimas|
+Middle Back Stretch|Vidurinės nugaros tempimas|
+Mixed Grip Chin|Prisitraukimai mišriu griebimu|
+Monster Walk|Pabaisos ėjimas su guma|
+Mountain Climbers|Kalnų laipiotojai|mountain climber
+Moving Claw Series|Judantis nagas (pliometrinė serija)|
+Muscle Snatch|Raumeninis štangos rovimas|
+Muscle Up|Muscle-up|muscle up
+Narrow Stance Hack Squats|Hakenšmito pritūpimai siauru atstumu|
+Narrow Stance Leg Press|Kojų spaudimas siauru atstumu|
+Narrow Stance Squats|Pritūpimai su štanga siauru atstumu|
+Natural Glute Ham Raise|Natūralus šlaunų ir sėdmenų kėlimas|
+Neck-SMR|Kaklo masažas volu|
+Neck Press|Štangos spaudimas prie kaklo|
+Oblique Crunches|Įstrižų pilvo raumenų lenkimai|
+Oblique Crunches - On The Floor|Įstrižų pilvo raumenų lenkimai ant grindų|
+Olympic Squat|Olimpinis pritūpimas|
+On-Your-Back Quad Stretch|Keturgalvio tempimas gulint ant nugaros|
+On Your Side Quad Stretch|Keturgalvio tempimas gulint ant šono|
+One-Arm Flat Bench Dumbbell Flye|Hantelio skėtimas viena ranka gulint|
+One-Arm High-Pulley Cable Side Bends|Liemens lenkimas į šoną viena ranka su viršutiniu lynu|
+One-Arm Incline Lateral Raise|Kėlimas į šoną viena ranka ant nuožulnaus suolo|
+One-Arm Kettlebell Clean|Svarmens ištraukimas viena ranka|
+One-Arm Kettlebell Clean and Jerk|Svarmens ištraukimas ir stūmimas viena ranka|
+One-Arm Kettlebell Floor Press|Spaudimas nuo grindų viena ranka su svarmeniu|
+One-Arm Kettlebell Jerk|Svarmens stūmimas viena ranka|
+One-Arm Kettlebell Military Press To The Side|Svarmens spaudimas viena ranka į šoną|
+One-Arm Kettlebell Para Press|Svarmens „para“ spaudimas viena ranka|
+One-Arm Kettlebell Push Press|Svarmens stūmimo spaudimas viena ranka|
+One-Arm Kettlebell Row|Svarmens trauka viena ranka|
+One-Arm Kettlebell Snatch|Svarmens rovimas viena ranka|
+One-Arm Kettlebell Split Jerk|Svarmens stūmimas su skėstinėmis kojomis viena ranka|
+One-Arm Kettlebell Split Snatch|Svarmens rovimas su skėstinėmis kojomis viena ranka|
+One-Arm Kettlebell Swings|Svarmens svyravimai viena ranka|kettlebell swing
+One-Arm Long Bar Row|Ilgo grifo trauka viena ranka|
+One-Arm Medicine Ball Slam|Medicininio kamuolio trenkimas viena ranka|
+One-Arm Open Palm Kettlebell Clean|Svarmens ištraukimas atviru delnu viena ranka|
+One-Arm Overhead Kettlebell Squats|Pritūpimai su svarmeniu virš galvos viena ranka|
+One-Arm Side Deadlift|Šoninė mirties trauka viena ranka|
+One-Arm Side Laterals|Kėlimas į šoną viena ranka|
+One-Legged Cable Kickback|Spyris atgal lynu viena koja|
+One Arm Against Wall|Tempimas viena ranka prie sienos|
+One Arm Chin-Up|Prisitraukimai viena ranka|
+One Arm Dumbbell Bench Press|Hantelio spaudimas gulint viena ranka|
+One Arm Dumbbell Preacher Curl|Bicepso lenkimas ant Skoto suolo viena ranka|
+One Arm Floor Press|Štangos spaudimas nuo grindų viena ranka|
+One Arm Lat Pulldown|Viršutinio bloko trauka viena ranka|
+One Arm Pronated Dumbbell Triceps Extension|Tricepso tiesimas viena ranka viršutiniu griebimu|
+One Arm Supinated Dumbbell Triceps Extension|Tricepso tiesimas viena ranka apatiniu griebimu|
+One Half Locust|Pusė skėrio (tempimas)|
+One Handed Hang|Kabėjimas viena ranka|
+One Knee To Chest|Vieno kelio pritraukimas prie krūtinės|
+One Leg Barbell Squat|Pritūpimai viena koja su štanga|
+Open Palm Kettlebell Clean|Svarmens ištraukimas atviru delnu|
+Otis-Up|Otiso pilvo lenkimas|
+Overhead Cable Curl|Bicepso lenkimas lynais virš galvos|
+Overhead Lat|Nugaros tempimas virš galvos|
+Overhead Slam|Medicininio kamuolio trenkimas virš galvos|
+Overhead Squat|Pritūpimai su štanga virš galvos|
+Overhead Stretch|Tempimas rankomis virš galvos|
+Overhead Triceps|Tricepso tempimas virš galvos|
+Pallof Press|Palofo spaudimas|pallof
+Pallof Press With Rotation|Palofo spaudimas su sukimu|
+Palms-Down Dumbbell Wrist Curl Over A Bench|Riešo lenkimas su hanteliu delnais žemyn ant suolo|
+Palms-Down Wrist Curl Over A Bench|Riešo lenkimas su štanga delnais žemyn ant suolo|
+Palms-Up Barbell Wrist Curl Over A Bench|Riešo lenkimas su štanga delnais aukštyn ant suolo|
+Palms-Up Dumbbell Wrist Curl Over A Bench|Riešo lenkimas su hanteliu delnais aukštyn ant suolo|
+Parallel Bar Dip|Atsispaudimai lygiagretėse|dips
+Pelvic Tilt Into Bridge|Dubens pakreipimas į tiltelį|
+Peroneals-SMR|Šeivikaulio raumenų masažas volu|
+Peroneals Stretch|Šeivikaulio raumenų tempimas|
+Physioball Hip Bridge|Klubų tiltelis ant kamuolio|
+Pin Presses|Štangos spaudimas nuo atramų|
+Piriformis-SMR|Kriaušinio raumens masažas volu|
+Plate Pinch|Disko laikymas pirštais|
+Plate Twist|Liemens sukimas su disku|
+Platform Hamstring Slides|Šlaunies užpakalinio paviršiaus slydimai|
+Plie Dumbbell Squat|Pritūpimai pliė su hanteliu|
+Plyo Kettlebell Pushups|Pliometriniai atsispaudimai ant svarmenų|
+Plyo Push-up|Pliometriniai atsispaudimai|
+Posterior Tibialis Stretch|Užpakalinio blauzdos raumens tempimas|
+Power Clean|Štangos ištraukimas su pusiau pritūpimu|power clean
+Power Clean from Blocks|Štangos ištraukimas su pusiau pritūpimu nuo kaladžių|
+Power Jerk|Štangos stūmimas su pusiau pritūpimu|
+Power Partials|Dalinės amplitudės galios kėlimai|
+Power Snatch|Štangos rovimas su pusiau pritūpimu|power snatch
+Power Snatch from Blocks|Štangos rovimas su pusiau pritūpimu nuo kaladžių|
+Power Stairs|Galingi laiptai|
+Preacher Hammer Dumbbell Curl|Plaktuko lenkimas ant Skoto suolo su hanteliais|
+Press Sit-Up|Pilvo lenkimas su štangos spaudimu|
+Prone Manual Hamstring|Šlaunies užpakalinio paviršiaus pasipriešinimas gulint|
+Prowler Sprint|Sprintas stumiant roges|
+Pull Through|Trauka tarp kojų lynu|
+Pullups|Prisitraukimai|pull up;pull-up
+Push-Up Wide|Atsispaudimai plačiu griebimu|
+Push-Ups - Close Triceps Position|Atsispaudimai siauru griebimu (tricepsui)|diamond push up
+Push-Ups With Feet Elevated|Atsispaudimai kojas ant pakylos|
+Push-Ups With Feet On An Exercise Ball|Atsispaudimai kojas padėjus ant kamuolio|
+Push Press|Štangos stūmimo spaudimas|
+Push Press - Behind the Neck|Štangos stūmimo spaudimas už galvos|
+Push Up to Side Plank|Atsispaudimas į šoninę lentą|
+Pushups (Close and Wide Hand Positions)|Atsispaudimai siaurai ir plačiai|
+Pyramid|Piramidė ant kamuolio|
+Quad Stretch|Keturgalvio tempimas|
+Quadriceps-SMR|Keturgalvio masažas volu|
+Quick Leap|Staigus šuolis|
+Rack Delivery|Štangos pastūmimas iš stovų|
+Rack Pull with Bands|Trauka nuo stovų su guma|
+Rack Pulls|Trauka nuo stovų|rack pull
+Rear Leg Raises|Kojų kėlimas atgal|
+Recumbent Bike|Gulimasis dviratis|
+Return Push from Stance|Grąžinamasis stūmimas iš stovėsenos|
+Reverse Band Bench Press|Štangos spaudimas gulint su atvirkštine guma|
+Reverse Band Box Squat|Pritūpimai ant dėžės su atvirkštine guma|
+Reverse Band Deadlift|Mirties trauka su atvirkštine guma|
+Reverse Band Power Squat|Galios pritūpimai su atvirkštine guma|
+Reverse Band Sumo Deadlift|Sumo mirties trauka su atvirkštine guma|
+Reverse Barbell Curl|Štangos lenkimas atvirkščiu griebimu|reverse curl
+Reverse Barbell Preacher Curls|Štangos lenkimas ant Skoto suolo atvirkščiu griebimu|
+Reverse Cable Curl|Lenkimas lynu atvirkščiu griebimu|
+Reverse Crunch|Atvirkštinis pilvo lenkimas|
+Reverse Flyes|Atvirkštinis hantelių skėtimas|rear delt fly
+Reverse Flyes With External Rotation|Atvirkštinis hantelių skėtimas su išorine rotacija|
+Reverse Grip Bent-Over Rows|Trauka pasilenkus atvirkščiu griebimu|
+Reverse Grip Triceps Pushdown|Tricepso tiesimas žemyn atvirkščiu griebimu|
+Reverse Hyperextension|Atvirkštinis nugaros tiesimas|
+Reverse Plate Curls|Disko lenkimas atvirkščiu griebimu|
+Reverse Triceps Bench Press|Atvirkštinis tricepso spaudimas gulint|
+Rhomboids-SMR|Rombinių raumenų masažas volu|
+Rickshaw Carry|Rikšos nešimas|
+Rickshaw Deadlift|Mirties trauka su rikša|
+Ring Dips|Atsispaudimai ant žiedų|
+Rocket Jump|Raketos šuolis|
+Rocking Standing Calf Raise|Blauzdų kėlimas stovint su štanga supantis|
+Rocky Pull-Ups/Pulldowns|Rokio prisitraukimai / traukimas žemyn|
+Romanian Deadlift|Rumuniška mirties trauka su štanga|rdl;romanian deadlift
+Romanian Deadlift from Deficit|Rumuniška mirties trauka stovint ant pakylos|
+Rope Climb|Lyno laipiojimas|
+Rope Crunch|Pilvo lenkimas su virve|
+Rope Jumping|Šokdynė|skipping rope;šokinėjimas per virvutę
+Round The World Shoulder Stretch|Pečių tempimas „aplink pasaulį“|
+Rowing, On Water|Irklavimas vandenyje|
+Rowing, Stationary|Irklavimo treniruoklis|rower;concept2
+Rucking|Žygis su kuprine|
+Runner's Stretch|Bėgiko tempimas|
+Running, Outdoor|Bėgimas lauke|
+Running, Treadmill|Bėgimas takeliu|
+Russian Twist|Rusiški sukimai|
+Sandbag Load|Smėlio maišo kėlimas (strongman)|
+Scapular Pull-Up|Mentės prisitraukimas|
+Scissor Kick|Žirklės (kojų plakimas)|
+Scissors Jump|Žirklių šuoliai|
+Seated Band Hamstring Curl|Šlaunies užpakalinio paviršiaus lenkimas su guma sėdint|
+Seated Barbell Military Press|Štangos spaudimas sėdint|
+Seated Barbell Twist|Liemens sukimas su štanga sėdint|
+Seated Bent-Over One-Arm Dumbbell Triceps Extension|Tricepso tiesimas viena ranka sėdint pasilenkus|
+Seated Bent-Over Rear Delt Raise|Galinių deltinių kėlimas sėdint pasilenkus|
+Seated Bent-Over Two-Arm Dumbbell Triceps Extension|Tricepso tiesimas dviem rankomis sėdint pasilenkus|
+Seated Biceps|Bicepso tempimas sėdint|
+Seated Cable Shoulder Press|Pečių spaudimas lynais sėdint|
+Seated Calf Stretch|Blauzdų tempimas sėdint|
+Seated Close-Grip Concentration Barbell Curl|Koncentruotas štangos lenkimas sėdint siauru griebimu|
+Seated Dumbbell Curl|Bicepso lenkimas su hanteliais sėdint|
+Seated Dumbbell Inner Biceps Curl|Vidinės bicepso dalies lenkimas su hanteliais sėdint|
+Seated Dumbbell Palms-Down Wrist Curl|Riešų lenkimas su hanteliais delnais žemyn sėdint|
+Seated Dumbbell Palms-Up Wrist Curl|Riešų lenkimas su hanteliais delnais aukštyn sėdint|
+Seated Dumbbell Press|Hantelių spaudimas sėdint|
+Seated Flat Bench Leg Pull-In|Kojų pritraukimas sėdint ant suolo|
+Seated Floor Hamstring Stretch|Šlaunies užpakalinio paviršiaus tempimas sėdint ant grindų|
+Seated Front Deltoid|Priekinių deltinių tempimas sėdint|
+Seated Glute|Sėdmenų tempimas sėdint|
+Seated Good Mornings|Lenkimasis su štanga sėdint (good morning)|
+Seated Hamstring|Šlaunies užpakalinio paviršiaus tempimas sėdint|
+Seated Hamstring and Calf Stretch|Šlaunies ir blauzdų tempimas sėdint|
+Seated Head Harness Neck Resistance|Kaklo pasipriešinimas su galvos diržu sėdint|
+Seated Leg Tucks|Kojų pritraukimas sėdint|
+Seated One-Arm Dumbbell Palms-Down Wrist Curl|Riešo lenkimas viena ranka delnu žemyn sėdint|
+Seated One-Arm Dumbbell Palms-Up Wrist Curl|Riešo lenkimas viena ranka delnu aukštyn sėdint|
+Seated One-arm Cable Pulley Rows|Horizontali trauka lynu viena ranka sėdint|
+Seated Overhead Stretch|Tempimas rankomis virš galvos sėdint|
+Seated Palm-Up Barbell Wrist Curl|Riešų lenkimas su štanga delnais aukštyn sėdint|
+Seated Palms-Down Barbell Wrist Curl|Riešų lenkimas su štanga delnais žemyn sėdint|
+Seated Side Lateral Raise|Kėlimas į šonus sėdint|
+Seated Triceps Press|Tricepso spaudimas sėdint|
+Seated Two-Arm Palms-Up Low-Pulley Wrist Curl|Riešų lenkimas apatiniu lynu delnais aukštyn sėdint|
+See-Saw Press (Alternating Side Press)|Kintamas šoninis spaudimas „sūpynėmis“|
+Shadow Boxing|Boksas su šešėliu|
+Shotgun Row|„Šratinio“ trauka lynu|
+Shoulder Circles|Pečių sukimas|
+Shoulder Press - With Bands|Pečių spaudimas su guma|
+Shoulder Raise|Pečių kėlimas|
+Shoulder Stretch|Pečių tempimas|
+Shuttle Runs|Bėgimas šaudykle|
+Side-Lying Floor Stretch|Tempimas gulint ant šono|
+Side Bridge|Šoninis tiltelis|side plank;šoninė lenta
+Side Hop-Sprint|Šoninis šuolis ir sprintas|
+Side Jackknife|Šoninis peilio lenkimas|
+Side Laterals to Front Raise|Kėlimas į šonus ir pirmyn|
+Side Leg Raises|Kojų kėlimas į šoną|
+Side Lying Groin Stretch|Kirkšnies tempimas gulint ant šono|
+Side Neck Stretch|Šoninis kaklo tempimas|
+Side Standing Long Jump|Šoninis šuolis į tolį|
+Side To Side Chins|Prisitraukimai iš vienos pusės į kitą|
+Side Wrist Pull|Riešo tempimas į šoną|
+Side to Side Box Shuffle|Šoninis žingsniavimas per dėžę|
+Single-Arm Cable Crossover|Rankų suvedimas lynu viena ranka|
+Single-Arm Linear Jammer|Landmine stūmimas viena ranka|
+Single-Arm Push-Up|Atsispaudimai viena ranka|
+Single-Cone Sprint Drill|Sprinto pratimas apie kūgį|
+Single-Leg High Box Squat|Pritūpimai viena koja ant aukštos dėžės|
+Single-Leg Hop Progression|Šuolių viena koja progresija|
+Single-Leg Lateral Hop|Šuoliai į šoną viena koja|
+Single-Leg Leg Extension|Kojų tiesimas viena koja treniruokliu|
+Single-Leg Stride Jump|Šuolis žingsniu viena koja|
+Single Dumbbell Raise|Hantelio kėlimas viena ranka|
+Single Leg Butt Kick|Kulno kėlimas prie sėdmenų viena koja|
+Single Leg Glute Bridge|Sėdmenų tiltelis viena koja|
+Single Leg Push-off|Atsistūmimas viena koja|
+Sit-Up|Pilvo lenkimas (sit-up)|sit up
+Sit Squats|Pritūpimai su sėdimu|
+Skating|Čiuožimas|
+Sled Drag - Harness|Rogių tempimas su diržais|
+Sled Overhead Backward Walk|Ėjimas atbulomis su rogėmis virš galvos|
+Sled Overhead Triceps Extension|Tricepso tiesimas su rogėmis virš galvos|
+Sled Push|Rogių stūmimas|
+Sled Reverse Flye|Atvirkštinis skėtimas su rogėmis|
+Sled Row|Trauka su rogėmis|
+Sledgehammer Swings|Kūjo smūgiai|
+Smith Incline Shoulder Raise|Pečių kėlimas Smito treniruokliu ant nuožulnaus suolo|
+Smith Machine Behind the Back Shrug|Pečių gūžčiojimas Smito treniruokliu už nugaros|
+Smith Machine Bench Press|Spaudimas gulint Smito treniruokliu|
+Smith Machine Bent Over Row|Trauka pasilenkus Smito treniruokliu|
+Smith Machine Calf Raise|Blauzdų kėlimas Smito treniruokliu|
+Smith Machine Close-Grip Bench Press|Spaudimas gulint siauru griebimu Smito treniruokliu|
+Smith Machine Decline Press|Spaudimas gulint žemyn galva Smito treniruokliu|
+Smith Machine Hang Power Clean|Ištraukimas nuo kabėjimo Smito treniruokliu|
+Smith Machine Hip Raise|Klubų kėlimas Smito treniruokliu|
+Smith Machine Incline Bench Press|Spaudimas ant nuožulnaus suolo Smito treniruokliu|
+Smith Machine Leg Press|Kojų spaudimas Smito treniruokliu|
+Smith Machine One-Arm Upright Row|Trauka prie smakro viena ranka Smito treniruokliu|
+Smith Machine Overhead Shoulder Press|Pečių spaudimas Smito treniruokliu|
+Smith Machine Pistol Squat|Pistoleto pritūpimas Smito treniruokliu|
+Smith Machine Reverse Calf Raises|Atvirkštinis blauzdų kėlimas Smito treniruokliu|
+Smith Machine Squat|Pritūpimai Smito treniruokliu|
+Smith Machine Stiff-Legged Deadlift|Tiesių kojų mirties trauka Smito treniruokliu|
+Smith Machine Upright Row|Trauka prie smakro Smito treniruokliu|
+Smith Single-Leg Split Squat|Skėstinis pritūpimas viena koja Smito treniruokliu|
+Snatch|Štangos rovimas|snatch
+Snatch Balance|Štangos rovimas su pusiausvyra|
+Snatch Deadlift|Mirties trauka rovimo griebimu|
+Snatch Pull|Rovimo trauka|
+Snatch Shrug|Rovimo gūžčiojimas|
+Snatch from Blocks|Štangos rovimas nuo kaladžių|
+Speed Band Overhead Triceps|Tricepso tiesimas virš galvos su greičio guma|
+Speed Box Squat|Greiti pritūpimai ant dėžės|
+Speed Squats|Greiti pritūpimai su štanga|
+Spell Caster|Burtininkas (hantelių ratai)|
+Spider Crawl|Voro ropojimas|
+Spider Curl|Voro bicepso lenkimas|
+Spinal Stretch|Stuburo tempimas|
+Split Clean|Štangos ištraukimas su skėstinėmis kojomis|
+Split Jerk|Štangos stūmimas su skėstinėmis kojomis|
+Split Jump|Šuoliai su skėstinėmis kojomis|
+Split Snatch|Štangos rovimas su skėstinėmis kojomis|
+Split Squat with Dumbbells|Skėstinis pritūpimas su hanteliais|
+Alternating Split Squat Jumps|Kintami skėstinių pritūpimų šuoliai|
+Squat Jerk|Štangos stūmimas su pritūpimu|
+Squat with Bands|Pritūpimai su štanga ir guma|
+Squat with Chains|Pritūpimai su štanga ir grandinėmis|
+Squat with Plate Movers|Pritūpimai su štanga ir diskų perkėlimu|
+Squats - With Bands|Pritūpimai su guma|
+Stairmaster|Laiptų treniruoklis|stairmaster;laiptai
+Standing Alternating Dumbbell Press|Kintamas hantelių spaudimas stovint|
+Standing Barbell Calf Raise|Blauzdų kėlimas stovint su štanga|
+Standing Barbell Press Behind Neck|Štangos spaudimas stovint už galvos|
+Standing Bent-Over One-Arm Dumbbell Triceps Extension|Tricepso tiesimas viena ranka stovint pasilenkus|
+Standing Bent-Over Two-Arm Dumbbell Triceps Extension|Tricepso tiesimas dviem rankomis stovint pasilenkus|
+Standing Biceps Stretch|Bicepso tempimas stovint|
+Standing Bradford Press|Bredfordo spaudimas stovint|
+Standing Cable Chest Press|Krūtinės spaudimas lynais stovint|
+Standing Cable Lift|Lyno kėlimas įstrižai stovint|
+Standing Cable Wood Chop|Medkirčio judesys lynu stovint|wood chop
+Standing Calf Raises|Blauzdų kėlimas stovint|standing calf raise
+Standing Concentration Curl|Koncentruotas bicepso lenkimas stovint|
+Standing Dumbbell Calf Raise|Blauzdų kėlimas stovint su hanteliais|
+Standing Dumbbell Press|Hantelių spaudimas stovint|
+Standing Dumbbell Reverse Curl|Hantelių lenkimas atvirkščiu griebimu stovint|
+Standing Dumbbell Straight-Arm Front Delt Raise Above Head|Hantelių kėlimas pirmyn tiesiomis rankomis virš galvos|
+Standing Dumbbell Triceps Extension|Tricepso tiesimas su hanteliu stovint|
+Standing Dumbbell Upright Row|Hantelių trauka prie smakro stovint|
+Standing Elevated Quad Stretch|Keturgalvio tempimas stovint koją pakėlus|
+Standing Front Barbell Raise Over Head|Štangos kėlimas pirmyn virš galvos stovint|
+Standing Gastrocnemius Calf Stretch|Blauzdos dvigalvio raumens tempimas stovint|
+Standing Hamstring and Calf Stretch|Šlaunies užpakalinio paviršiaus ir blauzdų tempimas stovint|
+Standing Hip Circles|Klubų sukimas stovint|
+Standing Hip Flexors|Klubo lenkiamųjų tempimas stovint|
+Standing Inner-Biceps Curl|Vidinės bicepso dalies lenkimas stovint|
+Standing Lateral Stretch|Šoninis tempimas stovint|
+Standing Leg Curl|Kojų lenkimas stovint|
+Standing Long Jump|Šuolis į tolį iš vietos|
+Standing Low-Pulley Deltoid Raise|Deltinių kėlimas apatiniu lynu stovint|
+Standing Low-Pulley One-Arm Triceps Extension|Tricepso tiesimas viena ranka apatiniu lynu stovint|
+Standing Olympic Plate Hand Squeeze|Olimpinio disko spaudimas delnais stovint|
+Standing One-Arm Cable Curl|Bicepso lenkimas lynu viena ranka stovint|
+Standing One-Arm Dumbbell Curl Over Incline Bench|Bicepso lenkimas viena ranka stovint prie nuožulnaus suolo|
+Standing One-Arm Dumbbell Triceps Extension|Tricepso tiesimas viena ranka su hanteliu stovint|
+Standing Overhead Barbell Triceps Extension|Tricepso tiesimas su štanga virš galvos stovint|
+Standing Palm-In One-Arm Dumbbell Press|Hantelio spaudimas viena ranka delnu į vidų stovint|
+Standing Palms-In Dumbbell Press|Hantelių spaudimas delnais į vidų stovint|
+Standing Palms-Up Barbell Behind The Back Wrist Curl|Riešų lenkimas su štanga už nugaros delnais aukštyn|
+Standing Pelvic Tilt|Dubens pakreipimas stovint|
+Standing Rope Crunch|Pilvo lenkimas su virve stovint|
+Standing Soleus And Achilles Stretch|Plekšninio raumens ir Achilo sausgyslės tempimas stovint|
+Standing Toe Touches|Pirštų siekimas stovint|
+Standing Towel Triceps Extension|Tricepso tiesimas su rankšluosčiu stovint|
+Standing Two-Arm Overhead Throw|Metimas dviem rankomis virš galvos stovint|
+Star Jump|Žvaigždės šuoliai|
+Step-up with Knee Raise|Įlipimas ant suolo su kelio pakėlimu|
+Step Mill|Laiptų treniruoklis (eskalatorius)|
+Stiff-Legged Barbell Deadlift|Tiesių kojų mirties trauka su štanga|
+Stiff-Legged Dumbbell Deadlift|Tiesių kojų mirties trauka su hanteliais|
+Stiff Leg Barbell Good Morning|Lenkimasis su štanga tiesiomis kojomis (good morning)|
+Stomach Vacuum|Pilvo vakuumas|
+Straight-Arm Dumbbell Pullover|Hantelio pulioveris tiesiomis rankomis|pullover
+Straight-Arm Pulldown|Trauka žemyn tiesiomis rankomis|
+Straight Bar Bench Mid Rows|Trauka tiesia štanga gulint veidu žemyn ant suolo|
+Straight Raises on Incline Bench|Štangos kėlimas tiesiomis rankomis ant nuožulnaus suolo|
+Stride Jump Crossover|Žingsninis šuolis su kryžiavimu|
+Sumo Deadlift|Sumo mirties trauka|sumo deadlift
+Sumo Deadlift with Bands|Sumo mirties trauka su guma|
+Sumo Deadlift with Chains|Sumo mirties trauka su grandinėmis|
+Superman|Supermenas|
+Supine Chest Throw|Krūtinės metimas gulint|
+Supine One-Arm Overhead Throw|Metimas viena ranka virš galvos gulint|
+Supine Two-Arm Overhead Throw|Metimas dviem rankomis virš galvos gulint|
+Suspended Fallout|Pilvo ratuko imitacija ant dirželių|
+Suspended Push-Up|Atsispaudimai ant dirželių|trx push up
+Suspended Reverse Crunch|Atvirkštinis pilvo lenkimas ant dirželių|
+Suspended Row|Trauka ant dirželių|trx row
+Suspended Split Squat|Skėstinis pritūpimas su koja ant dirželių|
+Svend Press|Svendo spaudimas|
+Swimming, Backstroke|Plaukimas nugara|
+Swimming, Breaststroke|Plaukimas krūtine|
+Swimming, Butterfly|Plaukimas peteliške|
+Swimming, Freestyle|Plaukimas laisvu stiliumi|plaukimas
+T-Bar Row with Handle|T grifo trauka su rankena|t bar row
+Tate Press|Teito spaudimas|
+The Straddle|Skėstinis tempimas|
+Thigh Abductor|Šlaunų atitraukimas treniruokliu|abductor machine
+Thigh Adductor|Šlaunų pritraukimas treniruokliu|adductor machine
+Tire Flip|Padangos vartymas (strongman)|
+Toe Touchers|Pirštų siekimas|
+Torso Rotation|Liemens sukimas ant kamuolio|
+Trail Running/Walking|Bėgimas ar ėjimas takais|
+Trap Bar Deadlift|Mirties trauka su šešiakampiu grifu|trap bar deadlift;hex bar
+Tricep Dumbbell Kickback|Tricepso tiesimas atgal su hanteliu|kickback
+Tricep Side Stretch|Šoninis tricepso tempimas|
+Triceps Overhead Extension with Rope|Tricepso tiesimas virš galvos su virve|
+Triceps Pushdown - V-Bar Attachment|Tricepso tiesimas žemyn su V rankena|
+Triceps Stretch|Tricepso tempimas|
+Tuck Crunch|Pilvo lenkimas sulenktomis kojomis|
+Two-Arm Dumbbell Preacher Curl|Bicepso lenkimas ant Skoto suolo dviem hanteliais|
+Two-Arm Kettlebell Clean|Dviejų svarmenų ištraukimas|
+Two-Arm Kettlebell Jerk|Dviejų svarmenų stūmimas dviem rankomis|
+Two-Arm Kettlebell Military Press|Svarmenų spaudimas dviem rankomis|
+Two-Arm Kettlebell Row|Svarmenų trauka dviem rankomis|
+Underhand Cable Pulldowns|Viršutinio bloko trauka apatiniu griebimu|
+Upper Back-Leg Grab|Viršutinės nugaros tempimas laikant koją|
+Upper Back Stretch|Viršutinės nugaros tempimas|
+Upright Cable Row|Trauka prie smakro lynu|
+Upright Row - With Bands|Trauka prie smakro su guma|
+Upward Stretch|Tempimas aukštyn|
+V-Bar Pulldown|Viršutinio bloko trauka su V rankena|
+V-Bar Pullup|Prisitraukimai su V rankena|
+Vertical Swing|Vertikalus svyravimas su hanteliu|
+Walking, Outdoor|Ėjimas lauke|
+Walking, Treadmill|Ėjimas takeliu|
+Weighted Ball Hyperextension|Nugaros tiesimas su kamuoliu ir svoriu|
+Weighted Ball Side Bend|Liemens lenkimas į šoną ant kamuolio su svoriu|
+Weighted Bench Dip|Atsispaudimai nuo suolo su svoriu|
+Weighted Crunches|Pilvo lenkimai su svoriu|
+Weighted Jump Squat|Šuolio pritūpimai su štanga|
+Weighted Pull Ups|Prisitraukimai su svoriu|weighted pull up
+Weighted Sissy Squat|Sisės pritūpimai su svoriu|
+Weighted Sit-Ups - With Bands|Pilvo lenkimai su svoriu ir guma|
+Weighted Squat|Pritūpimai su svoriu|
+Wide-Grip Barbell Bench Press|Štangos spaudimas gulint plačiu griebimu|
+Wide-Grip Decline Barbell Bench Press|Štangos spaudimas gulint žemyn galva plačiu griebimu|
+Wide-Grip Decline Barbell Pullover|Štangos pulioveris žemyn galva plačiu griebimu|
+Wide-Grip Lat Pulldown|Viršutinio bloko trauka plačiu griebimu|lat pulldown
+Wide-Grip Pulldown Behind The Neck|Viršutinio bloko trauka už galvos plačiu griebimu|
+Wide-Grip Rear Pull-Up|Prisitraukimai už galvos plačiu griebimu|
+Wide-Grip Standing Barbell Curl|Stovint štangos lenkimas plačiu griebimu|
+Wide Stance Barbell Squat|Pritūpimai su štanga plačiu atstumu|
+Wide Stance Stiff Legs|Tiesių kojų lenkimasis plačiu atstumu|
+Alternating Hanging Knee Raises|Kintamas kelių kėlimas kabant|
+Windmills|Vėjo malūnai|
+World's Greatest Stretch|Geriausias pasaulio tempimas|
+Wrist Circles|Riešų sukimas|
+Wrist Roller|Riešų ritinys|
+Wrist Rotations with Straight Bar|Riešų sukimas su tiesia štanga|
+Yoke Walk|Jungo nešimas (strongman)|
+Zercher Squats|Zercherio pritūpimai|
+Zottman Curl|Zotmano lenkimas|
+Zottman Preacher Curl|Zotmano lenkimas ant Skoto suolo|

@@ -89,6 +89,11 @@ Sukurti:
 ### [ ] TR-1.6 Kardio, taisymas, tekstas, eksportas (C1, L9, L10, H3)
 - **Baigta, kai:** JSON eksportas atkurtas tuščioje bazėje ir skaičiai sutampa.
 
+### [ ] TR-1.7 Pratimų katalogas (K5–K10)
+- Savininko 62 pratimai prijungiami prie atviro katalogo (yuhonas/free-exercise-db, prikabintas commit): anglų ir lietuvių pavadinimai, žingsniai, raumenys, įranga, kortelė, paieška, alternatyvos. Nuotraukos atidėtos (K8). Plano ir sprendimų pagrindimas – `SPRENDIMAI.md`; susiejimo lentelė – `TR-1.7-susiejimas.md`; pavadinimų peržiūra – `TR-1.7-vertimu-perziura.md`.
+- PR sąrašas: **1** duomenys ir susiejimas, be ekranų (padaryta, laukia peržiūros; du savininko SQL skriptai – antrąjį vykdyti tik po 3) · **2** instrukcijų tekstai (`train_exercise_info`, EN ir LT, pirma savininko 62) · **3** pavadinimų rodymas ir paieška (kalbos eilė Nustatymuose, vietinis indeksas, virtualizuotas pasirinkimas, kardio ir tempimo filtras, importo peržiūra su naujais automatiniais susiejimais; importo peržiūros pratimų sąrašas irgi ima ~900 pratimų) · **4** pratimo kortelė („Žiūrėti YouTube“ per `src/platform/`, tekstas be ryšio) · **5** alternatyvos (`src/train/domain/alternatives.ts`, 5 artimiausi su priežastimi) · **6** katalogo papildymo įrankis · **7** nuotraukos (tik priėmus licencijos sprendimą).
+- **Baigta, kai:** 62 pratimai nepakitę (ID, istorija, rutinos, Hevy importas), katalogas ~900 pratimų neleidžia pasirinkimui ar treniruotės ekranui lėtėti pagal matavimą, kortelė veikia be ryšio, alternatyvų testai praeina.
+
 **Sprendimo taškas – perėjimas.** Dvi savaites Hevy laikomas tik atsargai. Pereinama, kai bent 6 treniruotės iš eilės užregistruotos TRAIN be prarastos serijos. Tada paskutinį kartą importuojamas Hevy failas.
 
 ## 2 etapas. Patarėjas
