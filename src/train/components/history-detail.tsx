@@ -10,6 +10,7 @@ import { useDetail } from '../data/use-history';
 import { routineFromWorkout } from '../domain/routines';
 import { trainLt as lt } from '../i18n/lt';
 import { ReadError } from './read-error';
+import { useExerciseCard } from './exercise-card-host';
 import { Btn, Card, Muted } from './ui';
 
 const minutes = (s: number | null): number | null => (s === null ? null : Math.round(s / 60));
@@ -50,9 +51,11 @@ function Exercise({ e, names }: { e: DetailExercise; names: NameIndex }) {
   const { colors } = useTheme();
   const name = names.get(e.exercise_id)?.name ?? lt.hist.unknownExercise;
   const loadKind = names.get(e.exercise_id)?.loadKind;
+  const card = useExerciseCard();
   return (
     <Card label={name}>
       <Text style={[styles.exName, { color: colors.text }]}>{name}</Text>
+      <Btn label={lt.card.open} icon="information-circle-outline" accessibilityLabel={lt.card.openLabel(name)} onPress={() => card.openCard(e.exercise_id)} />
       {loadNote(loadKind) ? <Muted>{loadNote(loadKind)}</Muted> : null}
       {e.superset_group !== null ? <Muted>{lt.hist.superset(e.superset_group)}</Muted> : null}
       {e.pain ? <Text style={[styles.pain, { color: colors.danger }]}>{lt.hist.pain}</Text> : null}

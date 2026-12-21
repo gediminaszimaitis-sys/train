@@ -15,6 +15,7 @@ import { WorkoutsProvider } from '@/train/data/workouts';
 import { LiveWorkoutProvider } from '@/train/data/live-workout';
 import { RestTimerProvider } from '@/train/data/rest-timer';
 import { ActiveWorkoutReporter, UpdateProvider } from '@/train/data/update';
+import { ExerciseCardHost } from '@/train/components/exercise-card-host';
 import { UpdateBanner } from '@/train/components/update-banner';
 import { trainLt } from '@/train/i18n/lt';
 const lt = trainLt;
@@ -90,7 +91,9 @@ export default function TrainTabsLayout() {
                     <View style={{ flex: 1 }}>
                       <ReloginBanner />
                       <ImportBanner />
-                      <TrainTabs />
+                      <ExerciseCardHost>
+                        <TrainTabs />
+                      </ExerciseCardHost>
                     </View>
                   </UnsavedProvider>
                   </RestTimerProvider>

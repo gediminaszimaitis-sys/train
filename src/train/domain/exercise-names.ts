@@ -43,8 +43,34 @@ export function ensureSearchText(index: SearchIndex): void {
   }
 }
 
+/** What the owner has done and planned: the order of the lists starts with it. */
+export type ExerciseOrder = {
+  /** exercise id → start of its last finished workout (ISO time; sorts as text). */
+  lastDone: Map<string, string>;
+  /** Exercises of the owner's routines (not archived). */
+  inRoutine: Set<string>;
+};
+
+/** Exercises done before (the latest first), then those of the owner's routines, then the rest by name (the order they already have). */
+export function orderEntries(found: SearchEntry[], order: ExerciseOrder | null): SearchEntry[] {
+  if (!order || (order.lastDone.size === 0 && order.inRoutine.size === 0)) return found;
+  const tier = (e: SearchEntry) => (order.lastDone.has(e.item.id) ? 0 : order.inRoutine.has(e.item.id) ? 1 : 2);
+  // Array.prototype.sort is stable: the same tier and date keep the alphabetical order they came in
+  return [...found].sort((a, b) => {
+    const ta = tier(a);
+    const tb = tier(b);
+    if (ta !== tb) return ta - tb;
+    if (ta === 0) {
+      const da = order.lastDone.get(a.item.id)!;
+      const db = order.lastDone.get(b.item.id)!;
+      return da < db ? 1 : da > db ? -1 : 0;
+    }
+    return 0;
+  });
+}
+
 /** Every word of the query must be found. Hidden-by-default exercises are left out unless `showAll`; `hidden` counts the ones left out. */
-export function searchNames(index: SearchIndex, query: string, showAll: boolean): { found: SearchEntry[]; hidden: number } {
+export function searchNames(index: SearchIndex, query: string, showAll: boolean, order: ExerciseOrder | null = null): { found: SearchEntry[]; hidden: number } {
   const words = normalizeSearch(query).split(/\s+/).filter(Boolean);
   if (words.length > 0) ensureSearchText(index);
   const found: SearchEntry[] = [];
@@ -54,5 +80,5 @@ export function searchNames(index: SearchIndex, query: string, showAll: boolean)
     if (!showAll && isHiddenByDefault(e.item)) hidden += 1;
     else found.push(e);
   }
-  return { found, hidden };
+  return { found: orderEntries(found, order), hidden };
 }

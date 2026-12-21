@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { acquireExclusive, onExclusiveLost, type Hold } from '@/platform/exclusive';
@@ -5,7 +6,11 @@ import { requestPersist, type PersistResult } from '@/platform/persist';
 
 import { groupServerRows, lastFromWorkouts, mergeLast, type LastRow, type LastTime } from '../domain/last-times';
 import { newWorkout, type StoredExercise, type StoredWorkout } from '../domain/workout-record';
+import { localStore } from '@/platform/local-store';
+import { prefetchCards } from './exercise-card-client';
 import { loadLastSets } from './last-sets-client';
+import { currentUserId } from './use-history';
+import { rememberOrder } from './use-exercise-order';
 import { useCachedResource, type Resource } from './use-cached-resource';
 import { WorkoutSession } from './workout-session';
 import { restoreWorkout, type Moved } from './workout-store';
@@ -174,7 +179,7 @@ export function LiveWorkoutProvider({ children }: { children: ReactNode }) {
 
   // The previous numbers of every exercise are read in advance and kept on the phone (offline). A finished workout that is
   // not on the server yet is newer than them.
-  const lastRes = useCachedResource<LastRow[]>('lastSets', (sb) => loadLastSets(sb) as Promise<LastRow[]>);
+  const lastRes = useCachedResource<LastRow[]>('lastSets', loadLastAndKeepCards);
   const refreshLast = lastRes.refresh;
   const unsentCount = ws.unsent.length;
   const seenUnsent = useRef(unsentCount);
@@ -202,3 +207,19 @@ export function useLive(): LiveState {
   return v;
 }
 export const useLiveOptional = (): LiveState | null => useContext(Ctx);
+
+/**
+ * The previous numbers of every exercise done so far; the cards of those exercises are kept on the phone too (best effort,
+ * in the background), so they open without a connection.
+ */
+async function loadLastAndKeepCards(sb: SupabaseClient): Promise<LastRow[]> {
+  const rows = (await loadLastSets(sb)) as LastRow[];
+  const userId = currentUserId();
+  if (userId) {
+    const latest: Record<string, string> = {};
+    for (const r of rows) if ((latest[r.exercise_id] ?? '') < r.started_at) latest[r.exercise_id] = r.started_at;
+    void rememberOrder(userId, 'last', latest);
+  }
+  if (userId) void prefetchCards(sb, localStore, userId, rows.map((r) => r.exercise_id), new Date().toISOString()).catch(() => undefined);
+  return rows;
+}

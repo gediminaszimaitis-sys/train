@@ -14,6 +14,10 @@ import {
 } from '../domain/workout-edit';
 import { canFinish, countUndone, suggestedEnd, IDLE_END_MIN, type StoredWorkout } from '../domain/workout-record';
 import { useLive } from '../data/live-workout';
+import { loadExerciseNames } from '../data/history-client';
+import { usePrefs } from '../data/prefs';
+import { displayNames } from '../domain/exercise-names';
+import type { ExerciseName } from '../domain/history';
 import { loadSettingsData, type SettingsData } from '../data/routines-client';
 import { useRest } from '../data/rest-timer';
 import { DEFAULT_REST_S, formatClock } from '../domain/rest-timer';
@@ -110,6 +114,9 @@ function Running() {
   const session = live.session!;
   const view = useSession(session);
   const settings = useCachedResource<SettingsData>('settings', loadSettingsData);
+  const nameRes = useCachedResource<ExerciseName[]>('exercises', loadExerciseNames);
+  const { nameLang } = usePrefs();
+  const nameById = useMemo(() => new Map((nameRes.data ?? []).map((n) => [n.id, n])), [nameRes.data]);
   const rest = useRest();
   const ws = useWorkouts();
   const [picker, setPicker] = useState<{ mode: 'add' } | { mode: 'replace'; exId: string } | null>(null);
@@ -136,6 +143,7 @@ function Running() {
     const finish = () => setPicker(null);
     return (
       <LivePicker
+        res={nameRes}
         extra={extra}
         title={picker.mode === 'replace' ? lt.live.changeTitle : lt.workout.pickerAddTitle}
         hint={picker.mode === 'replace' ? lt.live.changeHint : undefined}
@@ -198,6 +206,7 @@ function Running() {
         <LiveExerciseCard
           key={e.id}
           exercise={e}
+          shownName={nameById.has(e.exerciseId) ? displayNames(nameById.get(e.exerciseId)!, nameLang) : undefined}
           stored={stored.exercises.find((x) => x.id === e.id) ?? null}
           last={live.last.get(e.exerciseId)}
           lastState={lastState}

@@ -41,16 +41,16 @@ export async function readAll<T>(page: (from: number, to: number) => PromiseLike
   }
 }
 
-export type ExerciseOption = { id: string; nameLt: string; kind: Kind; loadKind: string; own: boolean };
+export type ExerciseOption = { id: string; nameLt: string; nameEn: string | null; category: string | null; aliases: string[]; kind: Kind; loadKind: string; own: boolean };
 export type Catalogue = { entries: CatalogueEntry[]; options: ExerciseOption[] };
 
-type ExerciseRow = { id: string; user_id: string | null; name_lt: string; kind: Kind; load_kind: string; archived_at: string | null };
+type ExerciseRow = { id: string; user_id: string | null; name_lt: string; name_en: string | null; category: string | null; kind: Kind; load_kind: string; archived_at: string | null };
 type AliasRow = { external_name: string; exercise_id: string; user_id: string | null };
 
 /** Exercises and the Hevy names that point at them. Names the owner linked are listed last, so they win over shared ones. */
 export async function loadCatalogue(sb: SupabaseClient): Promise<Catalogue> {
   const exercises = await readAll<ExerciseRow>((a, b) =>
-    sb.from('train_exercises').select('id,user_id,name_lt,kind,load_kind,archived_at').order('id').range(a, b));
+    sb.from('train_exercises').select('id,user_id,name_lt,name_en,category,kind,load_kind,archived_at').order('id').range(a, b));
   const aliases = await readAll<AliasRow>((a, b) =>
     sb.from('train_exercise_aliases').select('external_name,exercise_id,user_id').eq('source', 'hevy').is('deleted_at', null).order('id').range(a, b));
   const live = exercises.filter((e) => !e.archived_at);
@@ -61,9 +61,12 @@ export async function loadCatalogue(sb: SupabaseClient): Promise<Catalogue> {
       if (names.length > 0) entries.push({ exerciseId: e.id, kind: e.kind, loadKind: e.load_kind, names });
     }
   }
-  const options = live
-    .map((e) => ({ id: e.id, nameLt: e.name_lt, kind: e.kind, loadKind: e.load_kind, own: e.user_id !== null }))
-    .sort((x, y) => x.nameLt.localeCompare(y.nameLt, 'lt'));
+  const hevyNames = new Map<string, string[]>();
+  for (const a of aliases) hevyNames.set(a.exercise_id, [...(hevyNames.get(a.exercise_id) ?? []), a.external_name]);
+  // the list is sorted and searched by the same search as the other lists (exercise-search.tsx)
+  const options = live.map((e) => ({
+    id: e.id, nameLt: e.name_lt, nameEn: e.name_en, category: e.category, aliases: hevyNames.get(e.id) ?? [], kind: e.kind, loadKind: e.load_kind, own: e.user_id !== null,
+  }));
   return { entries, options };
 }
 
@@ -89,7 +92,7 @@ export async function loadTrainSpans(sb: SupabaseClient): Promise<TrainSpan[]> {
   return rows.map((r) => ({ id: r.id, where: 'server' as const, name: r.name, startedAt: r.started_at, endedAt: r.ended_at }));
 }
 
-const optionOf = (e: ExerciseRow): ExerciseOption => ({ id: e.id, nameLt: e.name_lt, kind: e.kind, loadKind: e.load_kind, own: e.user_id !== null });
+const optionOf = (e: ExerciseRow): ExerciseOption => ({ id: e.id, nameLt: e.name_lt, nameEn: e.name_en ?? null, category: e.category ?? null, aliases: [], kind: e.kind, loadKind: e.load_kind, own: e.user_id !== null });
 
 export async function loadExercise(sb: SupabaseClient, id: string): Promise<ExerciseOption> {
   const { data, error } = await sb.from('train_exercises').select('id,user_id,name_lt,kind,load_kind,archived_at').eq('id', id).single();
@@ -119,7 +122,7 @@ export async function createExercise(sb: SupabaseClient, userId: string, id: str
     if (error.code !== '23505') fail(error);
     return loadExercise(sb, id);
   }
-  return { id, nameLt, kind, loadKind, own: true };
+  return { id, nameLt, nameEn: null, category: null, aliases: [], kind, loadKind, own: true };
 }
 
 export type ImportCounts = {

@@ -6,6 +6,7 @@ import {
   assembleWorkout, type CardioDetail, type Detail, type DetailCardio, type ExerciseName, type HistoryRow, type WorkoutDetail,
 } from '../domain/history';
 import { pruneDetails, writeCopy } from './history-cache';
+import { prefetchCards } from './exercise-card-client';
 import { DataError, readAll } from './hevy-import-client';
 
 /**
@@ -72,6 +73,14 @@ export async function refreshHistory(
     await pruneDetails(store, userId, rows);
   } catch {
     saved = false;
+  }
+  // the cards of the exercises done so far, for opening them without a connection (best effort; never hides the history)
+  if (saved) {
+    try {
+      await prefetchCards(sb, store, userId, rows.flatMap((r) => r.exercise_ids), savedAt);
+    } catch {
+      // a card that was not kept is read when it is opened
+    }
   }
   return { rows, names, savedAt, saved };
 }

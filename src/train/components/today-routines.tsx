@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
 
@@ -7,6 +8,7 @@ import { indexNames } from '../domain/history';
 import { activeRoutines } from '../domain/routines';
 import { loadRoutinesData, type RoutinesData } from '../data/routines-client';
 import { useCachedResource } from '../data/use-cached-resource';
+import { useLocalizedNames } from '../data/use-localized-names';
 import { trainLt as lt } from '../i18n/lt';
 import { ReadError } from './read-error';
 import { exerciseFromInfo, isSetExercise } from '../domain/workout-edit';
@@ -34,7 +36,8 @@ export function TodayRoutines() {
   const { colors } = useTheme();
   const router = useRouter();
   const res = useCachedResource<RoutinesData>('routines', loadRoutinesData);
-  const names = indexNames(res.data?.names ?? []);
+  const names = useMemo(() => indexNames(res.data?.names ?? []), [res.data]);
+  const shownNames = useLocalizedNames(names);
   const list = activeRoutines(res.data?.routines ?? []);
   const ws = useWorkouts();
   const starter = useStarter();
@@ -49,7 +52,7 @@ export function TodayRoutines() {
       {list.map((r) => (
         <Card key={r.id} label={r.name}>
           <Text style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{r.name}</Text>
-          <Muted>{r.exercises.map((e) => names.get(e.exercise_id)?.name ?? lt.hist.unknownExercise).join(', ') || lt.rout.noneExercises}</Muted>
+          <Muted>{r.exercises.map((e) => shownNames.get(e.exercise_id)?.name ?? lt.hist.unknownExercise).join(', ') || lt.rout.noneExercises}</Muted>
           {canStart ? (
             <Btn label={lt.live.startRoutine} accessibilityLabel={lt.live.startRoutineLabel(r.name)} variant="primary" size={56} disabled={starter.busy} onPress={() => void starter.go(specFromRoutine(r, names))} />
           ) : null}

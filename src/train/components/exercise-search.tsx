@@ -1,11 +1,15 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { memo, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { useTheme } from '@/theme/use-theme';
 
 import { usePrefs } from '../data/prefs';
-import { buildSearchIndex, ensureSearchText, searchNames } from '../domain/exercise-names';
+import { useExerciseOrder } from '../data/use-exercise-order';
+import { buildSearchIndex, ensureSearchText, searchNames, type SearchEntry } from '../domain/exercise-names';
 import type { ExerciseName } from '../domain/history';
 import { trainLt as lt } from '../i18n/lt';
 import { Btn, Chip, Muted } from './ui';
+import { useExerciseCard } from './exercise-card-host';
 import { TextField } from './text-field';
 
 const PAGE = 30;
@@ -15,7 +19,7 @@ const PAGE = 30;
  * Only 30 buttons are drawn at a time ("show more" adds the next 30), so the list stays as quick with 900 exercises as
  * with 60. Stretching and cardio are hidden until "show all" is chosen.
  */
-export function ExerciseSearch({ items, label, noneText, render, hint, between }: {
+export function ExerciseSearch({ items, label, noneText, render, hint, between, showAllFirst = false }: {
   items: ExerciseName[];
   label: string;
   noneText: string;
@@ -23,25 +27,29 @@ export function ExerciseSearch({ items, label, noneText, render, hint, between }
   hint?: string;
   /** Shown between the search box and the list. */
   between?: ReactNode;
+  /** Nothing is hidden at first (the Hevy mapping must reach cardio and stretching too). */
+  showAllFirst?: boolean;
 }) {
   const { nameLang } = usePrefs();
+  const order = useExerciseOrder();
+  const card = useExerciseCard();
   const [query, setQuery] = useState('');
   const [shown, setShown] = useState(PAGE);
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useState(showAllFirst);
   const index = useMemo(() => buildSearchIndex(items, nameLang), [items, nameLang]);
   // the text to search is made a moment after the list is drawn, not while it opens
   useEffect(() => {
     const t = setTimeout(() => ensureSearchText(index), 100);
     return () => clearTimeout(t);
   }, [index]);
-  const { found, hidden } = useMemo(() => searchNames(index, query, showAll), [index, query, showAll]);
+  const { found, hidden } = useMemo(() => searchNames(index, query, showAll, order), [index, query, showAll, order]);
   return (
     <View style={styles.gap}>
       <TextField label={label} value={query} onChange={(q) => { setQuery(q); setShown(PAGE); }} />
       {hint ? <Muted>{hint}</Muted> : null}
       {between}
       {found.length === 0 ? <Muted>{noneText}</Muted> : null}
-      {found.slice(0, shown).map((e) => <View key={e.item.id}>{render(e.item, { main: e.main, sub: e.sub })}</View>)}
+      {found.slice(0, shown).map((e) => <Row key={e.item.id} entry={e} render={render} onCard={card.openCard} />)}
       {found.length > shown ? <Btn label={lt.hist.showMore(Math.min(PAGE, found.length - shown))} onPress={() => setShown(shown + PAGE)} /> : null}
       {hidden > 0 && !showAll ? <Muted>{lt.hist.hiddenMatches(hidden)}</Muted> : null}
       <Chip label={showAll ? lt.hist.hideSome : lt.hist.showAll} selected={showAll} onPress={() => { setShowAll(!showAll); setShown(PAGE); }} />
@@ -49,4 +57,22 @@ export function ExerciseSearch({ items, label, noneText, render, hint, between }
   );
 }
 
-const styles = StyleSheet.create({ gap: { gap: 8 } });
+/** One result. Memoised: typing another letter redraws only the rows that are new in the list, not the whole page. */
+const Row = memo(function Row({ entry, render, onCard }: { entry: SearchEntry; render: (e: ExerciseName, names: { main: string; sub: string | null }) => ReactNode; onCard: (id: string) => void }) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.item}>
+      <View style={styles.grow}>{render(entry.item, { main: entry.main, sub: entry.sub })}</View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={lt.card.openLabel(entry.main)}
+        onPress={() => onCard(entry.item.id)}
+        style={[styles.info, { borderColor: colors.border, backgroundColor: colors.surface }]}
+      >
+        <Text style={{ color: colors.text, fontSize: 20 }}>{'ⓘ'}</Text>
+      </Pressable>
+    </View>
+  );
+});
+
+const styles = StyleSheet.create({ gap: { gap: 8 }, item: { flexDirection: 'row', alignItems: 'stretch', gap: 6 }, grow: { flex: 1 }, info: { width: 48, minHeight: 48, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center' } });

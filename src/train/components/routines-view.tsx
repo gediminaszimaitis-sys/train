@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Screen } from '@/components/screen';
@@ -17,6 +17,7 @@ import { takeRoutineSeed, type RoutineSeed } from '../data/routine-seed';
 import { withSaveLimit } from '../data/save-limit';
 import { getSupabase } from '../data/supabase';
 import { useCachedResource } from '../data/use-cached-resource';
+import { useLocalizedNames } from '../data/use-localized-names';
 import { trainLt as lt } from '../i18n/lt';
 import { ReadError } from './read-error';
 import { RoutineEditor } from './routine-editor';
@@ -46,7 +47,8 @@ export function RoutinesView() {
     }, []),
   );
 
-  const names = indexNames(res.data?.names ?? []);
+  const names = useMemo(() => indexNames(res.data?.names ?? []), [res.data]);
+  const shownNames = useLocalizedNames(names);
   const all = res.data?.routines ?? [];
   const nextPosition = all.reduce((m, r) => Math.max(m, r.position + 1), 0);
   // A routine from a workout opens once the list was read from the server (it goes after the last routine). From then
@@ -150,7 +152,7 @@ export function RoutinesView() {
       <Text style={[styles.h, { color: colors.text }]}>{r.name}</Text>
       <Muted>{lt.rout.exercises(r.exercises.length)}</Muted>
       {r.exercises.map((e) => (
-        <Text key={e.id} style={{ color: colors.text }}>{`${names.get(e.exercise_id)?.name ?? lt.hist.unknownExercise} · ${lt.rout.sets(e.sets)}`}</Text>
+        <Text key={e.id} style={{ color: colors.text }}>{`${shownNames.get(e.exercise_id)?.name ?? lt.hist.unknownExercise} · ${lt.rout.sets(e.sets)}`}</Text>
       ))}
       <View style={styles.row}>
         {isArchived ? (
