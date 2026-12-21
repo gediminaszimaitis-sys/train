@@ -7,6 +7,7 @@ import type { SaveResult } from '../domain/save-flow';
 import { mayBeAuthRefusal, type StoredWorkout } from '../domain/workout-record';
 import { useAuthOptional } from './auth';
 import { notifyChanged } from './data-changed';
+import { ensureExercises } from './custom-exercise';
 import { saveWorkout } from './routines-client';
 import { withSaveLimit } from './save-limit';
 import { getSupabase } from './supabase';
@@ -46,9 +47,12 @@ export type WorkoutsState = {
 
 const Ctx = createContext<WorkoutsState | null>(null);
 
-const realSend = (sb: NonNullable<ReturnType<typeof getSupabase>>): SendFn => async (p) => {
+const realSend = (sb: NonNullable<ReturnType<typeof getSupabase>>, userId: string): SendFn => async (p, exercises) => {
   try {
-    return await withSaveLimit(saveWorkout(sb, p) as Promise<SaveResult>);
+    return await withSaveLimit((async () => {
+      await ensureExercises(sb, userId, exercises); // own exercises first: the workout points at them
+      return (await saveWorkout(sb, p)) as SaveResult;
+    })());
   } catch (e) {
     // 42501 / 28000 / 401 mean "sign in again" only when no valid session is left; with one they are the server's own "no"
     if (e instanceof DataError && mayBeAuthRefusal(e)) {
@@ -116,7 +120,7 @@ export function WorkoutsProvider({ children, userIdOverride, sendOverride }: { c
 
   const sendNow = useCallback(async () => {
     const sb = getSupabase();
-    const send = sendOverride ?? (sb ? realSend(sb) : null);
+    const send = sendOverride ?? (sb && userId ? realSend(sb, userId) : null);
     if (!repo || !userId || !send) return;
     if (needsSignIn) return; // the saved session was refused: nothing is tried until the owner signs in again; the workouts stay
     if (!isOnline()) {

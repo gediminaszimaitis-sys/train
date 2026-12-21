@@ -28,6 +28,14 @@ type Props = {
   onNote: (note: string) => void;
   onPain: (pain: boolean) => void;
   onRemove: () => void;
+  onChange: () => void;
+  onMove: (dir: 'up' | 'down') => void;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+  /** The exercise below can be joined into a superset with this one. */
+  canJoin: boolean;
+  onJoin: () => void;
+  onSplit: () => void;
   disabled?: boolean;
 };
 
@@ -51,6 +59,11 @@ export function LiveExerciseCard(p: Props) {
         <View style={styles.headText}>
           <Text accessibilityRole="header" style={[styles.name, { color: colors.text }]}>{name}</Text>
           <Muted>{unit}</Muted>
+          {e.supersetGroup !== null ? <Text style={[styles.badge, { color: colors.primary }]}>{lt.live.supersetBadge(e.supersetGroup)}</Text> : null}
+        </View>
+        <View style={styles.order}>
+          <Btn label="" icon="chevron-up" accessibilityLabel={lt.live.moveUpLabel(name)} disabled={!p.canMoveUp} onPress={() => p.onMove('up')} />
+          <Btn label="" icon="chevron-down" accessibilityLabel={lt.live.moveDownLabel(name)} disabled={!p.canMoveDown} onPress={() => p.onMove('down')} />
         </View>
         <Btn label="" icon="ellipsis-horizontal" accessibilityLabel={`${lt.live.exerciseMenu}: ${name}`} onPress={() => setMenuOpen((o) => !o)} />
       </View>
@@ -65,6 +78,9 @@ export function LiveExerciseCard(p: Props) {
         <View style={[styles.menu, { borderColor: colors.border, backgroundColor: colors.background }]} role="group" aria-label={lt.live.exerciseMenu}>
           <Btn label={lt.workout.menuNote} icon="create-outline" onPress={() => { setNoteOpen(true); setMenuOpen(false); }} />
           <Btn label={e.pain ? lt.live.painClear : lt.live.painToggle} icon="alert-circle-outline" onPress={() => { p.onPain(!e.pain); setMenuOpen(false); }} />
+          <Btn label={lt.live.changeExercise} icon="swap-horizontal-outline" onPress={() => { setMenuOpen(false); p.onChange(); }} />
+          {p.canJoin ? <Btn label={lt.live.supersetJoin} icon="link-outline" onPress={() => { p.onJoin(); setMenuOpen(false); }} /> : null}
+          {e.supersetGroup !== null ? <Btn label={lt.live.supersetSplit} icon="unlink-outline" onPress={() => { p.onSplit(); setMenuOpen(false); }} /> : null}
           <Btn label={lt.live.removeExercise} icon="trash-outline" onPress={() => { setConfirm(true); setMenuOpen(false); }} />
         </View>
       ) : null}
@@ -123,6 +139,8 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   headText: { flex: 1, gap: 2 },
   name: { fontSize: 17, fontWeight: '700' },
+  badge: { fontSize: 14, fontWeight: '700' },
+  order: { flexDirection: 'row', gap: 4 },
   pain: { fontSize: 14, fontWeight: '700' },
   menu: { borderWidth: 1, borderRadius: 10, padding: 8, gap: 8 },
   confirmTitle: { fontSize: 16, fontWeight: '700' },

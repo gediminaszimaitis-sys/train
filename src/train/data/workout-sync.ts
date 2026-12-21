@@ -1,9 +1,11 @@
 import type { SaveResult } from '../domain/save-flow';
-import { toWorkoutPayload, verdictOfAnswer, verdictOfError, type SendVerdict, type StoredWorkout, type WorkoutPayload } from '../domain/workout-record';
+import { usedNewExercises } from '../domain/workout-edit';
+import { toWorkoutPayload, verdictOfAnswer, verdictOfError, type NewExercise, type SendVerdict, type StoredWorkout, type WorkoutPayload } from '../domain/workout-record';
 import type { WorkoutRepo } from './workout-store';
 
 /** Sends one finished workout to the server: the function that talks to the database (the only thing a test replaces). */
-export type SendFn = (payload: WorkoutPayload) => Promise<SaveResult>;
+/** `exercises`: the owner's own exercises this workout uses; they are put on the server first. */
+export type SendFn = (payload: WorkoutPayload, exercises: readonly NewExercise[]) => Promise<SaveResult>;
 
 export type SendOutcome = 'sent' | 'later' | 'rejected' | 'skipped';
 export type Attempt = { id: string; outcome: SendOutcome; why?: 'network' | 'auth' | 'schema'; code?: string };
@@ -17,7 +19,7 @@ export async function sendOne(repo: WorkoutRepo, rec: StoredWorkout, send: SendF
   if (rec.phase !== 'finished' || !rec.send || rec.send.status !== 'waiting') return { id: rec.id, outcome: 'skipped' };
   let verdict: SendVerdict;
   try {
-    verdict = verdictOfAnswer((await send(toWorkoutPayload(rec))).result);
+    verdict = verdictOfAnswer((await send(toWorkoutPayload(rec), usedNewExercises(rec))).result);
   } catch (e) {
     verdict = verdictOfError(e as { code?: string; message?: string; network?: boolean });
   }
