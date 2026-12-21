@@ -137,3 +137,37 @@ test('names in the workout and in the history follow the language setting, and t
   await page.getByRole('tab', { name: lt.tabs.workout }).click();
   await expect(page.getByRole('group', { name: 'Pritūpimai su štanga', exact: true })).toBeVisible();
 });
+
+test('alternatives: the card lists up to five with a reason; opening one shows its card; "Change exercise" offers them first', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await openPicker(page);
+  await openCardOf(page, 'Bench Press (Barbell)', 'Bench Press (Barbell)');
+  const card = page.getByRole('dialog');
+  await expect(card.getByText(lt.alt.title, { exact: true })).toBeVisible();
+  const picks = card.getByRole('button', { name: /^Pratimo kortelė: / });
+  await expect(picks.first()).toBeVisible({ timeout: 15_000 });
+  const n = await picks.count();
+  expect(n).toBeGreaterThan(0);
+  expect(n).toBeLessThanOrEqual(5);
+  await expect(card.getByText(/tie patys raumenys/).first()).toBeVisible();
+  // never itself, never a stretch
+  expect(await picks.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).not.toContain(lt.alt.openLabel('Bench Press (Barbell)'));
+  const first = (await picks.first().getAttribute('aria-label'))!.replace('Pratimo kortelė: ', '');
+  await picks.first().click();
+  await expect(card.getByRole('heading', { name: first })).toBeVisible();
+  await card.getByRole('button', { name: lt.card.close, exact: true }).click();
+
+  // in a workout: Change exercise -> the alternatives of that exercise are on top
+  await page.getByLabel(lt.workout.pickerSearch, { exact: true }).fill('Bench Press (Barbell)');
+  await page.getByRole('button', { name: 'Bench Press (Barbell)', exact: true }).first().click();
+  const exCard = page.getByRole('group', { name: 'Bench Press (Barbell)', exact: true });
+  await exCard.getByRole('button', { name: `${lt.live.exerciseMenu}: Bench Press (Barbell)`, exact: true }).click();
+  await exCard.getByRole('button', { name: lt.live.changeExercise, exact: true }).click();
+  await expect(page.getByText(lt.alt.title, { exact: true })).toBeVisible();
+  const choose = page.getByRole('button', { name: /^Pakeisti į: / }).first();
+  await expect(choose).toBeVisible({ timeout: 15_000 });
+  const chosen = (await choose.getAttribute('aria-label'))!.replace('Pakeisti į: ', '');
+  await choose.click();
+  await expect(page.getByRole('group', { name: chosen, exact: true })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Bench Press (Barbell)', exact: true })).toHaveCount(0);
+});

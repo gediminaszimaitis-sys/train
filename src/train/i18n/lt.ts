@@ -31,6 +31,23 @@ export const trainLt = {
     abs: 'Pilvo presas', forearms: 'Dilbiai', lower_back: 'Apatinė nugaros dalis',
     hip_flexors: 'Klubo lenkiamieji', obliques: 'Įstrižieji pilvo raumenys', adductors: 'Šlaunų pritraukiamieji', abductors: 'Šlaunų atitraukiamieji', neck: 'Kaklas',
   },
+  alt: {
+    title: 'Panašūs pratimai',
+    hint: 'Parinkta pagal raumenis, judesį ir įrangą (ne dirbtinio intelekto). Skirtingų pratimų svoriai nelyginami.',
+    none: 'Panašių pratimų nerasta.',
+    loading: 'Ieškoma panašių pratimų…',
+    noConnection: 'Panašių pratimų parodyti nepavyko: nėra ryšio, o raumenų duomenų telefone dar nėra.',
+    retry: 'Bandyti dar kartą',
+    done: 'darytas',
+    reasons: {
+      sameMovementOtherEquipment: 'tie patys raumenys, tas pats judesys, kita įranga',
+      sameAll: 'tie patys raumenys, tas pats judesys ir ta pati įranga',
+      sameMusclesOtherMovement: 'tie patys pagrindiniai raumenys, kitas judesys',
+      sameMuscles: 'tie patys pagrindiniai raumenys',
+    },
+    pick: (name: string) => `Pakeisti į: ${name}`,
+    openLabel: (name: string) => `Pratimo kortelė: ${name}`,
+  },
   card: {
     open: 'Pratimo kortelė',
     openLabel: (name: string) => `Pratimo kortelė: ${name}`,
