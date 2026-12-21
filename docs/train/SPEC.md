@@ -6,7 +6,7 @@ Versija: 2026-12-16
 
 TRAIN kol kas yra atskira programa, nesusieta su EAT. Savininkas registruoja visas jėgos, bėgimo ir dviračio treniruotes TRAIN ir nebenaudoja Hevy. Tikslas – subalansuotas kūnas: raumenys, mažai riebalų, gera ištvermė. Treniruojamasi bent 3 kartus per savaitę, pastangos vertinamos RPE skale.
 
-Ne dabar: laikrodžio programėlės, socialinis srautas, technikos vertinimas iš vaizdo, vaizdo įrašų biblioteka, telefonų programėlės, keli naudotojai.
+Ne dabar: laikrodžio programėlės, socialinis srautas, technikos vertinimas iš vaizdo, įterpti ir savi vaizdo įrašai (kortelėje tik nuoroda į YouTube paiešką, K7), telefonų programėlės, keli naudotojai.
 
 ## Funkcijos
 
@@ -35,6 +35,12 @@ P1 – būtina pereiti nuo Hevy. P2 – patarėjas ir Claude jungtis. P3 – pla
 | K2 | Savi pratimai | Sukuriami treniruotės metu per 20 s | P1 |
 | K3 | Pratimo nustatymai | Pakartojimų ribos, tikslinis RPE, poilsio laikas, svorio − / + mygtukų žingsnis (pagal nutylėjimą 1,25 kg; tai ne įrangos žingsnis `step_kg`, žr. „Treniruotės ekranas“) | P1 |
 | K4 | Rutinos | Sukuriamos iš nulio arba iš atliktos treniruotės | P1 |
+| K5 | Pratimų katalogas | Prie savininko 62 pratimų prijungtas katalogas (897 šaltinio pratimai: 45 sutampa su savininko, 852 nauji) su kategorija, įranga, lygiu, raumenimis ir judesio rūšimi; savininko pratimų ID, pavadinimai, istorija, rutinos ir Hevy importas nepakinta; šaltinis, jo ID ir licencija saugomi prie kiekvieno pratimo. Kardio ir tempimas slepiami pasirinkime, filtras „Rodyti visus“ | P1 |
+| K6 | Pavadinimai ir paieška | Pagrindinis pavadinimas anglų, lietuviškas po juo; kalbos eilė keičiama Nustatymuose; paieška be lietuviškų raidžių pagal anglišką, lietuvišką, Hevy pavadinimą ir sinonimus; ~900 pratimų sąrašas nesulėtina treniruotės ekrano ir pasirinkimo (virtualizuotas sąrašas) | P1 |
+| K7 | Pratimo kortelė | Pavadinimai, žingsniai (lietuviškai ir angliškai), raumenys, įranga, „aprašymas iš panašaus pratimo“, kai aprašymas pasiskolintas, mygtukas „Žiūrėti YouTube“ (paieška pagal anglišką pavadinimą naujame lange, be įterpimo); atidaroma iš paieškos, rutinos ir treniruotės; tekstas veikia be ryšio | P1 |
+| K8 | Pratimo nuotraukos | **Atidėta**: dėl šaltinio nuotraukų kilmės (SPRENDIMAI.md) jų nenaudojame; grįžtama tik priėmus licencijos sprendimą | – |
+| K9 | Alternatyvos | 5 artimiausi pratimai su priežastimi („tie patys raumenys, kita įranga“); skaičiuoja `src/train/domain`, ne AI; rodoma kortelėje ir „Pakeisti pratimą“; skirtingų pratimų svoriai nelyginami | P2 |
+| K10 | Katalogo papildymas | Įrankis šaltinio pakeitimams: parodo naujus pratimus, nieko nekeičia savininko pratimuose, naujos migracijos pavidalu | P2 |
 
 ### Kardio
 

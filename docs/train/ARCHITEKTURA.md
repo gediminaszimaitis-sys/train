@@ -98,6 +98,13 @@ Ribos bazėje: svoris 0–1000, pakartojimai 0–1000, RPE 1–10 kas 0,5 (arba 
 - Pradiniai pratimai (62: 56 jėgos, 2 laiko, 4 kardio) yra migracijoje; ID pastovūs (iš Hevy pavadinimo). Katalogo pakeitimas po pritaikymo – nauja migracija.
 - Savo pratimas gali turėti to paties pavadinimo savo pavadinimą kaip bendras Hevy pavadinimas; ieškant pirmenybė savininko pavadinimui.
 
+### Pratimų katalogas (TR-1.7)
+- `train_exercises` turi: `name_en`, `source` (`own` arba `free-exercise-db`), `source_id`, `source_license`, `source_version`, `name_review` (`machine` / `reviewed`), `category`, `level`, `movement`, `info_from`. Šaltinio ID priklauso daugiausia vienam pratimui (unikalus indeksas); savas pratimas negali būti susietas su katalogu.
+- Tas pats pratimas (judesys, įranga ir krūvio rūšis sutampa) gauna `source_id`; panašus – atskirą šaltinio pratimą ir `info_from` į pratimą, kurio aprašymą skolinasi.
+- Raumenų sąrašas: 20 reikšmių (papildyta `adductors`, `abductors`, `neck`); `needs_review` žymi mašinos padalytus deltus. Slapyvardžiai turi šaltinį `catalogue` (paieškai); Hevy importas naudoja tik `hevy`.
+- Duomenys ir generatorius: `data/train/katalogas/`, `scripts/make-catalogue-sql.mjs` (kuria migracijas, patikros užklausas ir dokumentus; `npm run check` tikrina, ar jie atitinka duomenis). Dvi migracijos: schema + 62 faktai; 852 nauji pratimai (vykdyti, kai ekranai moka ~900).
+- Vėlesni PR prideda lentelę `train_exercise_info` (instrukcijų tekstai pagal pratimą ir kalbą) ir ekranus; paieškos indeksas laikomas telefone.
+
 ### Šalinimas ir atkūrimas
 - Programa neturi `DELETE` teisės jokioje lentelėje. Pašalinta serija, pratimas, rutinos pratimas, kardio įrašas, raumuo ar pavadinimas lieka su `deleted_at`; skaitymas jų nerodo.
 - Treniruotė siunčiama visa: kas dingo iš siunčiamų duomenų, gauna `deleted_at` (pratimo serijos kartu); kas vėl siunčiama, atgyja. Visa treniruotė ir kardio ištrinami ar atkuriami funkcijomis `train_set_workout_deleted` ir `train_set_cardio_deleted`; vidus nekeičiamas.

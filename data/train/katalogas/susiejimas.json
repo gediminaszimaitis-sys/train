@@ -1,0 +1,312 @@
+{
+ "Bench Press (Barbell)": {
+  "mode": "same",
+  "source_id": "Barbell_Bench_Press_-_Medium_Grip",
+  "source_name": "Barbell Bench Press - Medium Grip"
+ },
+ "Bench Press (Dumbbell)": {
+  "mode": "same",
+  "source_id": "Dumbbell_Bench_Press",
+  "source_name": "Dumbbell Bench Press"
+ },
+ "Bent Over Row (Barbell)": {
+  "mode": "same",
+  "source_id": "Bent_Over_Barbell_Row",
+  "source_name": "Bent Over Barbell Row"
+ },
+ "Bicep Curl (Barbell)": {
+  "mode": "same",
+  "source_id": "Barbell_Curl",
+  "source_name": "Barbell Curl"
+ },
+ "Bicep Curl (Cable)": {
+  "mode": "same",
+  "source_id": "Standing_Biceps_Cable_Curl",
+  "source_name": "Standing Biceps Cable Curl"
+ },
+ "Bicep Curl (Dumbbell)": {
+  "mode": "same",
+  "source_id": "Dumbbell_Bicep_Curl",
+  "source_name": "Dumbbell Bicep Curl"
+ },
+ "Cable Fly Crossovers": {
+  "mode": "same",
+  "source_id": "Cable_Crossover",
+  "source_name": "Cable Crossover"
+ },
+ "Cable Twist (Down to up)": {
+  "mode": "none"
+ },
+ "Chest Dip (Assisted)": {
+  "mode": "info_from",
+  "source_id": "Dips_-_Chest_Version",
+  "source_name": "Dips - Chest Version",
+  "note": "Su pagalba ≠ be pagalbos (krūvio rūšis kita)"
+ },
+ "Chest Fly (Band)": {
+  "mode": "none"
+ },
+ "Chest Fly (Machine)": {
+  "mode": "same",
+  "source_id": "Butterfly",
+  "source_name": "Butterfly"
+ },
+ "Chest Press (Band)": {
+  "mode": "none"
+ },
+ "Chest Press (Machine)": {
+  "mode": "same",
+  "source_id": "Leverage_Chest_Press",
+  "source_name": "Leverage Chest Press"
+ },
+ "Chest Supported Incline Row (Dumbbell)": {
+  "mode": "same",
+  "source_id": "Dumbbell_Incline_Row",
+  "source_name": "Dumbbell Incline Row"
+ },
+ "Crunch (Machine)": {
+  "mode": "same",
+  "source_id": "Ab_Crunch_Machine",
+  "source_name": "Ab Crunch Machine"
+ },
+ "Cycling": {
+  "mode": "same",
+  "source_id": "Bicycling",
+  "source_name": "Bicycling"
+ },
+ "Dead Hang": {
+  "mode": "none"
+ },
+ "Deadlift High Pull": {
+  "mode": "none"
+ },
+ "Decline Crunch": {
+  "mode": "same",
+  "source_id": "Decline_Crunch",
+  "source_name": "Decline Crunch"
+ },
+ "Dumbbell Row": {
+  "mode": "same",
+  "source_id": "One-Arm_Dumbbell_Row",
+  "source_name": "One-Arm Dumbbell Row"
+ },
+ "EZ Bar Biceps Curl": {
+  "mode": "same",
+  "source_id": "EZ-Bar_Curl",
+  "source_name": "EZ-Bar Curl"
+ },
+ "Hammer Curl (Dumbbell)": {
+  "mode": "same",
+  "source_id": "Hammer_Curls",
+  "source_name": "Hammer Curls"
+ },
+ "Hanging Leg Raise": {
+  "mode": "same",
+  "source_id": "Hanging_Leg_Raise",
+  "source_name": "Hanging Leg Raise"
+ },
+ "Incline Bench Press (Dumbbell)": {
+  "mode": "same",
+  "source_id": "Incline_Dumbbell_Press",
+  "source_name": "Incline Dumbbell Press"
+ },
+ "JM Press (Barbell)": {
+  "mode": "same",
+  "source_id": "JM_Press",
+  "source_name": "JM Press"
+ },
+ "Knee Raise Parallel Bars": {
+  "mode": "same",
+  "source_id": "Knee_Hip_Raise_On_Parallel_Bars",
+  "source_name": "Knee/Hip Raise On Parallel Bars"
+ },
+ "Lat Pulldown (Cable)": {
+  "mode": "info_from",
+  "source_id": "Wide-Grip_Lat_Pulldown",
+  "source_name": "Wide-Grip Lat Pulldown",
+  "note": "Šaltinyje platus griebimas, pas mus – bendras"
+ },
+ "Lateral Raise (Dumbbell)": {
+  "mode": "same",
+  "source_id": "Side_Lateral_Raise",
+  "source_name": "Side Lateral Raise"
+ },
+ "Leg Extension (Machine)": {
+  "mode": "same",
+  "source_id": "Leg_Extensions",
+  "source_name": "Leg Extensions"
+ },
+ "Leg Press (Machine)": {
+  "mode": "same",
+  "source_id": "Leg_Press",
+  "source_name": "Leg Press"
+ },
+ "Leg Press Horizontal (Machine)": {
+  "mode": "info_from",
+  "source_id": "Leg_Press",
+  "source_name": "Leg Press",
+  "note": "Kitas treniruoklis (horizontalus), tas pats šaltinio apibūdinimas kaip Leg Press"
+ },
+ "Leg Raise Parallel Bars": {
+  "mode": "info_from",
+  "source_id": "Knee_Hip_Raise_On_Parallel_Bars",
+  "source_name": "Knee/Hip Raise On Parallel Bars",
+  "note": "Kojų kėlimas, o šaltinio pratimas – kelių/klubų kėlimas (tas pats ID priklauso Knee Raise Parallel Bars)"
+ },
+ "Low Cable Fly Crossovers": {
+  "mode": "same",
+  "source_id": "Low_Cable_Crossover",
+  "source_name": "Low Cable Crossover"
+ },
+ "Lunge (Dumbbell)": {
+  "mode": "same",
+  "source_id": "Dumbbell_Lunges",
+  "source_name": "Dumbbell Lunges"
+ },
+ "Overhead Press (Barbell)": {
+  "mode": "same",
+  "source_id": "Standing_Military_Press",
+  "source_name": "Standing Military Press"
+ },
+ "Overhead Triceps Extension (Cable)": {
+  "mode": "same",
+  "source_id": "Cable_Rope_Overhead_Triceps_Extension",
+  "source_name": "Cable Rope Overhead Triceps Extension"
+ },
+ "Plank": {
+  "mode": "same",
+  "source_id": "Plank",
+  "source_name": "Plank"
+ },
+ "Preacher Curl (Barbell)": {
+  "mode": "same",
+  "source_id": "Preacher_Curl",
+  "source_name": "Preacher Curl",
+  "note": "Šaltinio laukas „barbell“, tekstas mini EZ štangą – patikrinti"
+ },
+ "Pull Up (Assisted)": {
+  "mode": "info_from",
+  "source_id": "Band_Assisted_Pull-Up",
+  "source_name": "Band Assisted Pull-Up",
+  "note": "Šaltinyje pagalba guma, pas mus – treniruoklis"
+ },
+ "Push Up": {
+  "mode": "same",
+  "source_id": "Pushups",
+  "source_name": "Pushups"
+ },
+ "Rear Delt Reverse Fly (Machine)": {
+  "mode": "same",
+  "source_id": "Reverse_Machine_Flyes",
+  "source_name": "Reverse Machine Flyes"
+ },
+ "Romanian Deadlift (Dumbbell)": {
+  "mode": "info_from",
+  "source_id": "Romanian_Deadlift",
+  "source_name": "Romanian Deadlift",
+  "note": "Šaltinyje štanga, pas mus hanteliai"
+ },
+ "Rope Straight Arm Pulldown": {
+  "mode": "same",
+  "source_id": "Rope_Straight-Arm_Pulldown",
+  "source_name": "Rope Straight-Arm Pulldown"
+ },
+ "Running": {
+  "mode": "info_from",
+  "source_id": "Running_Outdoor",
+  "source_name": "Running, Outdoor",
+  "note": "Šaltinyje bėgimas lauke; pas mus bendras „Bėgimas“"
+ },
+ "Seated Cable Row - Bar Grip": {
+  "mode": "info_from",
+  "source_id": "Seated_Cable_Rows",
+  "source_name": "Seated Cable Rows",
+  "note": "Šaltinis aprašo V rankeną (jis priklauso V Grip pratimui); pas mus – tiesi rankena"
+ },
+ "Seated Cable Row - V Grip (Cable)": {
+  "mode": "same",
+  "source_id": "Seated_Cable_Rows",
+  "source_name": "Seated Cable Rows"
+ },
+ "Seated Calf Raise": {
+  "mode": "same",
+  "source_id": "Seated_Calf_Raise",
+  "source_name": "Seated Calf Raise"
+ },
+ "Seated Incline Curl (Dumbbell)": {
+  "mode": "same",
+  "source_id": "Incline_Dumbbell_Curl",
+  "source_name": "Incline Dumbbell Curl"
+ },
+ "Seated Leg Curl (Machine)": {
+  "mode": "same",
+  "source_id": "Seated_Leg_Curl",
+  "source_name": "Seated Leg Curl"
+ },
+ "Shoulder Press (Dumbbell)": {
+  "mode": "same",
+  "source_id": "Dumbbell_Shoulder_Press",
+  "source_name": "Dumbbell Shoulder Press"
+ },
+ "Shoulder Press (Machine Plates)": {
+  "mode": "same",
+  "source_id": "Machine_Shoulder_Military_Press",
+  "source_name": "Machine Shoulder (Military) Press"
+ },
+ "Shrug (Smith Machine)": {
+  "mode": "info_from",
+  "source_id": "Smith_Machine_Behind_the_Back_Shrug",
+  "source_name": "Smith Machine Behind the Back Shrug",
+  "note": "Šaltinyje štanga už nugaros Smito treniruokliu, pas mus – priekyje"
+ },
+ "Single Arm Tricep Extension (Dumbbell)": {
+  "mode": "same",
+  "source_id": "Dumbbell_One-Arm_Triceps_Extension",
+  "source_name": "Dumbbell One-Arm Triceps Extension"
+ },
+ "Skullcrusher (Barbell)": {
+  "mode": "info_from",
+  "source_id": "EZ-Bar_Skullcrusher",
+  "source_name": "EZ-Bar Skullcrusher",
+  "note": "Šaltinyje EZ štanga, pas mus tiesi štanga"
+ },
+ "Sprints": {
+  "mode": "same",
+  "source_id": "Sprints",
+  "source_name": "Sprints"
+ },
+ "Squat (Barbell)": {
+  "mode": "same",
+  "source_id": "Barbell_Squat",
+  "source_name": "Barbell Squat"
+ },
+ "Triceps Dip": {
+  "mode": "same",
+  "source_id": "Dips_-_Triceps_Version",
+  "source_name": "Dips - Triceps Version"
+ },
+ "Triceps Pushdown": {
+  "mode": "same",
+  "source_id": "Triceps_Pushdown",
+  "source_name": "Triceps Pushdown"
+ },
+ "Triceps Rope Pushdown": {
+  "mode": "same",
+  "source_id": "Triceps_Pushdown_-_Rope_Attachment",
+  "source_name": "Triceps Pushdown - Rope Attachment"
+ },
+ "Upright Row (Barbell)": {
+  "mode": "same",
+  "source_id": "Upright_Barbell_Row",
+  "source_name": "Upright Barbell Row"
+ },
+ "Walking": {
+  "mode": "info_from",
+  "source_id": "Walking_Outdoor",
+  "source_name": "Walking, Outdoor",
+  "note": "Šaltinyje ėjimas lauke; pas mus bendras „Ėjimas“"
+ },
+ "Wide-Elbow Triceps Press (Dumbbell)": {
+  "mode": "none"
+ }
+}
