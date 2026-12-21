@@ -108,7 +108,7 @@ export const setsLikeLast = (lastSets: number | null | undefined): number =>
 /**
  * Swaps an exercise for another one in the middle of a workout. Ticked sets stay with the old exercise (they were done
  * on it). The sets not ticked yet move to the new exercise with NEW ids and empty numbers (the grey numbers come from the
- * new exercise's last time). If nothing was ticked, the old exercise is simply replaced in the same place. If there are no
+ * new exercise's last time). The new exercise always takes the old one's superset. If nothing was ticked, the old exercise is simply replaced in the same place. If there are no
  * unticked sets, the new exercise gets `fallbackSets`.
  */
 export function replaceExercise(w: StoredWorkout, exId: string, info: ExerciseInfo, fallbackSets: number): StoredWorkout {
@@ -129,10 +129,12 @@ export function replaceExercise(w: StoredWorkout, exId: string, info: ExerciseIn
     list[i] = fresh;
     return { ...w, exercises: normalizeGroups(list) };
   }
+  // the old exercise stays (it has ticked sets) and the new one sits right after it, in the same superset, so the group stays whole
+  fresh.supersetGroup = old.supersetGroup;
   const list = [...w.exercises];
   list[i] = { ...old, sets: kept };
   list.splice(i + 1, 0, fresh);
-  return { ...w, exercises: list };
+  return { ...w, exercises: normalizeGroups(list) };
 }
 
 /** The exercise the owner made, with its definition kept in the workout so it is sent with it. */

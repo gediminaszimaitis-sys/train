@@ -44,6 +44,27 @@ describe('changing an exercise (L6)', () => {
   });
 });
 
+describe('changing a superset exercise', () => {
+  it('the new exercise takes the old one’s group, so the superset stays whole (ticked sets kept or not)', () => {
+    let w = mk(3, 2);
+    w = joinSuperset(w, w.exercises[0].id); // x1+x2 in group 1, x3 alone
+    w = tick(w, 1, 0); // x2 has a ticked set
+    const kept = replaceExercise(w, w.exercises[1].id, info('new'), 3);
+    expect(order(kept)).toBe('x1,x2,new,x3');
+    expect(groups(kept)).toBe('1,1,1,null');
+    // the round now ends after the new exercise only
+    expect(endsSupersetRound(kept, kept.exercises[1].id)).toBe(false);
+    expect(endsSupersetRound(kept, kept.exercises[2].id)).toBe(true);
+    // the reported case: [a,1],[b,1] with b changed → [a,1],[b,1],[c,1], never [a,1],[c,null],[b,1]
+    let w2 = mk(2, 2);
+    w2 = joinSuperset(w2, w2.exercises[0].id);
+    w2 = tick(w2, 0, 0);
+    const r = replaceExercise(w2, w2.exercises[0].id, info('c'), 3); // a (ticked) changed to c
+    expect(order(r)).toBe('x1,c,x2');
+    expect(groups(r)).toBe('1,1,1');
+  });
+});
+
 describe('order and supersets', () => {
   it('moves one step up and down; the ends cannot move', () => {
     const w = mk(3);
