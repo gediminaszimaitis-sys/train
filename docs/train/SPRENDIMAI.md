@@ -202,3 +202,10 @@ Savininko bandymo rezultatai: iOS versija, kas patvirtinta „taip“, kas „ne
 - Talpyklos formatas 3 → 4 (angliškas pavadinimas, kategorija); senas formatas ignoruojamas ir perskaitomas iš serverio.
 - Matavimas (360 px, procesorius ×4, 5 bandymų mediana, `npm run measure:catalogue`), 3 paleidimai: pasirinkimo atidarymas 240–283 ms su 914 (62 toje pačioje programoje: 215–241 ms; PR 1 pradinis 62: 248 ms); blogiausias rašymo žingsnis 46–56 ms su 914 (62: 35–43 ms; pradinis 62: 47 ms). DOM: 36 mygtukai, 220 mazgų (buvo 881 / 1876). Su 914 dar ~10–40 ms lėčiau nei 62 toje pačioje programoje, bet pradinio 62 lygyje.
 - Bandymų (e2e-auth) nustatymas: senieji testai rašyti su lietuviškais vardais, todėl `playwright.auth.config.ts` pradeda nuo „Pirma lietuvių“; naujas testas tikrina numatytą anglų.
+### TR-1.7 PR 2: žingsnių tekstai
+
+- Tekstai laikomi atskiroje bendroje lentelėje `train_exercise_info` (pratimas + kalba), ne `train_exercises` stulpelyje: jų daug, jie keičiasi partijomis, o sąrašo užklausa lieka lengva. Programa tik skaito (RLS: prisijungęs naudotojas skaito, rašyti negali); įrašai atsiranda tik migracijomis.
+- Anglų tekstas – šaltinio (free-exercise-db) tekstas su jo licencija (`source`). Lietuvių tekstas – trumpi mano žodžiais parašyti žingsniai, ne vertimas žodis į žodį (`machine`); savininkas dar neperskaitė. Tekstų partija 1: 53 įrašai savininko 62 pratimams.
+- Du SQL skriptai: `20261221120000` (lentelė + 45 savininko pratimų tekstai, veikia iškart po katalogo 1 skripto) ir `20261221130000` (8 naujų pratimų tekstai, paleisti tik po katalogo 2 skripto).
+- Senose `*.check.sql` lentelių ir taisyklių skaičiavimai apriboti taip, kad nauja lentelė jų nelaužytų (tai ne taikytų migracijų keitimas).
+- Generatorius `scripts/make-info-sql.mjs`; `--check` įjungtas į `npm run check` (per `db:catalogue:check`).

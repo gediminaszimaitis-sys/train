@@ -63,6 +63,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"train_exercise_info": {
+                  Row: {
+                    "created_at": string,"exercise_id": string,"id": string,"lang": string,"review": string,"steps": NonNullable<Json>,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"exercise_id": string,"id"?: string,"lang": string,"review": string,"steps": NonNullable<Json>,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"exercise_id"?: string,"id"?: string,"lang"?: string,"review"?: string,"steps"?: NonNullable<Json>,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "train_exercise_info_exercise_id_fkey"
+      columns: ["exercise_id"]
+isOneToOne: false
+      referencedRelation: "train_exercises"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"train_exercise_muscles": {
                   Row: {
                     "created_at": string,"deleted_at": string | null,"exercise_id": string,"id": string,"muscle": string,"needs_review": boolean,"share": number,"updated_at": string,"user_id": string | null
