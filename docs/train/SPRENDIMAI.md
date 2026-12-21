@@ -192,3 +192,11 @@ Savininko bandymo rezultatai: iOS versija, kas patvirtinta „taip“, kas „ne
 | 2026-12-20 | `app/train/_layout.tsx`, `app/train/index.tsx`, `app/train/treniruote.tsx`, `src/train/components/today-routines.tsx` | `LiveWorkoutProvider`; prisijungus – tikras treniruotės ekranas ir pradžia iš rutinos (eskizas lieka be duomenų bazės). Bendrų komponentų (`number-field`, `ui`) nekeista |
 | 2026-12-21 | `src/train/components/number-field.tsx` | `onBlur` gauna `emptied` (laukas palikas tuščias), kad pažymėtos serijos laukas grįžtų prie reikšmės, buvusios prieš redaguojant. Senas `onBlur` veikia nepakitęs |
 | 2026-12-21 | `src/platform/rest-signal.ts` (+ `.web.ts`), `app/train/_layout.tsx`, `app/train/treniruote.tsx`, `app/train/nustatymai.tsx` | Nauja: garsas ir telefono nuostatos; `RestTimerProvider`; laikmačio juosta virš treniruotės ekrano; Nustatymuose du jungikliai (prisijungus). Bendrų komponentų nekeista |
+
+### TR-1.7 PR 2: žingsnių tekstai
+
+- Tekstai laikomi atskiroje bendroje lentelėje `train_exercise_info` (pratimas + kalba), ne `train_exercises` stulpelyje: jų daug, jie keičiasi partijomis, o sąrašo užklausa lieka lengva. Programa tik skaito (RLS: prisijungęs naudotojas skaito, rašyti negali); įrašai atsiranda tik migracijomis.
+- Anglų tekstas – šaltinio (free-exercise-db) tekstas su jo licencija (`source`). Lietuvių tekstas – trumpi mano žodžiais parašyti žingsniai, ne vertimas žodis į žodį (`machine`); savininkas dar neperskaitė. Tekstų partija 1: 53 įrašai savininko 62 pratimams.
+- Du SQL skriptai: `20261221120000` (lentelė + 45 savininko pratimų tekstai, veikia iškart po katalogo 1 skripto) ir `20261221130000` (8 naujų pratimų tekstai, paleisti tik po katalogo 2 skripto).
+- Senose `*.check.sql` lentelių ir taisyklių skaičiavimai apriboti taip, kad nauja lentelė jų nelaužytų (tai ne taikytų migracijų keitimas).
+- Generatorius `scripts/make-info-sql.mjs`; `--check` įjungtas į `npm run check` (per `db:catalogue:check`).

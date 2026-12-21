@@ -80,6 +80,7 @@ Bendra: `id uuid`, `user_id uuid`, `created_at`, `updated_at`. Darbo lentelės (
 | `train_exercises` | `user_id` (tuščias – bendras pratimas), `name_lt`, `kind` (strength, time, cardio), `load_kind` (external, per_hand, bodyweight, assisted, none; `none` tik kardio), `equipment`, `step_kg` (įrangos svorio žingsnis; pradinė reikšmė iš `data/train/pratimai.csv`), `archived_at` |
 | `train_exercise_muscles` | `user_id` (kaip pratimo), `exercise_id`, `muscle` (17 kodų), `share` (1 arba 0,5), `deleted_at`. Daugiausia vienas pagrindinis raumuo; kardio raumenų neturi |
 | `train_exercise_aliases` | `user_id` (tuščias – bendras pavadinimas), `source` (hevy, manual), `external_name`, `exercise_id`, `deleted_at` |
+| `train_exercise_info` | bendra, tik skaitoma: `exercise_id`, `lang` (en, lt), `steps` (JSON sąrašas), `review` (source, machine, reviewed); vienas įrašas pratimui ir kalbai. Pratimas su `info_from` rodo to, iš kurio skolinasi, tekstą |
 | `train_exercise_settings` | `user_id`, `exercise_id`, `rep_min`, `rep_max`, `target_rpe`, `rest_s`, `button_step_kg` (svorio − / + mygtukų žingsnis, pagal nutylėjimą 1,25), `step_kg` (neprivalomas savininko pakeitimas; tuščias – galioja `train_exercises.step_kg`) |
 | `train_routines` | `name`, `position`, `archived_at` |
 | `train_routine_exercises` | `routine_id`, `exercise_id`, `position`, `sets`, `superset_group`, `note`, `deleted_at` |
