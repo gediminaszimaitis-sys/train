@@ -192,3 +192,13 @@ Savininko bandymo rezultatai: iOS versija, kas patvirtinta „taip“, kas „ne
 | 2026-12-20 | `app/train/_layout.tsx`, `app/train/index.tsx`, `app/train/treniruote.tsx`, `src/train/components/today-routines.tsx` | `LiveWorkoutProvider`; prisijungus – tikras treniruotės ekranas ir pradžia iš rutinos (eskizas lieka be duomenų bazės). Bendrų komponentų (`number-field`, `ui`) nekeista |
 | 2026-12-21 | `src/train/components/number-field.tsx` | `onBlur` gauna `emptied` (laukas palikas tuščias), kad pažymėtos serijos laukas grįžtų prie reikšmės, buvusios prieš redaguojant. Senas `onBlur` veikia nepakitęs |
 | 2026-12-21 | `src/platform/rest-signal.ts` (+ `.web.ts`), `app/train/_layout.tsx`, `app/train/treniruote.tsx`, `app/train/nustatymai.tsx` | Nauja: garsas ir telefono nuostatos; `RestTimerProvider`; laikmačio juosta virš treniruotės ekrano; Nustatymuose du jungikliai (prisijungus). Bendrų komponentų nekeista |
+
+### TR-1.7 PR 3: pavadinimai, paieška, sąrašas
+
+- Pagrindinis pavadinimas – nuostata telefone (`train.prefs.v1`, `nameLang`), numatyta anglų (katalogo pavadinimas), lietuviškas po juo; „Pirma lietuvių“ apverčia. Treniruotės ekrane ir istorijoje vardai kol kas lieka lietuviški (pasirinktas pratimas išsaugomas su lietuvišku pavadinimu).
+- Vienas paieškos modulis (`src/train/domain/exercise-names.ts`) trijų sąrašams: pasirinkimas treniruotėje, rutinos pratimų pasirinkimas, pratimų nustatymai. Indeksas (rikiavimas ir paieškos tekstas) sudaromas ne kiekvienu paspaudimu; paieškos tekstas – po 100 ms nuo sąrašo atidarymo. Rikiuojama paprastu palyginimu be diakritikų (lokalės `Intl.Collator` ~900 pavadinimų telefone buvo lėtas).
+- „Virtualizavimas“ – po 30 mygtukų su „Rodyti dar“ (tikras slenkančio sąrašo virtualizavimas puslapyje, kuris pats slenka, būtų sudėtingesnis ir nereikalingas: DOM mazgų kiekis dabar toks pat kaip su 62).
+- Tempimo (`stretching`) ir `cardio` kategorijos paslėptos, kol paspausta „Rodyti visus“; paieška rodo, kiek paslėpta.
+- Talpyklos formatas 3 → 4 (angliškas pavadinimas, kategorija); senas formatas ignoruojamas ir perskaitomas iš serverio.
+- Matavimas (360 px, procesorius ×4, 5 bandymų mediana, `npm run measure:catalogue`), 3 paleidimai: pasirinkimo atidarymas 240–283 ms su 914 (62 toje pačioje programoje: 215–241 ms; PR 1 pradinis 62: 248 ms); blogiausias rašymo žingsnis 46–56 ms su 914 (62: 35–43 ms; pradinis 62: 47 ms). DOM: 36 mygtukai, 220 mazgų (buvo 881 / 1876). Su 914 dar ~10–40 ms lėčiau nei 62 toje pačioje programoje, bet pradinio 62 lygyje.
+- Bandymų (e2e-auth) nustatymas: senieji testai rašyti su lietuviškais vardais, todėl `playwright.auth.config.ts` pradeda nuo „Pirma lietuvių“; naujas testas tikrina numatytą anglų.

@@ -121,7 +121,7 @@ const order = async (page: Page, wanted: string[]) => {
 };
 const serverWorkouts = async (u: U) => ((await admin.from('train_workouts').select('id,name').eq('user_id', u.id).eq('source', 'train')).data ?? []).filter((w) => w.name !== 'Praėjusi'); // an empty name is NULL
 const pickFromList = async (page: Page, name: string) => {
-  await page.getByLabel(lt.workout.pickerSearch, { exact: true }).fill(name.slice(0, 6));
+  await page.getByLabel(lt.workout.pickerSearch, { exact: true }).fill(name); // the whole name: the list is the catalogue's, drawn a page at a time
   await expect(btn(page, name)).toBeVisible({ timeout: 15_000 });
   await btn(page, name).click();
 };
@@ -251,6 +251,7 @@ test('an own exercise made with no connection: kept on the phone, sent once befo
     await expect(page).toHaveURL(/\/train\/treniruote$/);
     // open the list once with a connection so the phone has its copy, then go offline
     await btn(page, lt.live.addExercise).click();
+    await page.getByLabel(lt.workout.pickerSearch, { exact: true }).fill(BENCH_NAME);
     await expect(btn(page, BENCH_NAME)).toBeVisible({ timeout: 15_000 });
     await page.waitForTimeout(1000);
     await context.setOffline(true);

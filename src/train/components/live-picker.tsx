@@ -3,7 +3,6 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ScreenState } from '@/components/screen-state';
 import { useTheme } from '@/theme/use-theme';
-import { normalizeSearch } from '../domain/numbers';
 import { isSetExercise, type ExerciseInfo } from '../domain/workout-edit';
 import { loadExerciseNames } from '../data/history-client';
 import { useCachedResource } from '../data/use-cached-resource';
@@ -12,6 +11,7 @@ import { trainLt as lt } from '../i18n/lt';
 import { CUSTOM_TYPES, makeCustomExercise, nameProblem, type CustomType } from '../domain/custom-exercise';
 import type { NewExercise } from '../domain/workout-record';
 import { Btn, Chip, Muted, SectionTitle } from './ui';
+import { ExerciseSearch } from './exercise-search';
 
 /** The exercise list (the phone's copy at once, the server read at the same time) for adding an exercise to the workout. */
 export function LivePicker({ onPick, onCustom, onBack, extra = [], title = lt.workout.pickerAddTitle, hint }: {
@@ -26,7 +26,6 @@ export function LivePicker({ onPick, onCustom, onBack, extra = [], title = lt.wo
 }) {
   const { colors } = useTheme();
   const res = useCachedResource<ExerciseName[]>('exercises', loadExerciseNames);
-  const [q, setQ] = useState('');
   const [customOpen, setCustomOpen] = useState(false);
   const [name, setName] = useState('');
   const [type, setType] = useState<CustomType>('weight');
@@ -36,13 +35,7 @@ export function LivePicker({ onPick, onCustom, onBack, extra = [], title = lt.wo
     const pending = extra.filter((x) => !known.has(x.id)).map((x) => ({ id: x.id, name: x.name, kind: x.kind, loadKind: x.loadKind, stepKg: null, aliases: [] as string[] }));
     return [...(res.data ?? []), ...pending];
   }, [res.data, extra]);
-  const list = useMemo(() => {
-    const n = normalizeSearch(q.trim());
-    return all
-      .filter((e) => isSetExercise(e.kind))
-      .filter((e) => normalizeSearch([e.name, ...e.aliases].join(' ')).includes(n))
-      .sort((a, b) => a.name.localeCompare(b.name, 'lt'));
-  }, [all, q]);
+  const items = useMemo(() => all.filter((e) => isSetExercise(e.kind)), [all]);
   const addCustom = () => {
     const p = nameProblem(name, all.map((e) => e.name));
     setProblem(p);
@@ -53,16 +46,6 @@ export function LivePicker({ onPick, onCustom, onBack, extra = [], title = lt.wo
       <Btn label={lt.workout.pickerBack} icon="chevron-back" onPress={onBack} style={styles.back} />
       <SectionTitle>{title}</SectionTitle>
       {hint ? <Muted>{hint}</Muted> : null}
-      <TextInput
-        accessibilityLabel={lt.workout.pickerSearch}
-        aria-label={lt.workout.pickerSearch}
-        value={q}
-        onChangeText={setQ}
-        placeholder={lt.workout.pickerSearch}
-        placeholderTextColor={colors.textMuted}
-        style={[styles.search, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]}
-      />
-      <Muted>{lt.workout.pickerSearchHint}</Muted>
       <Btn label={lt.live.customOpen} icon="add-circle-outline" onPress={() => setCustomOpen((o) => !o)} />
       {customOpen ? (
         <View role="group" aria-label={lt.live.customTitle} style={[styles.custom, { borderColor: colors.border, backgroundColor: colors.surface }]}>
@@ -94,15 +77,17 @@ export function LivePicker({ onPick, onCustom, onBack, extra = [], title = lt.wo
           <Btn label={lt.live.pickerRetry} onPress={res.refresh} />
         </View>
       ) : null}
-      {res.phase === 'ready' && list.length === 0 ? (
-        <View style={styles.empty}>
-          <Text style={[styles.emptyTitle, { color: colors.text }]}>{lt.workout.pickerEmpty}</Text>
-          <Muted>{lt.workout.pickerEmptyHint}</Muted>
-        </View>
+      {res.phase === 'ready' ? (
+        <ExerciseSearch
+          items={items}
+          label={lt.workout.pickerSearch}
+          hint={lt.workout.pickerSearchHint}
+          noneText={lt.workout.pickerEmpty + '. ' + lt.workout.pickerEmptyHint}
+          render={(e, n) => (
+            <Btn label={n.sub ? `${n.main}\n${n.sub}` : n.main} accessibilityLabel={n.main} onPress={() => onPick({ id: e.id, name: e.name, kind: e.kind, loadKind: e.loadKind })} style={styles.item} size={56} />
+          )}
+        />
       ) : null}
-      {list.map((e) => (
-        <Btn key={e.id} label={e.name} accessibilityLabel={e.name} onPress={() => onPick({ id: e.id, name: e.name, kind: e.kind, loadKind: e.loadKind })} style={styles.item} size={56} />
-      ))}
     </View>
   );
 }
