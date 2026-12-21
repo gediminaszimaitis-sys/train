@@ -28,7 +28,6 @@ export function AccountSection() {
         ) : (
           <Text style={{ color: colors.text, fontSize: 15 }}>{'✓ ' + lt.auth.stateSignedIn}</Text>
         )}
-        <Muted>{lt.auth.sketchNote}</Muted>
         {confirm ? (
           <View style={{ gap: 8 }}>
             <Text accessibilityRole="header" style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>{lt.auth.signOutTitle}</Text>

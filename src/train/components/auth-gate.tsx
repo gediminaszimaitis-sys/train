@@ -6,7 +6,7 @@ import { useAuth } from '../data/auth';
 import { LoginScreen } from './login-screen';
 
 /**
- * Without a database configured the app stays in sketch mode. With one, a phone that never signed in sees the
+ * Without a database configured the app shows that nothing is connected. With one, a phone that never signed in sees the
  * sign-in screen. When the owner must sign in again, the app stays mounted (a workout is not interrupted) and the
  * sign-in screen only opens on top of it when asked for.
  */

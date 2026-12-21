@@ -66,7 +66,7 @@ EAT – atskira programa; iki sujungimo ryšio nėra
 - Ekranai skirtukuose lieka įkelti, todėl vienas ekranas kitam pasako „sąrašas pasikeitė“ (`src/train/data/data-changed.ts`: `routines`, `settings`, `history`). `useCachedResource` ir `useHistory` prenumeruoja ir skaito iš naujo; pranešama po rutinos / nustatymų išsaugojimo, archyvavimo, atkūrimo, Hevy importo ir jo atšaukimo.
 - Neišsaugotų pakeitimų apsauga (`unsaved.tsx`): išeinant per mygtuką, apatinę juostą ar uždarant puslapį klausiama.
 - Kopijos formatas 3: pratimų kopijoje yra ir `step_kg` (įrangos žingsnis).
-- Eskizas lieka tik „Bandymo treniruotė“: prisijungus prie bazės Šiandien rodo tikras rutinas ir atskirą punktyrinę bandymo kortelę; ekranas „Treniruotė“ visada turi nepaslepiamą įspėjimą; Pažanga neberodo išgalvotų grafikų.
+- Eskizo ir „Bandymo treniruotės“ nebėra (TR-1.4 PR 7). Ekranai rodo tik tikrus duomenis; be duomenų bazės adreso kiekvienas sako „Programa nesujungta su duomenų baze“ ir nieko neleidžia įrašyti. Pažanga išgalvotų grafikų nerodo.
 - Klaidų ekranas rodo tik trumpą kodą (`describeError`); trūkstama lentelė, rodinys ar funkcija (PGRST205, PGRST202, 42P01, 42883) rodoma kaip „Duomenų bazė dar neatnaujinta“.
 
 ## Duomenų modelis

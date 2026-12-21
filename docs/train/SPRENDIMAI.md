@@ -192,6 +192,7 @@ Savininko bandymo rezultatai: iOS versija, kas patvirtinta „taip“, kas „ne
 | 2026-12-20 | `app/train/_layout.tsx`, `app/train/index.tsx`, `app/train/treniruote.tsx`, `src/train/components/today-routines.tsx` | `LiveWorkoutProvider`; prisijungus – tikras treniruotės ekranas ir pradžia iš rutinos (eskizas lieka be duomenų bazės). Bendrų komponentų (`number-field`, `ui`) nekeista |
 | 2026-12-21 | `src/train/components/number-field.tsx` | `onBlur` gauna `emptied` (laukas palikas tuščias), kad pažymėtos serijos laukas grįžtų prie reikšmės, buvusios prieš redaguojant. Senas `onBlur` veikia nepakitęs |
 | 2026-12-21 | `src/platform/rest-signal.ts` (+ `.web.ts`), `app/train/_layout.tsx`, `app/train/treniruote.tsx`, `app/train/nustatymai.tsx` | Nauja: garsas ir telefono nuostatos; `RestTimerProvider`; laikmačio juosta virš treniruotės ekrano; Nustatymuose du jungikliai (prisijungus). Bendrų komponentų nekeista |
+| 2026-12-21 | `e2e/screens.spec.ts`, `e2e/workout.spec.ts`, `e2e/sketches.spec.ts`, `e2e/pwa.spec.ts`, `app/train/_layout.tsx` | Eskizo bandymai pašalinti, svarbiausi perkelti į `e2e-auth/layout-360.spec.ts`; `pwa.spec.ts` ir išdėstymas pritaikyti be eskizo (TR-1.4 PR 7) |
 
 ### TR-1.7 PR 3: pavadinimai, paieška, sąrašas
 
@@ -228,3 +229,12 @@ Savininko bandymo rezultatai: iOS versija, kas patvirtinta „taip“, kas „ne
 - Priežasčių tekstai: tie patys raumenys + tas pats judesys + kita įranga / ta pati įranga; tie patys pagrindiniai raumenys + kitas judesys. Svoriai tarp skirtingų pratimų nelyginami ir nerodomi.
 - `ExerciseName` gavo `equipment` ir `movement` (talpyklos formatas 5). Raumenų žemėlapis (~2500 eilučių) skaitomas tik atidarius kortelę ar „Pakeisti pratimą“ ir saugomas telefone.
 - Paieškos sąrašo „Pakeisti pratimą“ naudoja tą patį pavadinimų sąrašo skaitymą kaip treniruotės ekranas (ne antrą).
+
+### TR-1.4 PR 7: eskizo šalinimas ir kopijos priminimas
+
+- Pašalinta: eskizo duomenys ir saugykla (`sketch-data`, `sketch-store`), jų ekranų dalys, bandymo treniruotės užrašai, `?bukle=` būsenų peržiūra, 88 senų eskizo bandymai. Telefone dirbantys ekranai ir jų 101 e2e-auth bandymas nepakeisti.
+- Be duomenų bazės adreso (vieša versija be raktų) ekranai rodo vieną aiškią būseną „Programa nesujungta su duomenų baze“ (komponentas `NotConnected`), nieko nesiūlo įrašyti. Pažanga visada rodo „dar nerodoma“, kol nebus TR-2.1. Tai sprendimas be klausimo savininkui: specifikacija sakė „eskizas gali likti iki paskutinio PR“, o šis ir yra paskutinis.
+- Perkelta į `e2e-auth/layout-360.spec.ts` (tikram ekranui, išgalvoti naudotojai): visi penki ekranai 360 px šviesia ir tamsia tema, apatinė navigacija, viena serija vienoje eilutėje (101,25 kg × 12, RPE 9,5), − / + juosta be klaviatūros po pirmo palietimo. Likusi eskizo logika (pvz., poilsio laikas pratimui eskize) jau turi tikrus bandymus kituose e2e-auth failuose.
+- Kopijos priminimas: ekrane „Šiandien“ kortelė, jei iš šio telefono kopija neišsaugota daugiau nei 7 dienas arba niekada. „Išsaugota“ laikoma tik kai telefonas priėmė failą (bendrinimas ar atsisiuntimas baigėsi sėkmingai); atšaukta ar nepavykusi kopija priminimo nenuima. „Vėliau“ paslepia 24 val. Data laikoma tik šiame telefone (`train.backup.v1`), todėl kopija, padaryta kitu telefonu ar kompiuteriu, čia nesuskaičiuojama. Neteisinga ar ateities data = „nežinoma“ → rodoma. Automatinės kopijos nėra (iPhone programa jos pati nepadarys).
+- Priminimas rodomas „Šiandien“, ne iškart po baigimo ekrano: į ją grįžtama po kiekvienos treniruotės.
+- Bendrų failų pakeitimų: nėra (`src/platform/query-param` lieka, jį dar naudoja saugyklos bandymo puslapis).

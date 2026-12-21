@@ -37,11 +37,11 @@ test("manifest and icons are installable on a phone home screen", async ({
   expect((await request.get("/icons/apple-touch-icon.png")).ok()).toBe(true);
 });
 
-test("the build ships no secrets and the public page says it is a sketch", async ({
+test("the build ships no secrets and the public page says nothing is connected", async ({
   page,
 }) => {
   await page.goto("/train");
-  await expect(page.getByText(lt.sketch.badge).first()).toBeVisible();
+  await expect(page.getByText("⚠ " + lt.notConnected.title).first()).toBeVisible();
   const sw = readFileSync("dist/sw.js", "utf8");
   expect(sw).not.toMatch(/service_role|SUPABASE/i);
 });
@@ -84,7 +84,7 @@ test("opens with no connection after the first visit", async ({ browser }) => {
     ).toBeVisible();
     await page.goto(`${site.url}/train`);
     await expect(
-      page.getByRole("button", { name: "Stūmimas", exact: true }),
+      page.getByText("⚠ " + lt.notConnected.title).first(),
     ).toBeVisible();
   } finally {
     await context.close();
@@ -92,7 +92,7 @@ test("opens with no connection after the first visit", async ({ browser }) => {
   }
 });
 
-test("a new version waits, is offered outside workouts only, and takes over when the owner agrees", async ({
+test("a new version waits, is offered, and takes over when the owner agrees", async ({
   browser,
 }) => {
   const site = await serveCopyOfDist();
@@ -123,22 +123,7 @@ test("a new version waits, is offered outside workouts only, and takes over when
     await expect(banner).toBeVisible();
     await expect(running).toContainText(oldVersion);
 
-    // During a workout the prompt is hidden.
-    await page.getByRole("tab", { name: lt.tabs.today }).click();
-    await page
-      .getByRole("button", { name: lt.today.startEmpty, exact: true })
-      .click();
-    await expect(page).toHaveURL(/\/train\/treniruote$/);
-    await expect(banner).toHaveCount(0);
-
-    // After the workout is cancelled it appears again.
-    await page
-      .getByRole("button", { name: lt.workout.cancel, exact: true })
-      .click();
-    await page
-      .getByRole("button", { name: lt.workout.cancelYes, exact: true })
-      .click();
-    await expect(banner).toBeVisible();
+    // (Hidden during a workout: tested with the phone's own storage in src/train/__tests__/update.test.tsx.)
 
     // Updating reloads into the new version, and the old cache is gone.
     await page.getByRole("tab", { name: lt.tabs.settings }).click();
