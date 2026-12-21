@@ -4,8 +4,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { ScreenState } from '@/components/screen-state';
 import { useTheme } from '@/theme/use-theme';
 import { isSetExercise, type ExerciseInfo } from '../domain/workout-edit';
-import { loadExerciseNames } from '../data/history-client';
-import { useCachedResource } from '../data/use-cached-resource';
+import type { Resource } from '../data/use-cached-resource';
 import type { ExerciseName } from '../domain/history';
 import { trainLt as lt } from '../i18n/lt';
 import { CUSTOM_TYPES, makeCustomExercise, nameProblem, type CustomType } from '../domain/custom-exercise';
@@ -14,7 +13,9 @@ import { Btn, Chip, Muted, SectionTitle } from './ui';
 import { ExerciseSearch } from './exercise-search';
 
 /** The exercise list (the phone's copy at once, the server read at the same time) for adding an exercise to the workout. */
-export function LivePicker({ onPick, onCustom, onBack, extra = [], title = lt.workout.pickerAddTitle, hint }: {
+export function LivePicker({ res, onPick, onCustom, onBack, extra = [], title = lt.workout.pickerAddTitle, hint }: {
+  /** The exercise list, read by the workout screen (one read, not one more when the list opens). */
+  res: Resource<ExerciseName[]>;
   onPick: (e: ExerciseInfo) => void;
   /** The owner's own new exercise (made here, kept on the phone until the workout is sent). */
   onCustom: (e: NewExercise) => void;
@@ -25,7 +26,6 @@ export function LivePicker({ onPick, onCustom, onBack, extra = [], title = lt.wo
   hint?: string;
 }) {
   const { colors } = useTheme();
-  const res = useCachedResource<ExerciseName[]>('exercises', loadExerciseNames);
   const [customOpen, setCustomOpen] = useState(false);
   const [name, setName] = useState('');
   const [type, setType] = useState<CustomType>('weight');

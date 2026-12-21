@@ -13,6 +13,7 @@ import {
 import { formatDecimal } from '../domain/numbers';
 import { useHistory } from '../data/use-history';
 import { trainLt as lt } from '../i18n/lt';
+import { useLocalizedNames } from '../data/use-localized-names';
 import { ReadError } from './read-error';
 import { HistoryDetail } from './history-detail';
 import { Btn, Chip, Muted, SectionTitle } from './ui';
@@ -103,6 +104,7 @@ function Calendar({ rows, year, month, day, onDay }: { rows: HistoryRow[]; year:
 export function HistoryView() {
   const { colors } = useTheme();
   const h = useHistory();
+  const shownNames = useLocalizedNames(h.names);
   const [open, setOpen] = useState<HistoryRow | null>(null);
   const [mode, setMode] = useState<'list' | 'calendar'>('list');
   const [yearPick, setYearPick] = useState<number | null>(null);
@@ -122,7 +124,7 @@ export function HistoryView() {
   if (open) {
     return (
       <Screen title={lt.screens.history.title}>
-        <HistoryDetail row={open} names={h.names} onBack={() => setOpen(null)} />
+        <HistoryDetail row={open} names={shownNames} onBack={() => setOpen(null)} />
       </Screen>
     );
   }
@@ -188,7 +190,7 @@ export function HistoryView() {
       {searching ? (
         <View style={styles.gap}>
           <SectionTitle>{found.length === 0 ? lt.hist.searchNone : lt.hist.searchCount(found.length)}</SectionTitle>
-          <Rows key={query} rows={found} names={h.names} onOpen={setOpen} />
+          <Rows key={query} rows={found} names={shownNames} onOpen={setOpen} />
         </View>
       ) : (
         <>
@@ -237,7 +239,7 @@ export function HistoryView() {
           {shownRows.length === 0 ? (
             <Muted>{lt.hist.monthNone}</Muted>
           ) : (
-            <Rows key={`${year}-${month}-${day}`} rows={shownRows} names={h.names} onOpen={setOpen} />
+            <Rows key={`${year}-${month}-${day}`} rows={shownRows} names={shownNames} onOpen={setOpen} />
           )}
         </>
       )}

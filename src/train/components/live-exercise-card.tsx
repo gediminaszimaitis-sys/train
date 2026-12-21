@@ -9,6 +9,7 @@ import type { StoredExercise } from '../domain/workout-record';
 import { trainLt as lt } from '../i18n/lt';
 import { LiveSetRow, type BarField } from './live-set-row';
 import { Btn, Card, Muted } from './ui';
+import { useExerciseCard } from './exercise-card-host';
 
 type Props = {
   /** What was typed (the numbers in the fields). */
@@ -37,13 +38,16 @@ type Props = {
   onJoin: () => void;
   onSplit: () => void;
   disabled?: boolean;
+  /** The names to show, by the language chosen in Settings (the stored name is Lithuanian). */
+  shownName?: { main: string; sub: string | null };
 };
 
 /** One exercise of the real workout: its sets, the previous workout's numbers beside them, note, pain flag and removal. */
 export function LiveExerciseCard(p: Props) {
   const { colors } = useTheme();
   const e = p.exercise;
-  const name = e.name ?? lt.hist.unknownExercise;
+  const card = useExerciseCard();
+  const name = p.shownName?.main ?? e.name ?? lt.hist.unknownExercise;
   const [menuOpen, setMenuOpen] = useState(false);
   const [noteOpen, setNoteOpen] = useState(e.note !== '');
   const [confirm, setConfirm] = useState(false);
@@ -58,6 +62,7 @@ export function LiveExerciseCard(p: Props) {
       <View style={styles.head}>
         <View style={styles.headText}>
           <Text accessibilityRole="header" style={[styles.name, { color: colors.text }]}>{name}</Text>
+          {p.shownName?.sub ? <Muted>{p.shownName.sub}</Muted> : null}
           <Muted>{unit}</Muted>
           {e.supersetGroup !== null ? <Text style={[styles.badge, { color: colors.primary }]}>{lt.live.supersetBadge(e.supersetGroup)}</Text> : null}
         </View>
@@ -76,6 +81,7 @@ export function LiveExerciseCard(p: Props) {
 
       {menuOpen ? (
         <View style={[styles.menu, { borderColor: colors.border, backgroundColor: colors.background }]} role="group" aria-label={lt.live.exerciseMenu}>
+          <Btn label={lt.card.open} icon="information-circle-outline" accessibilityLabel={lt.card.openLabel(name)} onPress={() => { setMenuOpen(false); card.openCard(e.exerciseId); }} />
           <Btn label={lt.workout.menuNote} icon="create-outline" onPress={() => { setNoteOpen(true); setMenuOpen(false); }} />
           <Btn label={e.pain ? lt.live.painClear : lt.live.painToggle} icon="alert-circle-outline" onPress={() => { p.onPain(!e.pain); setMenuOpen(false); }} />
           <Btn label={lt.live.changeExercise} icon="swap-horizontal-outline" onPress={() => { setMenuOpen(false); p.onChange(); }} />

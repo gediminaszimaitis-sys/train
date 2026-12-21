@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { notifyChanged } from '../data/data-changed';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { ScreenState } from '@/components/screen-state';
 import { acquireWakeLock, onVisibility } from '@/platform/capabilities';
@@ -19,10 +19,10 @@ import {
 } from '../domain/hevy-import';
 import { expectedAfterImport, fileHash, summarizePlan } from '../domain/import-flow';
 import { findOverlaps, mergeSpans, phoneSpans, skipKeysFor, type Overlap, type TrainSpan } from '../domain/hevy-overlap';
-import { formatVilniusDateTime } from '../domain/history';
+import { formatVilniusDateTime, type ExerciseName } from '../domain/history';
+import { ExerciseSearch } from './exercise-search';
 import { useWorkoutsOptional } from '../data/workouts';
 import { localDateOf } from '../domain/vilnius-time';
-import { normalizeSearch } from '../domain/numbers';
 import { lt as lt0 } from '@/i18n/lt';
 import { trainLt as lt } from '../i18n/lt';
 import { Btn, Card, Chip, Muted, SectionTitle } from './ui';
@@ -625,11 +625,7 @@ function IssueList({ issues, labels }: { issues: Issue<string>[]; labels: Record
 function MappingCard(props: { name: string; rows: number; workouts: number; guess: Kind; value: Mapping | undefined; options: ExerciseOption[]; onChange: (m: Mapping) => void }) {
   const { colors } = useTheme();
   const [searching, setSearching] = useState(false);
-  const [q, setQ] = useState('');
-  const hits = useMemo(() => {
-    const n = normalizeSearch(q);
-    return props.options.filter((o) => n === '' || normalizeSearch(o.nameLt).includes(n)).slice(0, 6);
-  }, [q, props.options]);
+  const items = useMemo<ExerciseName[]>(() => props.options.map((o) => ({ id: o.id, name: o.nameLt, nameEn: o.nameEn, category: o.category, aliases: o.aliases, kind: o.kind, loadKind: o.loadKind, stepKg: null })), [props.options]);
   const v = props.value;
   return (
     <Card label={props.name}>
@@ -652,18 +648,19 @@ function MappingCard(props: { name: string; rows: number; workouts: number; gues
       ) : null}
       {searching ? (
         <View style={{ gap: 6 }}>
-          <TextInput
-            accessibilityLabel={lt.hevy.mapSearch}
-            placeholder={lt.hevy.mapSearch}
-            placeholderTextColor={colors.textMuted}
-            value={q}
-            onChangeText={setQ}
-            style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
+          <ExerciseSearch
+            items={items}
+            label={lt.hevy.mapSearch}
+            noneText={lt.hevy.mapNoResults}
+            showAllFirst
+            render={(e, n) => (
+              <Btn
+                label={n.sub ? `${n.main}\n${n.sub}` : n.main}
+                accessibilityLabel={n.main}
+                onPress={() => { setSearching(false); props.onChange({ type: 'existing', option: props.options.find((o) => o.id === e.id)! }); }}
+              />
+            )}
           />
-          {hits.length === 0 ? <Muted>{lt.hevy.mapNoResults}</Muted> : null}
-          {hits.map((o) => (
-            <Btn key={o.id} label={o.nameLt} onPress={() => { setSearching(false); props.onChange({ type: 'existing', option: o }); }} />
-          ))}
         </View>
       ) : null}
     </Card>

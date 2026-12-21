@@ -209,3 +209,14 @@ Savininko bandymo rezultatai: iOS versija, kas patvirtinta „taip“, kas „ne
 - Du SQL skriptai: `20261221120000` (lentelė + 45 savininko pratimų tekstai, veikia iškart po katalogo 1 skripto) ir `20261221130000` (8 naujų pratimų tekstai, paleisti tik po katalogo 2 skripto).
 - Senose `*.check.sql` lentelių ir taisyklių skaičiavimai apriboti taip, kad nauja lentelė jų nelaužytų (tai ne taikytų migracijų keitimas).
 - Generatorius `scripts/make-info-sql.mjs`; `--check` įjungtas į `npm run check` (per `db:catalogue:check`).
+
+### TR-1.7 PR 4: pratimo kortelė, tvarka, pavadinimų kalba
+
+- Kortelė – langas (`Modal`) virš dabartinio ekrano, ne atskiras puslapis: taip nepraranda nei treniruotės, nei rutinos juodraščio ir grįžtama ten, kur buvo. Atidaroma per `useExerciseCard().openCard(id)`.
+- Duomenys: `loadCards` skaito pratimus, raumenis ir tekstus pasirinktiems ID (po 80). Savo tekstas turi pirmenybę; jei jo nėra, imamas `info_from` pratimo tekstas ir kortelė tai parašo. Be abiejų – „aprašymo dar nėra“, nieko nesugalvojama.
+- Be ryšio: kortelė kaip ir kiti sąrašai laikoma telefone (`card.<id>`). Kai nuskaitomi paskutiniai skaičiai, fone išsaugomos visų atliktų pratimų kortelės (iki 120); kitos – po pirmo atidarymo. Pirmas atidarymas be ryšio ir be kopijos pasako, kad ryšio nėra.
+- YouTube: tik nuoroda į paiešką pagal anglišką pavadinimą (`pavadinimas + exercise`), naujame lange, be įterpimo.
+- Tvarka: pirma pratimai su baigta treniruote (pagal paskutinės treniruotės datą, naujausi pirmi), tada rutinų (neužarchyvuotų) pratimai, tada likę pagal abėcėlę; tas pats ir su tuščia paieška. Tvarkai naudojamos telefone jau esančios `lastSets` ir `routines` kopijos – serveris nekviečiamas.
+- Pavadinimo kalba treniruotės ekrane, istorijoje, rutinose ir kortelėje – ta pati nuostata kaip sąrašuose. Išsaugotas treniruotės pratimo pavadinimas (momentinė kopija) lieka lietuviškas; rodoma pagal nuostatą, kai pratimas yra sąraše.
+- Hevy importo „Pasirinkti esamą“: naudoja tą patį `ExerciseSearch` (po 30, be paslėpimo – kardio ir tempimas pasiekiami iškart), vietoj 6 pirmų atitikmenų.
+- Bendrų failų pakeitimų nėra (visa TRAIN kataloguose).

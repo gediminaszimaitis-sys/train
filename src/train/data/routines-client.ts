@@ -6,6 +6,8 @@ import type { ExerciseName } from '../domain/history';
 import { loadExerciseNames } from './history-client';
 import type { SaveResult } from '../domain/save-flow';
 import { DataError, isTransient, readAll } from './hevy-import-client';
+import { rememberOrder } from './use-exercise-order';
+import { currentUserId } from './use-history';
 
 export type { SaveResult } from '../domain/save-flow';
 
@@ -18,7 +20,10 @@ export async function loadRoutinesData(sb: SupabaseClient): Promise<RoutinesData
   const exercises = await readAll<RoutineExerciseRow>((a, b) =>
     sb.from('train_routine_exercises').select('id,routine_id,exercise_id,position,sets,superset_group,note,created_at').is('deleted_at', null).order('id').range(a, b));
   const names = await loadExerciseNames(sb);
-  return { routines: assembleRoutines(rows, exercises), names };
+  const routines = assembleRoutines(rows, exercises);
+  const userId = currentUserId();
+  if (userId) void rememberOrder(userId, 'routines', [...new Set(routines.filter((r) => !r.archived_at).flatMap((r) => r.exercises.map((e) => e.exercise_id)))]);
+  return { routines, names };
 }
 
 export async function loadSettingsData(sb: SupabaseClient): Promise<SettingsData> {

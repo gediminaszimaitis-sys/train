@@ -18,6 +18,8 @@ import { getSupabase } from '../data/supabase';
 import { useUnsavedChanges, useUnsavedOptional } from '../data/unsaved';
 import { trainLt as lt } from '../i18n/lt';
 import { ExerciseSearch } from './exercise-search';
+import { useExerciseCard } from './exercise-card-host';
+import { useLocalizedNames } from '../data/use-localized-names';
 import { TextField } from './text-field';
 import { Btn, Card, Muted, SectionTitle } from './ui';
 
@@ -46,6 +48,8 @@ export function RoutineEditor({
   const { colors } = useTheme();
   const guard = useUnsavedOptional();
   const [draft, setDraft] = useState(initial);
+  const shown = useLocalizedNames(names);
+  const card = useExerciseCard();
   const [status, setStatus] = useState<Status>('idle');
   const [code, setCode] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
@@ -117,7 +121,7 @@ export function RoutineEditor({
         </Card>
         <Card label={lt.rout.mine}>
           <Text style={[styles.h, { color: colors.text }]}>{lt.rout.mine}</Text>
-          <Text style={{ color: colors.text }}>{lt.rout.versionLine(draft.name.trim(), exLine(draft, names))}</Text>
+          <Text style={{ color: colors.text }}>{lt.rout.versionLine(draft.name.trim(), exLine(draft, shown))}</Text>
           <Btn
             label={lt.rout.keepMine}
             variant="primary"
@@ -127,7 +131,7 @@ export function RoutineEditor({
         </Card>
         <Card label={lt.rout.theirs}>
           <Text style={[styles.h, { color: colors.text }]}>{lt.rout.theirs}</Text>
-          <Text style={{ color: colors.text }}>{server ? lt.rout.versionLine(server.name, exLine(server, names)) : lt.rout.gone}</Text>
+          <Text style={{ color: colors.text }}>{server ? lt.rout.versionLine(server.name, exLine(server, shown)) : lt.rout.gone}</Text>
           <Btn
             label={lt.rout.keepTheirs}
             disabled={busy}
@@ -149,11 +153,12 @@ export function RoutineEditor({
       <TextField label={lt.rout.nameLabel} value={draft.name} disabled={busy} onChange={(name) => setDraft({ ...draft, name })} error={problem === 'name' ? lt.rout.nameNeeded : undefined} />
       {draft.exercises.length === 0 ? <Muted>{lt.rout.noExercises}</Muted> : null}
       {draft.exercises.map((e, i) => {
-        const name = names.get(e.exerciseId)?.name ?? lt.hist.unknownExercise;
+        const name = shown.get(e.exerciseId)?.name ?? lt.hist.unknownExercise;
         return (
           <Card key={e.id} label={name}>
             <Text style={[styles.h, { color: colors.text }]}>{`${i + 1}. ${name}`}</Text>
             {e.supersetGroup !== null ? <Muted>{lt.rout.superset(e.supersetGroup)}</Muted> : null}
+            <Btn label={lt.card.open} icon="information-circle-outline" accessibilityLabel={lt.card.openLabel(name)} onPress={() => card.openCard(e.exerciseId)} />
             <View style={styles.row}>
               <Btn label="↑" accessibilityLabel={`${lt.rout.up}: ${name}`} disabled={busy || i === 0} onPress={() => setDraft(moveExercise(draft, i, -1))} />
               <Btn label="↓" accessibilityLabel={`${lt.rout.down}: ${name}`} disabled={busy || i === draft.exercises.length - 1} onPress={() => setDraft(moveExercise(draft, i, 1))} />
