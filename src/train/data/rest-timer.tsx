@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { acquireWakeLock } from '@/platform/capabilities';
 import { playBeep, prepareSound, readPref, writePref } from '@/platform/rest-signal';
 
-import { adjustRest as adjust, isDone, parseRest, shouldBeep, startRest, type Rest } from '../domain/rest-state';
+import { adjustRest as adjust, isDone, parseRest, settleRest, shouldBeep, startRest, type Rest } from '../domain/rest-state';
 import { getPrefs, usePrefs } from './prefs';
 import { useWorkouts } from './workouts';
 
@@ -11,7 +11,9 @@ export type RestState = {
   /** The running (or just finished) rest of the workout in progress, or null. */
   rest: Rest | null;
   /** After a ticked set. `totalS` comes from the exercise's settings. */
-  start: (workoutId: string, exerciseId: string, setId: string, totalS: number) => void;
+  start: (workoutId: string, exerciseId: string, setId: string, totalS: number, provisional?: boolean) => void;
+  /** The exercise settings have been read: a rest started with the default takes the owner's time. */
+  settle: (totalS: number) => void;
   adjust: (deltaS: number) => void;
   skip: () => void;
   /** The set that started the rest lost its tick: the rest stops. Any other set is left alone. */
@@ -61,13 +63,13 @@ export function RestTimerProvider({ children }: { children: ReactNode }) {
     }
   }, [ws.ready, activeId, rest, save]);
 
-  const start = useCallback((workoutId: string, exerciseId: string, setId: string, totalS: number) => {
+  const start = useCallback((workoutId: string, exerciseId: string, setId: string, totalS: number, provisional = false) => {
     try {
       prepareSound();
     } catch {
       // never blocks the set
     }
-    const r = startRest(workoutId, exerciseId, setId, totalS, Date.now());
+    const r = startRest(workoutId, exerciseId, setId, totalS, Date.now(), provisional);
     setRest(r);
     save(r);
   }, [save]);
@@ -75,6 +77,14 @@ export function RestTimerProvider({ children }: { children: ReactNode }) {
     setRest((cur) => {
       if (!cur) return cur;
       const next = adjust(cur, deltaS, Date.now());
+      save(next);
+      return next;
+    });
+  }, [save]);
+  const settle = useCallback((totalS: number) => {
+    setRest((cur) => {
+      if (!cur?.provisional) return cur;
+      const next = settleRest(cur, totalS, Date.now());
       save(next);
       return next;
     });
@@ -149,8 +159,8 @@ export function RestTimerProvider({ children }: { children: ReactNode }) {
   }, [wantAwake]);
 
   const value = useMemo<RestState>(
-    () => ({ rest, start, adjust: adjustFn, skip, stopFor, awakeFailed: wantAwake && awakeFailed }),
-    [rest, start, adjustFn, skip, stopFor, wantAwake, awakeFailed],
+    () => ({ rest, start, settle, adjust: adjustFn, skip, stopFor, awakeFailed: wantAwake && awakeFailed }),
+    [rest, start, settle, adjustFn, skip, stopFor, wantAwake, awakeFailed],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/theme/use-theme';
@@ -21,6 +21,8 @@ type Props = {
   loadKind: string;
   /** From the phone's storage: only this says a set is recorded. The numbers in the fields come from `sets` (what was typed). */
   doneStored: boolean;
+  /** Whether the previous workout's numbers have been read yet: a tick pressed before that waits for them. */
+  lastState: 'loading' | 'ready' | 'missing';
   last: LastSet | null;
   /** The set before this one in this workout: its numbers stand in when there is no previous workout. */
   prev: StoredSet | null;
@@ -68,11 +70,12 @@ export function LiveSetRow(p: Props) {
   const badge = badgeOf(sets, index);
   const [typeOpen, setTypeOpen] = useState(false);
   const [need, setNeed] = useState(false);
-  const hint: Hint = {
-    weight: p.last?.weight ?? p.prev?.weight ?? null,
-    reps: p.last?.reps ?? p.prev?.reps ?? null,
-    durationS: p.last?.durationS ?? p.prev?.durationS ?? null,
-  };
+  /** Ticked before the previous numbers arrived and with nothing typed: the tick is made as soon as they are there. */
+  const [waiting, setWaiting] = useState(false);
+  const hintWeight = p.last?.weight ?? p.prev?.weight ?? null;
+  const hintReps = p.last?.reps ?? p.prev?.reps ?? null;
+  const hintDuration = p.last?.durationS ?? p.prev?.durationS ?? null;
+  const hint: Hint = useMemo(() => ({ weight: hintWeight, reps: hintReps, durationS: hintDuration }), [hintWeight, hintReps, hintDuration]);
   const time = kind === 'time';
   const weightLabel = p.loadKind === 'assisted' ? lt.live.weightAssisted : p.loadKind === 'bodyweight' ? lt.live.weightExtra : lt.workout.weightLabel;
   // The number the field had when the owner started editing it: a ticked set whose field is emptied and left gets it back.
@@ -82,22 +85,54 @@ export function LiveSetRow(p: Props) {
     if (emptied && set.done && before !== null) p.onPatch({ [field]: before });
   };
 
+  const countOf = time ? set.durationS ?? hint.durationS : set.reps ?? hint.reps;
+  const countOk = typeof countOf === 'number' && Number.isInteger(countOf) && countOf >= 1;
+  const openCountBar = () => p.onOpenBar(time ? 'duration' : 'reps');
+
   const tick = () => {
     if (p.doneStored) {
       setNeed(false);
+      setWaiting(false);
       p.onUntick();
       p.onRpeOpen(false);
       return;
     }
-    const n = time ? set.durationS ?? hint.durationS : set.reps ?? hint.reps;
-    if (typeof n !== 'number' || !Number.isInteger(n) || n < 1) {
-      setNeed(true);
+    if (waiting) {
+      setWaiting(false); // a second touch cancels the waiting
+      return;
+    }
+    if (!countOk) {
+      // never silent: either the numbers are still being read (the tick follows), or the owner is told what is missing
+      if (p.lastState === 'loading') setWaiting(true);
+      else {
+        setNeed(true);
+        openCountBar();
+      }
       return;
     }
     setNeed(false);
     p.onTick(hint);
     p.onRpeOpen(true); // RPE is offered after every ticked set, but the set is already recorded without it
   };
+
+  // The previous numbers arrived (or the owner typed the count): the waiting tick is made, or the owner is told.
+  const { onTick, onRpeOpen, onOpenBar } = p;
+  useEffect(() => {
+    if (!waiting) return;
+    if (!countOk && p.lastState === 'loading') return;
+    const t = setTimeout(() => {
+      setWaiting(false);
+      if (countOk) {
+        setNeed(false);
+        onTick(hint);
+        onRpeOpen(true);
+      } else {
+        setNeed(true);
+        onOpenBar(time ? 'duration' : 'reps');
+      }
+    }, 0);
+    return () => clearTimeout(t);
+  }, [waiting, countOk, p.lastState, hint, time, onTick, onRpeOpen, onOpenBar]);
 
   const stepWeight = (dir: -1 | 1) => Math.max(0, roundTo((set.weight ?? hint.weight ?? 0) + dir * p.stepKg));
   const stepWhole = (cur: number | null, h: number | null, step: number, dir: -1 | 1) => Math.max(1, (cur ?? h ?? 0) + dir * step);
@@ -163,7 +198,12 @@ export function LiveSetRow(p: Props) {
         </Pressable>
       </View>
 
-      {p.last ? <Text style={[styles.lastLine, { color: colors.textMuted }]}>{lt.live.lastTimeSet(formatLastSet(p.last))}</Text> : null}
+      {p.last ? (
+        <Text style={[styles.lastLine, { color: colors.textMuted }]}>{lt.live.lastTimeSet(formatLastSet(p.last))}</Text>
+      ) : p.lastState === 'loading' ? (
+        // room for the line that arrives with the previous numbers, so the rows below do not jump under a finger
+        <Text aria-hidden style={[styles.lastLine, { color: colors.textMuted }]}>{'\u00A0'}</Text>
+      ) : null}
 
       {p.barField ? (
         <View style={styles.barBox} role="group" aria-label={p.barField === 'weight' ? lt.workout.weightBar : p.barField === 'reps' ? lt.workout.repsBar : lt.live.durationBar}>
@@ -192,6 +232,7 @@ export function LiveSetRow(p: Props) {
         </View>
       ) : null}
 
+      {waiting ? <Text accessibilityRole="status" accessibilityLiveRegion="polite" style={[styles.error, { color: colors.text }]}>{lt.live.waitingLast}</Text> : null}
       {need ? <Text accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>{'⚠ ' + (time ? lt.live.needDuration : lt.workout.needReps)}</Text> : null}
 
       {typeOpen ? (

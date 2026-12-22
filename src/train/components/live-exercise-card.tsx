@@ -121,6 +121,7 @@ export function LiveExerciseCard(p: Props) {
           kind={e.kind}
           loadKind={e.loadKind}
           doneStored={storedDone.has(s.id)}
+          lastState={p.lastState}
           last={lastSetFor(p.last, types, i)}
           prev={i > 0 ? e.sets[i - 1] : null}
           stepKg={p.stepKg}

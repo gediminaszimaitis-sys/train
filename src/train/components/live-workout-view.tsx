@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ScreenState } from '@/components/screen-state';
@@ -32,6 +32,7 @@ import { CancelledList, StartProblem, useSlow, useStarter } from './live-start';
 import { Btn, Card, Chip, Muted, SectionTitle } from './ui';
 import { useNow } from './use-now';
 
+const NAMES_WAIT_MS = 1200;
 const SESSION_RPE = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 const hhmm = (iso: string | Date) => formatVilniusDateTime(typeof iso === 'string' ? iso : iso.toISOString()).slice(11);
@@ -124,17 +125,33 @@ function Running() {
   const [cancelAsk, setCancelAsk] = useState(false);
   const [cancelFailed, setCancelFailed] = useState(false);
   const [bar, setBar] = useState<{ setId: string; field: BarField } | null>(null);
+  // The exercise cards wait for the names (the phone's copy is there within a moment), so the title and its second line
+  // do not change under a finger. A phone with no copy and a slow server waits at most this long.
+  const [namesWaitOver, setNamesWaitOver] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setNamesWaitOver(true), NAMES_WAIT_MS);
+    return () => clearTimeout(t);
+  }, []);
   const now = useNow(true, 1000);
   const w = view.intended;
   const stored = view.stored;
   const restOf = useMemo(() => new Map((settings.data?.settings ?? []).map((s) => [s.exercise_id, s.rest_s])), [settings.data]);
   const steps = useMemo(() => new Map((settings.data?.settings ?? []).map((s) => [s.exercise_id, s.button_step_kg])), [settings.data]);
+  // The settings were still being read when a tick started the rest with the default: now it takes the owner's time.
+  const provisionalEx = rest.rest?.provisional ? rest.rest.exerciseId : null;
+  const settingsReadDone = settings.phase !== 'loading';
+  const settleRest = rest.settle;
+  const settledS = provisionalEx === null ? null : restOf.get(provisionalEx) ?? DEFAULT_REST_S;
+  useEffect(() => {
+    if (provisionalEx !== null && settingsReadDone && settledS !== null) settleRest(settledS);
+  }, [provisionalEx, settingsReadDone, settledS, settleRest]);
   if (!w || !stored) return null;
 
   const lastState = live.lastPhase === 'loading' ? 'loading' : live.lastPhase === 'ready' ? 'ready' : 'missing';
   const apply = (fn: (x: StoredWorkout) => StoredWorkout) => void session.apply(fn);
   const doneCount = stored.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0);
   const status = statusText(view.status);
+  const namesWaiting = nameRes.phase === 'loading' && !namesWaitOver && w.exercises.length > 0;
 
   if (picker) {
     // own exercises made on the phone and not on the server yet (in this workout or in one waiting to be sent)
@@ -203,7 +220,8 @@ function Running() {
       </View>
 
       {w.exercises.length === 0 ? <Muted>{lt.live.routineEmpty}</Muted> : null}
-      {w.exercises.map((e, idx) => (
+      {namesWaiting ? <Muted>{lt.live.namesLoading}</Muted> : null}
+      {namesWaiting ? [] : w.exercises.map((e, idx) => (
         <LiveExerciseCard
           key={e.id}
           exercise={e}
@@ -218,7 +236,7 @@ function Running() {
           onTick={(setId, hint) => {
             apply((x) => tickSet(x, e.id, setId, new Date(), hint));
             // only a tick starts it (editing a ticked set does not), and in a superset only the last exercise's set does
-            if (endsSupersetRound(w, e.id)) rest.start(w.id, e.exerciseId, setId, restOf.get(e.exerciseId) ?? DEFAULT_REST_S);
+            if (endsSupersetRound(w, e.id)) rest.start(w.id, e.exerciseId, setId, restOf.get(e.exerciseId) ?? DEFAULT_REST_S, settings.phase === 'loading');
           }}
           onUntick={(setId) => {
             apply((x) => untickSet(x, e.id, setId));
