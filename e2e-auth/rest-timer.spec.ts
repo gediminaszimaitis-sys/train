@@ -6,6 +6,7 @@ import { expect, test, type Browser, type Locator, type Page } from '@playwright
 import { trainLt as lt } from '../src/train/i18n/lt';
 import { uuidV5 } from '../src/train/domain/uuid-v5';
 import { assertFits, SHOT_DIR } from '../e2e/helpers';
+import { diag, trackLoads, type Loads } from './diag';
 
 // TR-1.4 PR 5: rest timer, sound and screen wake lock on the real workout screen. Fictional data only.
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL!;
@@ -107,10 +108,13 @@ async function restSetting(u: U, seconds: number) {
   expect(data.result).toBe('saved');
 }
 
+const loadsOf = new WeakMap<Page, Loads>();
+
 async function open(browser: Browser, u: U, scheme: 'light' | 'dark' = 'light') {
   const context = await browser.newContext({ viewport: { width: 360, height: 740 }, colorScheme: scheme });
   await context.addInitScript(STUBS);
   const page = await context.newPage();
+  loadsOf.set(page, trackLoads(page));
   await page.goto('/train');
   await page.getByRole('textbox', { name: lt.auth.email, exact: true }).fill(u.email);
   await page.getByLabel(lt.auth.password, { exact: true }).fill(password);
@@ -125,8 +129,14 @@ async function startRoutine(page: Page) {
 }
 const tick = async (page: Page, badge: string) => {
   const row = setRow(card(page, BENCH_NAME), badge);
+  const tappedAt = Date.now();
   await tickBox(row, badge).click();
-  await expect(tickBox(row, badge)).toHaveAttribute('aria-checked', 'true');
+  try {
+    await expect(tickBox(row, badge)).toHaveAttribute('aria-checked', 'true');
+  } catch (e) {
+    await diag(page, loadsOf.get(page) ?? { lastSetsAt: null, settingsAt: null, historyAt: null }, tappedAt, `tick ${badge} did not show as saved`);
+    throw e;
+  }
 };
 
 test('ticking a set starts 1:30 by itself; −15 s, +15 s and skip work; editing a ticked set does not restart; removing the tick stops it', async ({ browser }) => {

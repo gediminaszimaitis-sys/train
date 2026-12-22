@@ -1,4 +1,4 @@
-import { adjustRest, isDone, LATE_SOUND_MS, parseRest, secondsLeft, shouldBeep, startRest } from '../domain/rest-state';
+import { adjustRest, isDone, LATE_SOUND_MS, parseRest, secondsLeft, settleRest, shouldBeep, startRest } from '../domain/rest-state';
 
 describe('rest timer state', () => {
   const r = startRest('w', 'e', 's', 90, 1_000_000);
@@ -28,5 +28,44 @@ describe('rest timer state', () => {
     expect(parseRest('{"workoutId":1}')).toBeNull();
     expect(parseRest('nope')).toBeNull();
     expect(parseRest(null)).toBeNull();
+  });
+});
+
+describe('a rest started before the settings were read', () => {
+  const T0 = 1_000_000;
+  const prov = () => startRest('w', 'e', 's', 90, T0, true);
+
+  it('is marked provisional only when asked', () => {
+    expect(prov().provisional).toBe(true);
+    expect(startRest('w', 'e', 's', 90, T0).provisional).toBeUndefined();
+  });
+  it('takes the owner\'s time, counted from the tap, however late the settings arrive', () => {
+    for (const lateMs of [0, 400, 5000, 20_000]) {
+      const r = settleRest(prov(), 60, T0 + lateMs);
+      expect(r.endsAt).toBe(T0 + 60_000);
+      expect(r.totalS).toBe(60);
+      expect(r.provisional).toBeUndefined();
+    }
+  });
+  it('can also become longer', () => {
+    expect(settleRest(prov(), 150, T0 + 1000).endsAt).toBe(T0 + 150_000);
+  });
+  it('is left alone when it has already ended (the sound has played)', () => {
+    const r = settleRest(prov(), 60, T0 + 95_000);
+    expect(r.endsAt).toBe(T0 + 90_000);
+    expect(r.provisional).toBeUndefined();
+  });
+  it('is not touched when it was not provisional', () => {
+    const r = startRest('w', 'e', 's', 90, T0);
+    expect(settleRest(r, 60, T0 + 1000)).toBe(r);
+  });
+  it('keeps the owner\'s −15 s: the settings no longer win', () => {
+    const adjusted = adjustRest(prov(), -15, T0 + 1000);
+    expect(adjusted.provisional).toBeUndefined();
+    expect(settleRest(adjusted, 60, T0 + 2000)).toBe(adjusted);
+  });
+  it('survives being stored and read back', () => {
+    expect(parseRest(JSON.stringify(prov()))?.provisional).toBe(true);
+    expect(parseRest(JSON.stringify(startRest('w', 'e', 's', 90, T0)))?.provisional).toBeUndefined();
   });
 });

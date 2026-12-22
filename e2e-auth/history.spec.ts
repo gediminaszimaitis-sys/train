@@ -7,6 +7,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { trainLt as lt } from '../src/train/i18n/lt';
 import { uuidV5 } from '../src/train/domain/uuid-v5';
 import { assertFits, SHOT_DIR } from '../e2e/helpers';
+import { diag, trackLoads } from './diag';
 
 // TR-1.3 B: the history screens against LOCAL Supabase, in a real browser, with fictional data only.
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL!;
@@ -119,10 +120,17 @@ const copyKeys = (page: Page) => idb<string[]>(page, 'keys');
 const historyKey = (id: string) => `train.cache.${id}.history`;
 
 test('2025 workout: year, month, workout = 3 taps; deleted ones, cardio on its own, and no made-up data', async ({ page }) => {
+  const loads = trackLoads(page);
   await signIn(page);
+  const openedAt = Date.now();
   await openHistory(page);
   // no made-up workouts
-  await expect(page.getByText(lt.hist.fresh(''), { exact: false })).toBeVisible({ timeout: 20_000 });
+  try {
+    await expect(page.getByText(lt.hist.fresh(''), { exact: false })).toBeVisible({ timeout: 20_000 });
+  } catch (e) {
+    await diag(page, loads, openedAt, 'history never showed "fresh"');
+    throw e;
+  }
   await expect(page.getByText(lt.history.importSoon)).toHaveCount(0);
   await assertFits(page, 44);
   await shot(page, 'sarasas', 'light');

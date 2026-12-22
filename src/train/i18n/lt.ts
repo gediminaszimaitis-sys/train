@@ -772,6 +772,8 @@ export const trainLt = {
     lostTitle: 'Treniruotę pakeitė kitas langas',
     lost: 'Šis langas jos nebekeičia. Atidarykite ją iš naujo.',
     reopen: 'Atidaryti iš naujo',
+    namesLoading: 'Kraunami pratimų pavadinimai…',
+    waitingLast: '⏳ Kraunami praėjusio karto skaičiai. Serija bus pažymėta, kai jie atsiras; arba įveskite skaičių. Paspauskite dar kartą, kad atšauktumėte.',
     statusSaved: '✓ Išsaugota telefone',
     statusSaving: 'Saugoma telefone…',
     statusSlow: '⚠ Saugoma lėčiau nei įprasta. Neuždarykite programos.',
