@@ -87,6 +87,7 @@ Sukurti:
 - **Baigta, kai:** lėktuvo režimu pradėta, baigta ir po programos perkrovimo išsiųsta treniruotė serveryje yra vieną kartą; konflikto testas praeina.
 
 ### [ ] TR-1.6 Kardio, taisymas, tekstas, eksportas (C1, L9, L10, H3)
+- **Atmestos konflikto versijos atkūrimas (iš TR-1.5 PR 3).** Dabar atmestą treniruotės versiją (30 d. telefone) galima tik perskaityti ir nukopijuoti. Čia pridėti mygtuką „Atkurti“, kuris ją grąžina kaip treniruotę (kaip „Palikti abi“: nauji ID, pažymėta kaip kopija), nieko netyliai nepersirašant.
 - **Baigta, kai:** JSON eksportas atkurtas tuščioje bazėje ir skaičiai sutampa.
 
 ### [ ] TR-1.7 Pratimų katalogas (K5–K10)
@@ -127,5 +128,6 @@ Nepradėti be atskiro savininko sprendimo. Eiga aprašyta `docs/train/ARCHITEKTU
 - TR-1.4 PR 7 (eskizo šalinimas, kopijos priminimas): kodas ir bandymai parašyti, laukia savininko žodžio dėl sujungimo; TR-1.4 langelis nepažymėtas, kol savininkas neišbandys visos treniruotės telefone.
 - TR-1.5 PR 1 (nestabilus testas, paspaudimo greitis, laikmačio taisymas): atlikta, laukia savininko žodžio. Eilė: 2 pakeitimų eilė rutinoms ir nustatymams + „be ryšio“ būsena, 3 treniruotės konfliktas, 4 lėktuvo režimo bandymai.
 - TR-1.5 PR 2 (pakeitimų eilė rutinoms ir nustatymams, bendra „be ryšio“ būsena): sujungta (#31).
-- TR-1.5 PR 3 (treniruotės konfliktų ekranas: mano / serverio / abi, atmesta versija 30 d.): atlikta, laukia savininko žodžio. Eilė: 4 lėktuvo režimo bandymai.
+- TR-1.5 PR 3 (treniruotės konfliktų ekranas: mano / serverio / abi, atmesta versija 30 d.): sujungta (#32).
+- TR-1.5 PR 4 (lėktuvo režimo testai, telefono bandymo žingsniai `TR-1.5-telefono-bandymas.md`): atlikta, laukia savininko žodžio. TR-1.5 pilnai uždaroma, kai savininkas patvirtina bandymą telefone.
 
