@@ -263,4 +263,6 @@ Savininko bandymo rezultatai: iOS versija, kas patvirtinta „taip“, kas „ne
 - **Kodėl nauja eilė, o ne `runSave`.** `save-flow.ts` `runSave` laikė vieną nesiųstą pakeitimą atmintyje redaktoriuje, kuris dingdavo uždarius ekraną ar perkrovus programą. Eilė tą patį daro patvariai ir keliems pakeitimams. `runSave` rutinoms ir nustatymams nebenaudojamas (lieka dokumentuotas kaip pirmtakas).
 - **Duomenų bazė.** Migracijų nėra, serverio funkcijos tos pačios.
 - **Bendri failai:** `src/components/screen-state.tsx` (naujas `kind="offline"`) ir `src/i18n/lt.ts` (`states.offlineTitle`, `states.offlineHint`). Užrašyta ir bendro karkaso lentelėje.
+- **Nustatymai treniruotėje (peržiūros pataisa).** Treniruotės ekranas poilsio laiką ir mygtukų žingsnį skaito iš serverio kopijos **su eilės pakeitimais viršuje** (`overlaySettings`), kaip ir Nustatymų ekranas; be ryšio pakeistas poilsis (pvz. 120 s) naudojamas iškart. Laikinas 90 s laikmatis iš PR #30 ir toliau pasitaiso į nustatytą laiką (abu e2e bandymai praeina). Tai vienintelė vieta, kur skaitomi nustatymai.
+- **Nepatvari saugykla.** Jei naršyklė nieko ilgam nelaiko (privatus režimas), prie laukiančių pakeitimų rodomas įspėjimas, kad jie dings uždarius programą.
 

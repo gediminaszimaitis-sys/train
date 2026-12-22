@@ -275,6 +275,7 @@ export const trainLt = {
       return `⏳ Laukia išsiuntimo: ${n} ${w}`;
     },
     waitingOffline: 'Pakeitimai išsaugoti telefone. Nėra ryšio: jie bus išsiųsti, kai ryšys grįš.',
+    notDurable: 'Ši naršyklė (privatus režimas?) telefone nieko ilgam nelaiko: jei uždarysite programą, šie pakeitimai dings. Palikite programą atvirą, kol jie bus išsiųsti.',
     waitingOnline: 'Pakeitimai išsaugoti telefone ir siunčiami į serverį.',
     sending: 'Siunčiama…',
     sendNow: 'Siųsti dabar',

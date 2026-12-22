@@ -27,6 +27,7 @@ export function PendingChanges({ scope, describe }: { scope: 'routines' | 'setti
         <Card label={lt.queue.waitingLabel}>
           <Text accessibilityRole="alert" style={[styles.h, { color: colors.text }]}>{lt.queue.waitingTitle(waiting.length)}</Text>
           <Muted>{online ? lt.queue.waitingOnline : lt.queue.waitingOffline}</Muted>
+          {!q.durable ? <Text accessibilityRole="alert" style={[styles.h, { color: colors.danger }]}>{'⚠ ' + lt.queue.notDurable}</Text> : null}
           <Btn label={q.sending ? lt.queue.sending : lt.queue.sendNow} disabled={q.sending || !online} onPress={() => void q.flush()} />
         </Card>
       ) : null}
