@@ -5,7 +5,10 @@ import { copyText } from '@/platform/clipboard';
 import { useTheme } from '@/theme/use-theme';
 import { formatVilniusDateTime } from '../domain/history';
 import { countDone, recordText, type StoredWorkout } from '../domain/workout-record';
+import { useRejectedVersions } from '../data/rejected-versions';
+import { expiresOn } from '../domain/workout-conflict';
 import { useWorkoutsOptional } from '../data/workouts';
+import { WorkoutConflict } from './workout-conflict';
 import { trainLt as lt } from '../i18n/lt';
 import { Btn, Card, Muted, SectionTitle } from './ui';
 
@@ -23,7 +26,9 @@ function Row({ w }: { w: StoredWorkout }) {
     <Card label={w.name || 'Treniruotė'}>
       <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>{`${w.name || 'Treniruotė'} · ${formatVilniusDateTime(w.endedAt ?? w.startedAt)}`}</Text>
       <Muted>{lt.work.rowSub(countDone(w), w.exercises.filter((e) => e.sets.some((s) => s.done)).length)}</Muted>
-      {rejected ? (
+      {rejected && w.send?.code === 'conflict' ? (
+        <WorkoutConflict w={w} />
+      ) : rejected ? (
         <View style={{ gap: 6 }}>
           <Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: 15, fontWeight: '700' }}>{'⚠ ' + lt.work.rejectedTitle}</Text>
           <Text style={{ color: colors.text }}>{lt.work.code(w.send?.code ?? 'ERR')}</Text>
@@ -49,15 +54,39 @@ function Row({ w }: { w: StoredWorkout }) {
   );
 }
 
+/** The versions the owner did not keep after a conflict: 30 days on the phone. */
+function RejectedList({ userId }: { userId: string | null }) {
+  const { colors } = useTheme();
+  const list = useRejectedVersions(userId);
+  const [copied, setCopied] = useState<string | null>(null);
+  if (list.length === 0) return null;
+  return (
+    <View style={{ gap: 8 }}>
+      <SectionTitle>{lt.conflict.rejectedTitle}</SectionTitle>
+      <Muted>{lt.conflict.rejectedHint}</Muted>
+      {list.map((v) => (
+        <Card key={v.key} label={lt.conflict.line(v.summary.name, v.summary.localDate)}>
+          <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>{v.side === 'mine' ? lt.conflict.sideMine : lt.conflict.sideServer}</Text>
+          <Text style={{ color: colors.text }}>{lt.conflict.line(v.summary.name, formatVilniusDateTime(v.summary.startedAt))}</Text>
+          <Muted>{lt.work.rowSub(v.summary.sets, v.summary.exercises)}</Muted>
+          <Muted>{lt.conflict.until(expiresOn(v))}</Muted>
+          <Btn label={lt.work.copy} onPress={() => void copyText(v.text).then((ok) => setCopied(ok ? v.key : null))} />
+          {copied === v.key ? <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>{lt.work.copied}</Text> : <Text selectable style={{ color: colors.textMuted, fontSize: 12 }}>{v.text}</Text>}
+        </Card>
+      ))}
+    </View>
+  );
+}
+
 /** What is on the phone and not on the server: every finished workout that waits, and any the server refused. Shows nothing when there is none. */
 export function UnsentWorkouts() {
   const ws = useWorkoutsOptional();
   const { colors } = useTheme();
   if (!ws || !ws.ready) return null;
   const waiting = ws.unsent.some((u) => u.send?.status === 'waiting') && !ws.needsSignIn;
-  if (ws.unsent.length === 0 && ws.unreadable === 0 && !ws.storageFailed && ws.durable) return null;
   return (
     <View style={{ gap: 8 }}>
+      <RejectedList userId={ws.userId} />
       {ws.storageFailed ? (
         <Card label={lt.work.storageFailedTitle}>
           <Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: 16, fontWeight: '700' }}>{'⚠ ' + lt.work.storageFailedTitle}</Text>
