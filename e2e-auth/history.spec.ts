@@ -4,7 +4,6 @@ import { randomUUID } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
-import { HISTORY } from '../src/train/data/sketch-data';
 import { trainLt as lt } from '../src/train/i18n/lt';
 import { uuidV5 } from '../src/train/domain/uuid-v5';
 import { assertFits, SHOT_DIR } from '../e2e/helpers';
@@ -119,17 +118,12 @@ const idb = <T,>(page: Page, run: 'keys' | 'get', key = '') =>
 const copyKeys = (page: Page) => idb<string[]>(page, 'keys');
 const historyKey = (id: string) => `train.cache.${id}.history`;
 
-test('2025 workout: year, month, workout = 3 taps; deleted ones, cardio on its own, and no sketch data', async ({ page }) => {
+test('2025 workout: year, month, workout = 3 taps; deleted ones, cardio on its own, and no made-up data', async ({ page }) => {
   await signIn(page);
   await openHistory(page);
-  // no made-up workouts, no sketch label
+  // no made-up workouts
   await expect(page.getByText(lt.hist.fresh(''), { exact: false })).toBeVisible({ timeout: 20_000 });
-  // (the other tabs stay open behind this one, so their own sketch labels are in the page; this screen's sketch text is not)
   await expect(page.getByText(lt.history.importSoon)).toHaveCount(0);
-  for (const h of HISTORY) {
-    const name = h.kind === 'strength' ? h.name : lt.history.cardioSummary;
-    await expect(page.getByText(`${h.date} · ${name}`, { exact: false })).toHaveCount(0);
-  }
   await assertFits(page, 44);
   await shot(page, 'sarasas', 'light');
 

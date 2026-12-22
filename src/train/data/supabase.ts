@@ -11,7 +11,7 @@ export const SESSION_KEY = 'train.auth.session';
 
 let client: SupabaseClient | null | undefined;
 
-/** `null` while the app is not connected to a database (sketch mode, as in TR-0.2/0.3). */
+/** `null` while the app is not connected to a database (the screens then say nothing is connected). */
 export function getSupabase(): SupabaseClient | null {
   if (client !== undefined) return client;
   client = url && publishableKey

@@ -1,11 +1,9 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Pressable, Text } from 'react-native';
+import { act, render, screen } from '@testing-library/react-native';
 
 import { authStorage } from '@/platform/auth-storage';
 import { AuthGate } from '../components/auth-gate';
 import { UpdateBanner } from '../components/update-banner';
 import { AuthProvider, SIGNED_IN_MARK } from '../data/auth';
-import { SketchProvider, useSketch } from '../data/sketch-store';
 import { ActiveWorkoutReporter, UpdateProvider } from '../data/update';
 import { workoutStore } from '@/platform/local-store';
 import { createWorkoutRepo } from '../data/workout-store';
@@ -36,21 +34,6 @@ jest.mock('../data/supabase', () => ({ getSupabase: () => ({ auth: mockAuth }), 
 const bannerButton = () => screen.queryByText(lt.update.button);
 const newVersionArrives = () => act(async () => mockPwa.listener(true));
 
-function Probe() {
-  const sketch = useSketch();
-  return (
-    <>
-      <Text>{sketch.state.draft ? 'treniruote vyksta' : 'treniruotes nera'}</Text>
-      <Pressable onPress={() => sketch.start(null)}>
-        <Text>pradeti</Text>
-      </Pressable>
-      <Pressable onPress={() => sketch.discard()}>
-        <Text>baigti</Text>
-      </Pressable>
-    </>
-  );
-}
-
 /** The same order as app/train/_layout.tsx. */
 function App() {
   return (
@@ -58,10 +41,7 @@ function App() {
       <UpdateBanner />
       <AuthProvider>
         <AuthGate>
-          <SketchProvider>
-            <ActiveWorkoutReporter />
-            <Probe />
-          </SketchProvider>
+          <ActiveWorkoutReporter />
         </AuthGate>
       </AuthProvider>
     </UpdateProvider>
@@ -85,16 +65,14 @@ describe('new version prompt and a workout kept on the phone', () => {
     const view = await render(
       <UpdateProvider>
         <UpdateBanner />
-        <SketchProvider>
-          <WorkoutsProvider userIdOverride="u-banner" sendOverride={async () => ({ kind: 'later' }) as never}>
-            <ActiveWorkoutReporter />
-          </WorkoutsProvider>
-        </SketchProvider>
+        <WorkoutsProvider userIdOverride="u-banner" sendOverride={async () => ({ kind: 'later' }) as never}>
+          <ActiveWorkoutReporter />
+        </WorkoutsProvider>
       </UpdateProvider>,
     );
     await act(async () => {});
     await newVersionArrives();
-    expect(bannerButton()).toBeNull(); // the sketch has no draft, but storage does
+    expect(bannerButton()).toBeNull(); // the workout is in the phone's storage
     await view.unmount();
   });
 });
@@ -110,20 +88,11 @@ describe('new version prompt', () => {
     expect(bannerButton()).toBeTruthy();
   });
 
-  it('is hidden during a workout and comes back when it is over', async () => {
+  it('is offered when no workout is recorded', async () => {
     authStorage.setItem(SIGNED_IN_MARK, 'savininkas@example.test');
     await render(<App />);
     await act(async () => {});
     await newVersionArrives();
-    expect(screen.getByText('treniruotes nera')).toBeTruthy();
-    expect(bannerButton()).toBeTruthy();
-
-    await fireEvent.press(screen.getByText('pradeti'));
-    expect(screen.getByText('treniruote vyksta')).toBeTruthy();
-    expect(bannerButton()).toBeNull();
-
-    await fireEvent.press(screen.getByText('baigti'));
-    expect(screen.getByText('treniruotes nera')).toBeTruthy();
     expect(bannerButton()).toBeTruthy();
   });
 

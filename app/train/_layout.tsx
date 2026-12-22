@@ -10,7 +10,6 @@ import { AuthGate } from '@/train/components/auth-gate';
 import { LeaveWarning } from '@/train/components/leave-warning';
 import { AuthProvider } from '@/train/data/auth';
 import { UnsavedProvider, useUnsaved } from '@/train/data/unsaved';
-import { SketchProvider } from '@/train/data/sketch-store';
 import { WorkoutsProvider } from '@/train/data/workouts';
 import { LiveWorkoutProvider } from '@/train/data/live-workout';
 import { RestTimerProvider } from '@/train/data/rest-timer';
@@ -82,7 +81,6 @@ export default function TrainTabsLayout() {
         <UpdateBanner />
         <AuthProvider>
           <AuthGate>
-            <SketchProvider>
               <WorkoutsProvider>
                 <LiveWorkoutProvider>
                   <RestTimerProvider>
@@ -99,7 +97,6 @@ export default function TrainTabsLayout() {
                   </RestTimerProvider>
                 </LiveWorkoutProvider>
               </WorkoutsProvider>
-            </SketchProvider>
           </AuthGate>
         </AuthProvider>
       </View>

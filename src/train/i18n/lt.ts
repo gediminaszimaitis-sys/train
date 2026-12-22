@@ -17,10 +17,16 @@ export const trainLt = {
     progress: { title: 'Pažanga', emptyTitle: 'Dar nėra duomenų', emptyHint: 'Čia matysite pratimų pažangą ir savaitės krūvį.' },
     settings: { title: 'Nustatymai', emptyTitle: 'Nustatymų dar nėra', emptyHint: 'Čia bus pratimai, rutinos ir paskyra.' },
   },
-  sketch: {
-    badge: 'Eskizas: išgalvoti duomenys, nieko nesaugoma',
-    stateOffline: 'Be ryšio',
-    stateOfflineHint: 'Registravimas nestoja: serijos išsaugomos telefone ir išsiunčiamos, kai atsiras ryšys.',
+  backupReminder: {
+    title: 'Laikas pasidaryti duomenų kopiją',
+    never: 'Iš šio telefono kopija dar neišsaugota. Treniruotės yra serveryje, bet kopija faile saugo ir nuo klaidų.',
+    old: (days: number) => `Paskutinė kopija iš šio telefono išsaugota prieš ${days} d. Pasidarykite naują: tai užtrunka kelias sekundes.`,
+    open: 'Eiti į kopijos kūrimą',
+    later: 'Vėliau',
+  },
+  notConnected: {
+    title: 'Programa nesujungta su duomenų baze',
+    hint: 'Šiame variante nėra duomenų bazės adreso, todėl nieko negalima užrašyti ar parodyti. Atidarykite tikrąją programą.',
   },
   units: { kg: 'kg', perHand: 'kg, viena ranka', min: 'min', km: 'km', kmh: 'km/val.', perKm: '/km', bpm: 'k/min' },
   setTypes: { normal: 'Darbinė', warmup: 'Apšilimas', drop: 'Drop', failure: 'Iki nesėkmės' },
@@ -704,7 +710,6 @@ export const trainLt = {
     signOutBody: "Atsijungus šiame telefone programa nebeatsidarys be ryšio, kol vėl neprisijungsite su internetu.",
     signOutYes: "Taip, atsijungti",
     signOutNo: "Ne, likti",
-    sketchNote: "Ekranuose vis dar rodomi išgalvoti eskizo duomenys, nieko neišsaugoma.",
     signOutUnsent: (n: number) => `Šiame telefone yra ${pl(n, 'treniruotė', 'treniruotės', 'treniruočių')}, kurių serveris dar neturi. Jos liks telefone ir bus išsiųstos, kai vėl prisijungsite tuo pačiu paskyros adresu. Kitas naudotojas jų nematys. Prieš atsijungdami geriau palaukite, kol jos bus išsiųstos.`,
     signOutActive: 'Šiame telefone dabar vyksta treniruotė. Ji liks telefone, bet kol neprisijungsite iš naujo, jos išsiųsti nepavyks.',
   },

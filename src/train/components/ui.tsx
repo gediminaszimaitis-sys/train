@@ -94,15 +94,6 @@ export function Muted({ children, style }: { children: ReactNode; style?: StyleP
   return <Text style={[styles.muted, { color: colors.textMuted }, style as object]}>{children}</Text>;
 }
 
-export function SketchBadge({ text }: { text: string }) {
-  const { colors } = useTheme();
-  return (
-    <View style={[styles.badge, { borderColor: colors.border }]}>
-      <Text style={[styles.badgeText, { color: colors.textMuted }]}>{text}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   btn: {
     flexDirection: 'row',
@@ -126,6 +117,4 @@ const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: 12, padding: SPACING.sm + 4, gap: SPACING.sm },
   section: { fontSize: 18, fontWeight: '700' },
   muted: { fontSize: 14 },
-  badge: { alignSelf: 'flex-start', borderWidth: 1, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2 },
-  badgeText: { fontSize: 12 },
 });

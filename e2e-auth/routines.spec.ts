@@ -116,7 +116,7 @@ test('a routine from a done workout: reorder, set count, rename, archive, restor
   await shot(page, 'redaktorius');
   await name.fill('Kojų A');
   await btn(page, lt.rout.save).click();
-  await expect(page.getByText(lt.rout.saved)).toBeVisible();
+  await expect(page.getByText(lt.rout.saved, { exact: true })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Kojų A', exact: true }).last()).toBeVisible();
   let rows = await serverRoutines();
   expect(rows).toHaveLength(1);
@@ -184,7 +184,8 @@ test('the answer is lost after saving: trying again leaves one routine with the 
   // more changes before trying again
   await page.getByRole('textbox', { name: lt.rout.nameLabel, exact: true }).fill('Nauja 2');
   await btn(page, lt.rout.unsureRetry).click();
-  await expect(page.getByText(lt.rout.saved)).toBeVisible();
+  await expect(page.getByText('⚠ ' + lt.rout.unsureTitle)).toHaveCount(0); // answered; the notice itself may contain the word "saved"
+  await expect.poll(async () => (await serverRoutines()).filter((r) => r.name.startsWith('Nauja')).map((r) => r.name)).toEqual(['Nauja 2']);
   const mine = (await serverRoutines()).filter((r) => r.name.startsWith('Nauja'));
   expect(mine).toHaveLength(1); // not two routines
   expect(mine[0].name).toBe('Nauja 2'); // the latest
@@ -208,7 +209,7 @@ test('the answer is lost after saving: trying again leaves one routine with the 
   await btn(page, lt.rout.save).click();
   await expect(page.getByText('⚠ ' + lt.rout.unsureTitle)).toBeVisible();
   await btn(page, lt.rout.unsureRetry).click();
-  await expect(page.getByText(lt.rout.saved)).toBeVisible();
+  await expect(page.getByText(lt.rout.saved, { exact: true })).toBeVisible();
   const after = (await serverRoutines()).filter((r) => r.name.startsWith('Nauja'));
   expect(after).toHaveLength(1);
   expect(after[0].name).toBe('Nauja 3');
@@ -237,7 +238,7 @@ test('the same routine changed on another device: the owner is asked which versi
       await btn(pb, `${lt.rout.edit}: ${base}`).click();
       await nameOf(pb).fill(`B ${keep}`);
       await btn(pb, lt.rout.save).click();
-      await expect(pb.getByText(lt.rout.saved)).toBeVisible();
+      await expect(pb.getByText(lt.rout.saved, { exact: true })).toBeVisible();
       expect((await serverName()).name).toBe(`B ${keep}`);
 
       await btn(pa, lt.rout.save).click();
@@ -328,7 +329,7 @@ test('exercise settings: an empty field is the default (null, not 0); "back to t
   await expect(btn(page, lt.exset.save)).toBeDisabled();
   await f(lt.exset.repMaxLabel).fill('10');
   await btn(page, lt.exset.save).click();
-  await expect(page.getByText(lt.exset.saved)).toBeVisible();
+  await expect(page.getByText(lt.exset.saved, { exact: true })).toBeVisible();
   const row = async () => (await admin.from('train_exercise_settings').select('*').eq('user_id', userId).eq('exercise_id', SQUAT).single()).data;
   expect(await row()).toMatchObject({ rest_s: 120, target_rpe: 8.5, rep_min: 6, rep_max: 10, step_kg: null, revision: 1 });
   expect(Number((await row())!.button_step_kg)).toBe(1.25);
@@ -340,7 +341,7 @@ test('exercise settings: an empty field is the default (null, not 0); "back to t
   await btn(page, lt.exset.reset).click();
   for (const l of [lt.exset.restLabel, lt.exset.rpeLabel, lt.exset.repMinLabel, lt.exset.repMaxLabel]) await expect(f(l)).toHaveValue('');
   await btn(page, lt.exset.save).click();
-  await expect(page.getByText(lt.exset.saved)).toBeVisible();
+  await expect(page.getByText(lt.exset.saved, { exact: true })).toBeVisible();
   expect(await row()).toMatchObject({ rest_s: null, target_rpe: null, rep_min: null, rep_max: null, step_kg: null, revision: 2 });
   await page.getByRole('textbox', { name: lt.exset.search, exact: true }).fill('pritupimai su stanga');
   await expect(btn(page, SQUAT_NAME)).toContainText(/poilsis 90 s \(numatytasis\) · žingsnis 1,25 kg \(numatytasis\)/);
@@ -534,7 +535,7 @@ test('exercise settings: what was typed after a lost answer survives a list refr
   await expect(page.getByText('⚠ ' + lt.exset.unsureTitle)).toBeVisible();
 
   await btn(page, lt.exset.unsureRetry).click();
-  await expect(page.getByText(lt.exset.saved)).toBeVisible();
+  await expect(page.getByText(lt.exset.saved, { exact: true })).toBeVisible();
   const row = (await admin.from('train_exercise_settings').select('rest_s,revision').eq('user_id', userId).eq('exercise_id', BENCH).single()).data;
   expect(row).toMatchObject({ rest_s: 150, revision: 2 }); // the 120 was written once, the 150 once
 });
@@ -558,7 +559,7 @@ test('everything is locked while saving; the typed content is what is saved', as
   for (const n of [`${lt.rout.plus}: ${SQUAT_NAME}`, `${lt.rout.minus}: ${SQUAT_NAME}`, `${lt.rout.remove}: ${SQUAT_NAME}`, `${lt.rout.up}: ${SQUAT_NAME}`, lt.rout.addExercise, lt.rout.back, lt.rout.cancel]) {
     await expect(btn(page, n)).toBeDisabled();
   }
-  await expect(page.getByText(lt.rout.saved)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(lt.rout.saved, { exact: true })).toBeVisible({ timeout: 15_000 });
   await page.unroute(/\/rpc\/train_save_routine/);
   const mine = (await serverRoutines()).filter((r) => r.name === 'Užrakinta');
   expect(mine).toHaveLength(1);
@@ -578,7 +579,7 @@ test('everything is locked while saving; the typed content is what is saved', as
     await expect(field(page, l)).not.toBeEditable();
   }
   for (const n of [lt.exset.reset, lt.exset.back, lt.rout.cancel]) await expect(btn(page, n)).toBeDisabled();
-  await expect(page.getByText(lt.exset.saved)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(lt.exset.saved, { exact: true })).toBeVisible({ timeout: 15_000 });
   const row = (await admin.from('train_exercise_settings').select('rest_s').eq('user_id', userId).eq('exercise_id', SQUAT).single()).data;
   expect(row).toMatchObject({ rest_s: 100 });
 });
@@ -599,7 +600,7 @@ test('no answer within 15 seconds: "unsure whether saved" (routine), and trying 
   expect((await serverRoutines()).filter((r) => r.name === 'Riba')).toHaveLength(1); // it was written
   release();
   await btn(page, lt.rout.unsureRetry).click();
-  await expect(page.getByText(lt.rout.saved)).toBeVisible();
+  await expect(page.getByText('⚠ ' + lt.rout.unsureTitle)).toHaveCount(0); // answered; the notice itself may contain the word "saved"
   const mine = (await serverRoutines()).filter((r) => r.name === 'Riba');
   expect(mine).toHaveLength(1);
   expect(mine[0].revision).toBe(1);
@@ -642,7 +643,7 @@ test('Šiandien follows the routines screen without a reload: create, archive, r
   await btn(page, lt.rout.create).click();
   await field(page, lt.rout.nameLabel).fill('Sinchronas');
   await btn(page, lt.rout.save).click();
-  await expect(page.getByText(lt.rout.saved)).toBeVisible();
+  await expect(page.getByText(lt.rout.saved, { exact: true })).toBeVisible();
   await expect(groups('Sinchronas')).toHaveCount(2); // the list and Šiandien
   await page.getByRole('tab', { name: lt.tabs.today }).click();
   await expect(groups('Sinchronas').first()).toBeVisible();
@@ -667,7 +668,7 @@ test('a routine made from a workout goes to the end of the list, not to the top'
   await btn(page, lt.rout.fromWorkout).click();
   await field(page, lt.rout.nameLabel).fill('Paskutinė');
   await btn(page, lt.rout.save).click();
-  await expect(page.getByText(lt.rout.saved)).toBeVisible();
+  await expect(page.getByText(lt.rout.saved, { exact: true })).toBeVisible();
   const made = (await admin.from('train_routines').select('position').eq('user_id', userId).eq('name', 'Paskutinė').single()).data as { position: number };
   expect(made.position).toBe(max + 1);
 });
@@ -709,7 +710,7 @@ test('an open routine from a workout keeps its draft when the list can no longer
   await page.waitForTimeout(500);
   await expect(name).toHaveValue('Juodraštis išlieka');
   await btn(page, lt.rout.save).click();
-  await expect(page.getByText(lt.rout.saved)).toBeVisible();
+  await expect(page.getByText(lt.rout.saved, { exact: true })).toBeVisible();
   expect((await serverRoutines()).filter((r) => r.name === 'Juodraštis išlieka')).toHaveLength(1);
 });
 

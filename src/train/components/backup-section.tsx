@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 import { canShareFile, saveTextFile, type SaveMethod } from '@/platform/file-io';
 import { useTheme } from '@/theme/use-theme';
 import { readBackup } from '../data/backup-client';
+import { setBackupState } from '../data/backup-state';
 import { currentUserId } from '../data/hevy-import-client';
 import { getSupabase } from '../data/supabase';
 import { useWorkoutsOptional } from '../data/workouts';
@@ -62,6 +63,8 @@ export function BackupSection() {
   async function save(name: string, method: SaveMethod) {
     if (!textRef.current) return;
     const r = await saveTextFile(name, textRef.current, 'application/json', method);
+    // Only a copy the phone accepted counts as made; a cancelled or failed save leaves the reminder as it was.
+    if (r.status === 'done') setBackupState({ lastSavedAt: new Date().toISOString(), snoozedUntil: null });
     setSaveNote(
       r.status === 'done' ? lt.hevy.backupSaved
         : r.status === 'cancelled' ? lt.hevy.backupCancelled
