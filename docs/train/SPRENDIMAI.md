@@ -275,3 +275,8 @@ Savininko bandymo rezultatai: iOS versija, kas patvirtinta „taip“, kas „ne
 - **Migracijų nėra.** Naudojama ta pati `train_save_workout`; `SendState` gavo neprivalomą lauką `baseRevision` (senos įrašai skaitomi kaip `null`, formatas nekeistas).
 - **Neišbandyta.** iPhone ir tikras antras įrenginys: tik naršyklės testai su dirbtiniu konfliktu (PR 4 pridės lėktuvo režimą ir telefono žingsnius).
 
+### TR-1.5 PR 4: lėktuvo režimo testai
+- Nauja byla `e2e-auth/airplane.spec.ts`: tikras `context.setOffline` (visas tinklas išjungtas), programa atidaroma šaltai per service worker, treniruotė pradedama, pažymima, baigiama, programa kelis kartus „uždaroma“ (naujas puslapis tame pačiame naršyklės kontekste, saugykla lieka), serveryje nieko iki „nusileidimo“, po jo treniruotė yra **vieną kartą** (ir po dar vieno siuntėjo rato). Dar du: „lėktuvas pakyla siunčiant“ (serveris įrašo, atsakymas dingsta, grįžus ryšiui nėra dublio) ir poilsio laikas, pakeistas be ryšio, išlieka uždarius programą ir serverį pasiekia vieną kartą.
+- Kodo pakeitimų nėra, tik testai ir `docs/train/TR-1.5-telefono-bandymas.md` (A visa treniruotė, B poilsio laikas, su „turi būti“ prie kiekvieno žingsnio; C konfliktas telefone dar neįmanomas, nes treniruočių taisymas yra TR-1.6).
+- **Nepatikrinta:** tikras iPhone (programa iš pradžios ekrano, Safari saugykla, lėktuvo režimas). TR-1.5 laikomas baigtu tik savininkui patvirtinus telefono bandymą.
+
