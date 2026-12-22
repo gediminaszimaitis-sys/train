@@ -126,4 +126,5 @@ Nepradėti be atskiro savininko sprendimo. Eiga aprašyta `docs/train/ARCHITEKTU
 - PR 5 (alternatyvos, K9): kortelėje ir „Pakeisti pratimą“ – iki 5 panašių pratimų su priežastimi („tie patys raumenys, tas pats judesys, kita įranga“ ir pan.). Skaičiuoja `src/train/domain/alternatives.ts` iš katalogo duomenų, ne AI. „Pakeisti pratimą“ viršuje rodo alternatyvas, žemiau – įprasta paieška. Raumenų duomenys išsaugomi telefone po pirmo atidarymo; be jų ir be ryšio sakoma, kad parodyti negalima.
 - TR-1.4 PR 7 (eskizo šalinimas, kopijos priminimas): kodas ir bandymai parašyti, laukia savininko žodžio dėl sujungimo; TR-1.4 langelis nepažymėtas, kol savininkas neišbandys visos treniruotės telefone.
 - TR-1.5 PR 1 (nestabilus testas, paspaudimo greitis, laikmačio taisymas): atlikta, laukia savininko žodžio. Eilė: 2 pakeitimų eilė rutinoms ir nustatymams + „be ryšio“ būsena, 3 treniruotės konfliktas, 4 lėktuvo režimo bandymai.
+- TR-1.5 PR 2 (pakeitimų eilė rutinoms ir nustatymams, bendra „be ryšio“ būsena): atlikta, laukia savininko žodžio. Eilė: 3 treniruotės konfliktas, 4 lėktuvo režimo bandymai.
 

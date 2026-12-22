@@ -8,6 +8,8 @@ type Props =
   | { kind: 'loading' }
   /** `info`: a short error code (never a message) and whether the database is just missing a newer migration. */
   | { kind: 'error'; onRetry?: () => void; info?: { code: string | null; dbMissing: boolean } }
+  /** No connection and nothing on the phone to show. `hint` says what is missing (default: the general one). */
+  | { kind: 'offline'; hint?: string; onRetry?: () => void }
   | { kind: 'empty'; title: string; hint: string };
 
 /** One place for the three non-data states every screen must have. */
@@ -35,6 +37,20 @@ export function ScreenState(props: Props) {
             onPress={props.onRetry}
             style={[styles.button, { backgroundColor: colors.primary }]}
           >
+            <Text style={[styles.buttonText, { color: colors.onPrimary }]}>{lt.states.retry}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    );
+  }
+
+  if (props.kind === 'offline') {
+    return (
+      <View style={styles.box} accessibilityRole="alert">
+        <Text style={[styles.title, { color: colors.text }]}>{'⚠ ' + lt.states.offlineTitle}</Text>
+        <Text style={[styles.hint, { color: colors.textMuted }]}>{props.hint ?? lt.states.offlineHint}</Text>
+        {props.onRetry ? (
+          <Pressable accessibilityRole="button" onPress={props.onRetry} style={[styles.button, { backgroundColor: colors.primary }]}>
             <Text style={[styles.buttonText, { color: colors.onPrimary }]}>{lt.states.retry}</Text>
           </Pressable>
         ) : null}

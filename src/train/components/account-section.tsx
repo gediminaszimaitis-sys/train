@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 
 import { useTheme } from '@/theme/use-theme';
 import { useAuthOptional } from '../data/auth';
+import { useChangeQueueOptional } from '../data/change-queue';
 import { useWorkoutsOptional } from '../data/workouts';
 import { trainLt as lt } from '../i18n/lt';
 import { Btn, Card, Muted, SectionTitle } from './ui';
@@ -14,6 +15,7 @@ export function AccountSection() {
   const [confirm, setConfirm] = useState(false);
   const ws = useWorkoutsOptional();
   const unsent = ws?.unsent.length ?? 0;
+  const queued = useChangeQueueOptional()?.doc.entries.length ?? 0;
   if (!auth || (auth.status !== 'signedIn' && auth.status !== 'needsSignIn')) return null;
   return (
     <View style={{ gap: 10 }}>
@@ -33,6 +35,7 @@ export function AccountSection() {
             <Text accessibilityRole="header" style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>{lt.auth.signOutTitle}</Text>
             <Muted>{lt.auth.signOutBody}</Muted>
             {unsent > 0 ? <Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: 15, fontWeight: '600' }}>{'⚠ ' + lt.auth.signOutUnsent(unsent)}</Text> : null}
+            {queued > 0 ? <Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: 15, fontWeight: '600' }}>{'⚠ ' + lt.queue.signOutWaiting(queued)}</Text> : null}
             {ws?.active ? <Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: 15, fontWeight: '600' }}>{'⚠ ' + lt.auth.signOutActive}</Text> : null}
             <Btn label={lt.auth.signOutYes} onPress={() => void auth.signOut()} />
             <Btn label={lt.auth.signOutNo} onPress={() => setConfirm(false)} />

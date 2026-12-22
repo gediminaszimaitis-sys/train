@@ -6,6 +6,8 @@ import { ScreenState } from '@/components/screen-state';
 import { useTheme } from '@/theme/use-theme';
 import { indexNames } from '../domain/history';
 import { activeRoutines } from '../domain/routines';
+import { overlayRoutines } from '../domain/change-queue';
+import { useChangeQueue } from '../data/change-queue';
 import { loadRoutinesData, type RoutinesData } from '../data/routines-client';
 import { useCachedResource } from '../data/use-cached-resource';
 import { useLocalizedNames } from '../data/use-localized-names';
@@ -38,7 +40,9 @@ export function TodayRoutines() {
   const res = useCachedResource<RoutinesData>('routines', loadRoutinesData);
   const names = useMemo(() => indexNames(res.data?.names ?? []), [res.data]);
   const shownNames = useLocalizedNames(names);
-  const list = activeRoutines(res.data?.routines ?? []);
+  const queue = useChangeQueue();
+  const server = useMemo(() => res.data?.routines ?? [], [res.data]);
+  const list = useMemo(() => activeRoutines(overlayRoutines(server, queue.doc, res.savedAt ?? '').routines), [server, queue.doc, res.savedAt]);
   const ws = useWorkouts();
   const starter = useStarter();
   const canStart = ws.ready && !ws.active;
@@ -47,7 +51,7 @@ export function TodayRoutines() {
       <SectionTitle>{lt.trial.realTitle}</SectionTitle>
       {res.phase === 'loading' ? <ScreenState kind="loading" /> : null}
       {res.phase === 'error' ? <ReadError onRetry={res.refresh} info={res.errorInfo ?? undefined} /> : null}
-      {res.phase === 'noConnection' ? <ScreenState kind="empty" title={'⚠ ' + lt.hist.noConnTitle} hint={lt.hist.noConnHint} /> : null}
+      {res.phase === 'noConnection' ? <ScreenState kind="offline" onRetry={res.refresh} /> : null}
       {res.phase === 'ready' && list.length === 0 ? <ScreenState kind="empty" title={lt.rout.emptyTitle} hint={lt.rout.emptyHint} /> : null}
       {list.map((r) => (
         <Card key={r.id} label={r.name}>

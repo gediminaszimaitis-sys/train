@@ -1,3 +1,4 @@
+import { ChangeQueueProvider } from '@/train/data/change-queue';
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import { View } from 'react-native';
@@ -82,6 +83,7 @@ export default function TrainTabsLayout() {
         <AuthProvider>
           <AuthGate>
               <WorkoutsProvider>
+                <ChangeQueueProvider>
                 <LiveWorkoutProvider>
                   <RestTimerProvider>
                   <UnsavedProvider>
@@ -96,6 +98,7 @@ export default function TrainTabsLayout() {
                   </UnsavedProvider>
                   </RestTimerProvider>
                 </LiveWorkoutProvider>
+                </ChangeQueueProvider>
               </WorkoutsProvider>
           </AuthGate>
         </AuthProvider>

@@ -242,3 +242,51 @@ test('nothing under the finger moves while the names, the previous numbers and t
     await context.close();
   }
 });
+
+test('a rest time changed without a connection is the one the workout uses at once, and stays right when the connection returns', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const u = await makeUser();
+  await seedRoutine(u);
+  await seedLast(u);
+  await restSetting(u, 60); // the server has 60 s
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/train');
+    await page.getByRole('textbox', { name: lt.auth.email, exact: true }).fill(u.email);
+    await page.getByLabel(lt.auth.password, { exact: true }).fill(password);
+    await page.getByRole('button', { name: lt.auth.submit, exact: true }).click();
+    await expect(page.getByRole('button', { name: lt.live.startRoutineLabel(ROUTINE), exact: true })).toBeVisible({ timeout: 15_000 });
+    // the lists are read once while there is a connection (the phone's copy)
+    await page.getByRole('tab', { name: lt.tabs.settings }).click();
+    await page.getByRole('button', { name: lt.exset.open, exact: true }).click();
+    const search = page.getByRole('textbox', { name: lt.exset.search, exact: true });
+    await expect(search).toBeVisible({ timeout: 15_000 });
+    await page.waitForTimeout(800);
+
+    await context.setOffline(true);
+    await search.fill('stangos spaudimas gulint');
+    await page.getByRole('button', { name: BENCH_NAME, exact: true }).click();
+    await page.getByRole('textbox', { name: lt.exset.restLabel, exact: true }).fill('120');
+    await page.getByRole('button', { name: lt.exset.save, exact: true }).click();
+    await expect(page.getByText(lt.queue.savedOnPhone)).toBeVisible();
+    await expect(page.getByText(lt.queue.waitingTitle(1)).first()).toBeVisible();
+
+    await page.getByRole('tab', { name: lt.tabs.today }).click();
+    await page.getByRole('button', { name: lt.live.startRoutineLabel(ROUTINE), exact: true }).click();
+    await expect(card(page, BENCH_NAME)).toBeVisible({ timeout: 15_000 });
+    const row = setRow(card(page, BENCH_NAME), '1');
+    await tickBox(row, '1').click();
+    await expect(tickBox(row, '1')).toHaveAttribute('aria-checked', 'true');
+    await expect(timer(page)).toContainText(/(1:5\d|2:00)/); // the 120 s that is still only on the phone, not the server's 60 or the default 90
+    await expect(timer(page)).not.toContainText(/(1:[0-4]\d|0:\d\d)/);
+
+    // the connection returns: the change is sent and the timer is still the owner's 2:00 (not corrected back to 60 s)
+    await context.setOffline(false);
+    await expect.poll(async () => (await admin.from('train_exercise_settings').select('rest_s').eq('user_id', u.id).eq('exercise_id', BENCH).single()).data?.rest_s, { timeout: 25_000 }).toBe(120);
+    await expect(timer(page)).toContainText(/(1:[3-5]\d|2:00)/);
+    await expect(timer(page)).not.toContainText(/(0:\d\d)/);
+  } finally {
+    await context.close();
+  }
+});

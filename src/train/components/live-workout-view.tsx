@@ -18,6 +18,8 @@ import { loadExerciseNames } from '../data/history-client';
 import { usePrefs } from '../data/prefs';
 import { displayNames } from '../domain/exercise-names';
 import type { ExerciseName } from '../domain/history';
+import { overlaySettings, emptyQueue } from '../domain/change-queue';
+import { useChangeQueueOptional } from '../data/change-queue';
 import { loadSettingsData, type SettingsData } from '../data/routines-client';
 import { useRest } from '../data/rest-timer';
 import { DEFAULT_REST_S, formatClock } from '../domain/rest-timer';
@@ -135,8 +137,11 @@ function Running() {
   const now = useNow(true, 1000);
   const w = view.intended;
   const stored = view.stored;
-  const restOf = useMemo(() => new Map((settings.data?.settings ?? []).map((s) => [s.exercise_id, s.rest_s])), [settings.data]);
-  const steps = useMemo(() => new Map((settings.data?.settings ?? []).map((s) => [s.exercise_id, s.button_step_kg])), [settings.data]);
+  // the owner's changes that wait to be sent count at once (a rest time changed without a connection is the one used)
+  const queueDoc = useChangeQueueOptional()?.doc ?? null;
+  const settingRows = useMemo(() => overlaySettings(settings.data?.settings ?? [], queueDoc ?? emptyQueue()).rows, [settings.data, queueDoc]);
+  const restOf = useMemo(() => new Map(settingRows.map((s) => [s.exercise_id, s.rest_s])), [settingRows]);
+  const steps = useMemo(() => new Map(settingRows.map((s) => [s.exercise_id, s.button_step_kg])), [settingRows]);
   // The settings were still being read when a tick started the rest with the default: now it takes the owner's time.
   const provisionalEx = rest.rest?.provisional ? rest.rest.exerciseId : null;
   const settingsReadDone = settings.phase !== 'loading';

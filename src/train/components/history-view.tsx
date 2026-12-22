@@ -141,10 +141,7 @@ export function HistoryView() {
         {h.phase === 'error' ? (
           <ReadError onRetry={h.refresh} info={h.errorInfo ?? undefined} />
         ) : (
-          <>
-            <ScreenState kind="empty" title={'⚠ ' + lt.hist.noConnTitle} hint={lt.hist.noConnHint} />
-            <Btn label={lt.hist.retry} onPress={h.refresh} />
-          </>
+          <ScreenState kind="offline" hint={lt.hist.noConnHint} onRetry={h.refresh} />
         )}
       </Screen>
     );
