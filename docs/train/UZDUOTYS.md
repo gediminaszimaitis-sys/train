@@ -82,7 +82,7 @@ Sukurti:
 - Bandymai: saugyklos ir dviejų langų bandymai vykdomi Chromium ir WebKit (WebKit – tik GitHub CI); privalomas bandymas „programa uždaroma iškart po varnelės – serija išlieka“.
 - **Baigta, kai:** visa treniruotė atlikta tik TRAIN, o programą uždarius įpusėjus viskas išlieka.
 
-### [ ] TR-1.5 Darbas be interneto ir sinchronizavimas (L7)
+### [ ] TR-1.5 Darbas be interneto ir sinchronizavimas (L7) — kodas ir testai baigti, **laukia savininko bandymo telefone** (`TR-1.5-telefono-bandymas.md`, A ir B dalys)
 - Siuntimo pagrindas (viena treniruotė, būsena, neišsiųstų sąrašas, atsijungimo apsauga) perkeltas į TR-1.4. Čia lieka: eilė kitiems pakeitimams (rutinos, pratimai, taisymai), bendro `ScreenState` būsena „be ryšio“ (dabar yra tik tuščia, krovimosi ir klaidos), konflikto sprendimo ekranas (dviejų įrenginių pakeitimai), lėktuvo režimo bandymai.
 - **Baigta, kai:** lėktuvo režimu pradėta, baigta ir po programos perkrovimo išsiųsta treniruotė serveryje yra vieną kartą; konflikto testas praeina.
 
@@ -129,5 +129,5 @@ Nepradėti be atskiro savininko sprendimo. Eiga aprašyta `docs/train/ARCHITEKTU
 - TR-1.5 PR 1 (nestabilus testas, paspaudimo greitis, laikmačio taisymas): atlikta, laukia savininko žodžio. Eilė: 2 pakeitimų eilė rutinoms ir nustatymams + „be ryšio“ būsena, 3 treniruotės konfliktas, 4 lėktuvo režimo bandymai.
 - TR-1.5 PR 2 (pakeitimų eilė rutinoms ir nustatymams, bendra „be ryšio“ būsena): sujungta (#31).
 - TR-1.5 PR 3 (treniruotės konfliktų ekranas: mano / serverio / abi, atmesta versija 30 d.): sujungta (#32).
-- TR-1.5 PR 4 (lėktuvo režimo testai, telefono bandymo žingsniai `TR-1.5-telefono-bandymas.md`): atlikta, laukia savininko žodžio. TR-1.5 pilnai uždaroma, kai savininkas patvirtina bandymą telefone.
+- TR-1.5 PR 4 (lėktuvo režimo testai, telefono bandymo žingsniai `TR-1.5-telefono-bandymas.md`): atlikta, laukia savininko žodžio. TR-1.5 uždaroma (`[x]`), kai savininkas patvirtina bandymą telefone. Naujos užduoties nepradėti, kol nėra jo rezultatų.
 
