@@ -102,7 +102,7 @@ export async function loadDetail(sb: SupabaseClient, row: Pick<HistoryRow, 'kind
     return { kind: 'cardio', ...rest } as CardioDetail;
   }
   const w = check(await sb.from('train_workouts_live')
-    .select('id,revision,name,local_date,started_at,ended_at,session_rpe,note,source').eq('id', row.id).maybeSingle());
+    .select('id,revision,name,local_date,started_at,ended_at,session_rpe,note,source,routine_id,external_key,import_id').eq('id', row.id).maybeSingle());
   if (!w) return null;
   const exercises = await readAll<WorkoutExercise>((a, b) =>
     sb.from('train_workout_exercises_live').select('id,exercise_id,position,superset_group,note,pain').eq('workout_id', row.id).order('id').range(a, b));
@@ -110,12 +110,12 @@ export async function loadDetail(sb: SupabaseClient, row: Pick<HistoryRow, 'kind
   for (let i = 0; i < exercises.length; i += CHUNK) {
     const ids = exercises.slice(i, i + CHUNK).map((e) => e.id);
     sets.push(...(await readAll<SetRow>((a, b) =>
-      sb.from('train_sets_live').select('id,workout_exercise_id,position,set_type,weight_kg,reps,duration_s,rpe').in('workout_exercise_id', ids).order('id').range(a, b))));
+      sb.from('train_sets_live').select('id,workout_exercise_id,position,set_type,weight_kg,reps,duration_s,rpe,completed_at').in('workout_exercise_id', ids).order('id').range(a, b))));
   }
   const cardio = await readAll<DetailCardio>((a, b) =>
-    sb.from('train_cardio_live').select(cardioColumns).eq('workout_id', row.id).order('id').range(a, b));
+    sb.from('train_cardio_live').select(`${cardioColumns},source,external_key,import_id`).eq('workout_id', row.id).order('id').range(a, b));
   return assembleWorkout(w as Omit<WorkoutDetail, 'kind' | 'exercises' | 'cardio'>, exercises, sets, cardio);
 }
 
 type WorkoutExercise = { id: string; exercise_id: string; position: number; superset_group: number | null; note: string | null; pain: boolean };
-type SetRow = { id: string; workout_exercise_id: string; position: number; set_type: string; weight_kg: number | null; reps: number | null; duration_s: number | null; rpe: number | null };
+type SetRow = { id: string; workout_exercise_id: string; position: number; set_type: string; weight_kg: number | null; reps: number | null; duration_s: number | null; rpe: number | null; completed_at: string | null };

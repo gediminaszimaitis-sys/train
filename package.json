@@ -18,7 +18,7 @@
     "measure:last-sets": "node scripts/measure-last-sets.mjs",
     "measure:history": "node scripts/measure-history.mjs",
     "measure:catalogue": "TRAIN_MEASURE=1 node scripts/e2e-auth.mjs e2e-auth/measure-catalogue.spec.ts",
-    "test:db": "node --test scripts/test-db.mjs scripts/test-db-model.mjs scripts/test-db-import.mjs scripts/test-db-history.mjs scripts/test-db-last-sets.mjs scripts/test-db-catalogue.mjs scripts/test-db-info.mjs scripts/test-manual-sql.mjs",
+    "test:db": "node --test scripts/test-db.mjs scripts/test-db-model.mjs scripts/test-db-import.mjs scripts/test-db-history.mjs scripts/test-db-last-sets.mjs scripts/test-db-catalogue.mjs scripts/test-db-info.mjs scripts/test-db-edit.mjs scripts/test-manual-sql.mjs",
     "test:e2e:auth": "node scripts/e2e-auth.mjs"
   },
   "dependencies": {

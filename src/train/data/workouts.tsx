@@ -24,6 +24,9 @@ export type WorkoutsState = {
   ready: boolean;
   userId: string | null;
   repo: WorkoutRepo | null;
+  /** The drafts of finished workouts being edited (kept apart from the workout in progress). */
+  drafts: WorkoutRepo | null;
+  edits: StoredWorkout[];
   /** The workout in progress, or null. Taken from the storage, so it is right after a reload too. */
   active: StoredWorkout | null;
   /** Finished, not yet on the server (waiting, or refused by the server). */
@@ -70,8 +73,9 @@ export function WorkoutsProvider({ children, userIdOverride, sendOverride }: { c
   const needsSignIn = status === 'needsSignIn';
   const userId = useMemo(() => userIdOverride ?? currentUserId() ?? (process.env.EXPO_PUBLIC_TEST_HARNESS === '1' ? 'diagnostic' : null), [userIdOverride, status]); // eslint-disable-line react-hooks/exhaustive-deps
   const repo = useMemo(() => (userId ? createWorkoutRepo(workoutStore, userId) : null), [userId]);
-  const [state, setState] = useState<Pick<WorkoutsState, 'ready' | 'active' | 'unsent' | 'unreadable' | 'cancelled' | 'storageFailed'>>({
-    ready: false, active: null, unsent: [], unreadable: 0, cancelled: [], storageFailed: false,
+  const drafts = useMemo(() => (userId ? createWorkoutRepo(workoutStore, userId, undefined, undefined, 'e') : null), [userId]);
+  const [state, setState] = useState<Pick<WorkoutsState, 'ready' | 'active' | 'unsent' | 'unreadable' | 'cancelled' | 'storageFailed' | 'edits'>>({
+    ready: false, active: null, unsent: [], unreadable: 0, cancelled: [], storageFailed: false, edits: [],
   });
   const [sending, setSending] = useState(false);
   const [trouble, setTrouble] = useState<Record<string, Trouble>>({});
@@ -91,13 +95,14 @@ export function WorkoutsProvider({ children, userIdOverride, sendOverride }: { c
     let alive = true;
     (async () => {
       if (!repo) {
-        if (alive) setState({ ready: true, active: null, unsent: [], unreadable: 0, cancelled: [], storageFailed: false });
+        if (alive) setState({ ready: true, active: null, unsent: [], unreadable: 0, cancelled: [], storageFailed: false, edits: [] });
         return;
       }
       try {
         await repo.purgeCancelled().catch(() => 0); // cancelled ones older than 7 days go when the app opens
         const listed = await repo.list();
         const recs = listed.flatMap((l) => (l.kind === 'ok' ? [l.record] : []));
+        const edits = drafts ? (await drafts.records().catch(() => [])).filter((r) => r.phase === 'editing') : [];
         if (!alive) return;
         setState({
           ready: true,
@@ -106,6 +111,7 @@ export function WorkoutsProvider({ children, userIdOverride, sendOverride }: { c
           unsent: recs.filter((r) => r.phase === 'finished').sort((x, y) => (x.endedAt ?? '').localeCompare(y.endedAt ?? '')),
           unreadable: listed.filter((l) => l.kind !== 'ok').length,
           cancelled: recs.filter((r) => r.phase === 'cancelled'),
+          edits,
         });
       } catch {
         // the storage did not answer: say so, never "no workouts"
@@ -115,7 +121,7 @@ export function WorkoutsProvider({ children, userIdOverride, sendOverride }: { c
     return () => {
       alive = false;
     };
-  }, [repo, tick]);
+  }, [repo, drafts, tick]);
   useEffect(() => onWorkouts(refresh), [refresh]);
 
   const sendNow = useCallback(async () => {
@@ -179,8 +185,8 @@ export function WorkoutsProvider({ children, userIdOverride, sendOverride }: { c
   }, []);
 
   const value = useMemo<WorkoutsState>(
-    () => ({ ...state, userId, repo, sending, trouble, durable: workoutStoreIsDurable, needsSignIn, reload: refresh, sendNow, retry }),
-    [state, userId, repo, sending, trouble, needsSignIn, refresh, sendNow, retry],
+    () => ({ ...state, userId, repo, drafts, sending, trouble, durable: workoutStoreIsDurable, needsSignIn, reload: refresh, sendNow, retry }),
+    [state, userId, repo, drafts, sending, trouble, needsSignIn, refresh, sendNow, retry],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -241,3 +241,38 @@ export function endsSupersetRound(w: StoredWorkout, exId: string): boolean {
   const g = w.exercises[i].supersetGroup;
   return g === null || w.exercises[i + 1]?.supersetGroup !== g;
 }
+
+// ---------------------------------------------------------------- editing a finished workout (L9)
+
+export const setWorkoutName = (w: StoredWorkout, name: string): StoredWorkout => ({ ...w, name });
+
+/** Date and time of a finished workout. The caller checks that the end is not before the start (`validateEdit`). */
+export const setWorkoutTimes = (w: StoredWorkout, startedAt: string, endedAt: string): StoredWorkout => ({ ...w, startedAt, endedAt });
+
+/** Takes a set out of a finished workout, ticked or not (the owner confirmed it). */
+export const removeSetForce = (w: StoredWorkout, exId: string, setId: string): StoredWorkout =>
+  mapExercise(w, exId, (e) => ({ ...e, sets: e.sets.filter((s) => s.id !== setId) }));
+
+export type SwapResult =
+  | { ok: true; next: StoredWorkout; weightsCleared: boolean }
+  /** A strength exercise cannot become a time exercise (or the other way): the sets would lose the number that makes them sets. */
+  | { ok: false; reason: 'kind' };
+
+/**
+ * Changes which exercise a recorded exercise was. The sets stay (same ids), so nothing is lost. When the new exercise reads
+ * its weight differently (barbell / one hand / body weight / assisted), the weights are NOT converted and not kept as if
+ * they meant the same: they become unknown (`null`), so they can never be mixed into another exercise's load or record.
+ */
+export function swapExerciseInEdit(w: StoredWorkout, exId: string, info: ExerciseInfo): SwapResult {
+  const e = w.exercises.find((x) => x.id === exId);
+  if (!e) return { ok: true, next: w, weightsCleared: false };
+  if (info.id === e.exerciseId) return { ok: true, next: w, weightsCleared: false };
+  if (kindOf(info.kind) !== e.kind) return { ok: false, reason: 'kind' };
+  const sameLoad = info.loadKind === e.loadKind;
+  const hadWeights = e.sets.some((s) => s.weight !== null);
+  const next = mapExercise(w, exId, (x) => ({
+    ...x, exerciseId: info.id, loadKind: info.loadKind, name: info.name,
+    sets: sameLoad ? x.sets : x.sets.map((s) => ({ ...s, weight: null })),
+  }));
+  return { ok: true, next, weightsCleared: !sameLoad && hadWeights };
+}

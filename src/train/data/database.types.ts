@@ -277,14 +277,14 @@ isOneToOne: false
                   ]
                 },"train_workouts": {
                   Row: {
-                    "created_at": string,"deleted_at": string | null,"deleted_by": string | null,"ended_at": string | null,"external_key": string | null,"id": string,"import_id": string | null,"last_change_id": string | null,"local_date": string,"name": string | null,"note": string | null,"revision": number,"routine_id": string | null,"session_rpe": number | null,"source": string,"started_at": string,"status": string,"updated_at": string,"user_id": string
+                    "created_at": string,"deleted_at": string | null,"deleted_by": string | null,"ended_at": string | null,"external_key": string | null,"id": string,"import_id": string | null,"last_change_id": string | null,"local_date": string,"name": string | null,"note": string | null,"original_ended_at": string | null,"original_started_at": string | null,"revision": number,"routine_id": string | null,"session_rpe": number | null,"source": string,"started_at": string,"status": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"deleted_at"?: string | null,"deleted_by"?: string | null,"ended_at"?: string | null,"external_key"?: string | null,"id": string,"import_id"?: string | null,"last_change_id"?: string | null,"local_date": string,"name"?: string | null,"note"?: string | null,"revision"?: number,"routine_id"?: string | null,"session_rpe"?: number | null,"source"?: string,"started_at": string,"status": string,"updated_at"?: string,"user_id"?: string
+                    "created_at"?: string,"deleted_at"?: string | null,"deleted_by"?: string | null,"ended_at"?: string | null,"external_key"?: string | null,"id": string,"import_id"?: string | null,"last_change_id"?: string | null,"local_date": string,"name"?: string | null,"note"?: string | null,"original_ended_at"?: string | null,"original_started_at"?: string | null,"revision"?: number,"routine_id"?: string | null,"session_rpe"?: number | null,"source"?: string,"started_at": string,"status": string,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "created_at"?: string,"deleted_at"?: string | null,"deleted_by"?: string | null,"ended_at"?: string | null,"external_key"?: string | null,"id"?: string,"import_id"?: string | null,"last_change_id"?: string | null,"local_date"?: string,"name"?: string | null,"note"?: string | null,"revision"?: number,"routine_id"?: string | null,"session_rpe"?: number | null,"source"?: string,"started_at"?: string,"status"?: string,"updated_at"?: string,"user_id"?: string
+                    "created_at"?: string,"deleted_at"?: string | null,"deleted_by"?: string | null,"ended_at"?: string | null,"external_key"?: string | null,"id"?: string,"import_id"?: string | null,"last_change_id"?: string | null,"local_date"?: string,"name"?: string | null,"note"?: string | null,"original_ended_at"?: string | null,"original_started_at"?: string | null,"revision"?: number,"routine_id"?: string | null,"session_rpe"?: number | null,"source"?: string,"started_at"?: string,"status"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {

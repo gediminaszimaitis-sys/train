@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { TrainSpan } from '../domain/hevy-overlap';
+import { withOriginalSpans, type TrainSpan } from '../domain/hevy-overlap';
 
 import { PAGE_SIZE } from '../domain/backup';
 import type { CatalogueEntry, ExistingState, Kind, SavePayload, ServerTotals } from '../domain/hevy-import';
@@ -87,9 +87,10 @@ export async function loadExisting(sb: SupabaseClient): Promise<Record<string, E
 
 /** The owner's own TRAIN workouts on the server (finished, not deleted): what a Hevy workout may overlap in time. */
 export async function loadTrainSpans(sb: SupabaseClient): Promise<TrainSpan[]> {
-  const rows = await readAll<{ id: string; name: string | null; started_at: string; ended_at: string | null }>((a, b) =>
-    sb.from('train_workouts_live').select('id,name,started_at,ended_at').eq('source', 'train').eq('status', 'done').order('id').range(a, b));
-  return rows.map((r) => ({ id: r.id, where: 'server' as const, name: r.name, startedAt: r.started_at, endedAt: r.ended_at }));
+  // The table itself, not the `_live` view: the view was made before the columns that remember the first time existed.
+  const rows = await readAll<{ id: string; name: string | null; started_at: string; ended_at: string | null; original_started_at: string | null; original_ended_at: string | null }>((a, b) =>
+    sb.from('train_workouts').select('id,name,started_at,ended_at,original_started_at,original_ended_at').eq('source', 'train').eq('status', 'done').is('deleted_at', null).order('id').range(a, b));
+  return withOriginalSpans(rows);
 }
 
 const optionOf = (e: ExerciseRow): ExerciseOption => ({ id: e.id, nameLt: e.name_lt, nameEn: e.name_en ?? null, category: e.category ?? null, aliases: [], kind: e.kind, loadKind: e.load_kind, own: e.user_id !== null });
