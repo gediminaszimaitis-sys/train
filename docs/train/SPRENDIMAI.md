@@ -266,3 +266,12 @@ Savininko bandymo rezultatai: iOS versija, kas patvirtinta „taip“, kas „ne
 - **Nustatymai treniruotėje (peržiūros pataisa).** Treniruotės ekranas poilsio laiką ir mygtukų žingsnį skaito iš serverio kopijos **su eilės pakeitimais viršuje** (`overlaySettings`), kaip ir Nustatymų ekranas; be ryšio pakeistas poilsis (pvz. 120 s) naudojamas iškart. Laikinas 90 s laikmatis iš PR #30 ir toliau pasitaiso į nustatytą laiką (abu e2e bandymai praeina). Tai vienintelė vieta, kur skaitomi nustatymai.
 - **Nepatvari saugykla.** Jei naršyklė nieko ilgam nelaiko (privatus režimas), prie laukiančių pakeitimų rodomas įspėjimas, kad jie dings uždarius programą.
 
+### TR-1.5 PR 3: treniruotės konfliktų ekranas
+- **Kada.** Serveris atsako `conflict` baigtai treniruotei (jis jau turi tą pačią treniruotę kitokią, pvz. kito įrenginio). Siuntimas nuo seno žymi ją „atmesta“ (kodas `conflict`) ir palieka telefone; dabar vietoj kodo rodomas konflikto ekranas: abi versijos (data, serijų ir pratimų skaičius) ir trys pasirinkimai. Nieko nekeičiama savaime, tik savininkui pasirinkus.
+- **Palikti mano.** Ta pati treniruotė, tie patys ID, naujas `change_id` ir `base_revision` = serverio revizija. Pirma serverio versija įrašoma telefone (30 d.), tik tada siunčiama mano.
+- **Palikti serverio.** Mano versija nesiunčiama; pirma įrašoma telefone (30 d.), tik tada pašalinama iš „neišsiųstų“.
+- **Palikti abi.** Prieš tai rodomas aiškus įspėjimas „Tą dieną (data) bus dvi treniruotės“ su abiejų eilutėmis; „Atgal“ nieko nekeičia. Patvirtinus mano versija tampa **atskira nauja treniruote** (visi ID nauji, `base_revision` = null): pavadinimas gauna priedą „(kopija po konflikto)“, o pastaba pradedama žyme, kad tai kopija po konflikto, todėl istorijoje abi aiškiai skiriasi. Tylaus dvigubinimo nėra: savininkas mato, kad bus dvi, ir abi skaičiuojamos kaip dvi treniruotės. Kopija sukuriama pirma, originalas pašalinamas tik po to.
+- **Atmesta versija 30 dienų.** Saugoma tame pačiame patvariame telefono duomenų bazės rakte `v.<naudotojas>.<raktas>` (`src/train/data/rejected-versions.ts`), rodoma „Atmestos treniruočių versijos“ su pavadinimu, data, „Laikoma iki …“, galima perskaityti ir nukopijuoti. Po 30 d. pašalinama pati; kito naudotojo nematyti.
+- **Migracijų nėra.** Naudojama ta pati `train_save_workout`; `SendState` gavo neprivalomą lauką `baseRevision` (senos įrašai skaitomi kaip `null`, formatas nekeistas).
+- **Neišbandyta.** iPhone ir tikras antras įrenginys: tik naršyklės testai su dirbtiniu konfliktu (PR 4 pridės lėktuvo režimą ir telefono žingsnius).
+

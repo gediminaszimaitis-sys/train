@@ -44,6 +44,8 @@ export type StoredExercise = {
 export type SendState = {
   /** Made when the workout is finished; every try sends this same id, so the server never counts it twice. */
   changeId: string;
+  /** The server's revision this send builds on: `null` for a workout the server has never seen; after a conflict "keep mine" it is the server's revision. */
+  baseRevision?: number | null;
   status: 'waiting' | 'rejected';
   /** Why the server did not take it (`conflict`, `deleted` or the database error code). */
   code: string | null;
@@ -192,7 +194,7 @@ export function cancelledExpired(w: StoredWorkout, now: Date): boolean {
 
 export type WorkoutPayload = {
   change_id: string;
-  base_revision: null;
+  base_revision: number | null;
   workout: {
     id: string; name: string | null; status: 'done'; started_at: string; ended_at: string; routine_id: string | null;
     session_rpe: number | null; note: string | null; source: 'train'; external_key: null; import_id: null;
@@ -217,7 +219,7 @@ export function toWorkoutPayload(w: StoredWorkout): WorkoutPayload {
       })),
     }));
   return {
-    change_id: w.send.changeId, base_revision: null,
+    change_id: w.send.changeId, base_revision: w.send.baseRevision ?? null,
     workout: {
       id: w.id, name: w.name.trim() === '' ? null : w.name.trim(), status: 'done', started_at: w.startedAt, ended_at: w.endedAt, routine_id: w.routineId,
       session_rpe: w.sessionRpe, note: w.note.trim() === '' ? null : w.note, source: 'train', external_key: null, import_id: null,
