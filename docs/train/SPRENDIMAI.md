@@ -171,6 +171,7 @@ Pradžia: `eatntrain` commit `88196ed` (0.1 karkasas). Čia įrašyk kiekvieną 
 | 2026-12-19 | `src/platform/exclusive.ts` (+ `.web.ts`), `clipboard.ts` (+ `.web.ts`) | Nauji: Web Locks (viena aktyvi treniruotė vienu metu) ir kopijavimas į iškarpinę už sąsajos |
 | 2026-12-19 | `playwright.config.ts`, `scripts/e2e-auth.mjs`, `.github/workflows/check.yml` | Bandymų ekranas `saugyklos-bandymas` (`EXPO_PUBLIC_TEST_HARNESS=1`); WebKit projektas CI |
 | 2026-12-21 | `package.json` | Skriptai `db:catalogue:check` (įtrauktas į `check`), `measure:catalogue`; `test:db` papildytas `test-db-catalogue.mjs` |
+| 2026-12-22 | `src/components/screen-state.tsx`, `src/i18n/lt.ts` | Nauja bendra būsena `kind="offline"` („Be ryšio“, užuomina, „Bandyti dar kartą“) ir tekstai `states.offlineTitle/offlineHint`: TR-1.5 PR 2, kad kiekvienas ekranas turėtų tą pačią „be ryšio“ būseną |
 
 ## TR-0.3 telefono bandymo rezultatai
 
@@ -252,4 +253,14 @@ Savininko bandymo rezultatai: iOS versija, kas patvirtinta „taip“, kas „ne
 - **Varnelė be skaičių nebėra tyli.** Jei praėjusio karto skaičiai dar kraunami, o kartojimų neįvesta, serija pažymima, kai tik jie atsiranda (prie serijos matoma „Kraunami praėjusio karto skaičiai…“, antras palietimas atšaukia; įvedus skaičių serija pažymima iškart). Jei skaičių nėra visai, prie pačios serijos rodoma „⚠ Pakartojimai – sveikas skaičius nuo 1“ ir atidaroma − / + juosta, kad kitas žingsnis būtų vienas palietimas.
 - Diagnostika: `e2e-auth/diag.ts` nepavykus laukimui išrašo ekrane rodytus būsenų užrašus ir ar `train_last_sets`, nustatymai ir istorija jau buvo nuskaityti paspaudimo metu; įjungta `rest-timer` ir `history` bandymuose.
 - Bendrų failų pakeitimų nėra.
+
+### TR-1.5 PR 2: pakeitimų eilė ir „be ryšio“ būsena
+
+- **Taisyklės kaip patvirtinta** (aukščiau „TR-1.5: bendri sprendimai“): redagavimas neužrakinamas; nesiųstas pakeitimas pakeičiamas naujesniu; išsiųstas be atsakymo lieka, naujas dedamas po juo ta pačia `base_revision` grandine; savo siuntimas niekada nerodomas kaip konfliktas.
+- **Išsaugojimas dabar yra įrašymas telefone.** „Išsaugoti“ rutinoje ar nustatymuose įrašo pakeitimą eilėje ir uždaro redaktorių iškart (dingo „Saugoma… / Neaišku, ar išsaugota / Bandyti dar kartą“ redaktoriuje). Siuntimas vyksta fone; būsena matoma sąraše („⏳ Laukia išsiuntimo“, „Siųsti dabar“). Taip viena nekintama taisyklė „pirma telefone“ galioja ir rutinoms.
+- **Redagavimas be ryšio leidžiamas.** Anksčiau be ryšio rutinos ir nustatymai buvo tik skaitomi. Dabar galima keisti iš telefono kopijos; pakeitimai laukia eilėje. Pavojus: kopija gali būti pasenusi, todėl tikras konfliktas galimas, ir jis sprendžiamas savininko pasirinkimu, o ne tyliai.
+- **Vienintelis užraktas:** rutina ar pratimo nustatymai, kurių pakeitimas laukia savininko pasirinkimo konflikte (kitaip naujas pakeitimas paslėptų neišspręstą konfliktą). Archyvuota rutina ar pašalintas įrašas: pakeitimas lieka eilėje kaip „atmestas“ su paaiškinimu ir mygtukais „Atmesti“.
+- **Kodėl nauja eilė, o ne `runSave`.** `save-flow.ts` `runSave` laikė vieną nesiųstą pakeitimą atmintyje redaktoriuje, kuris dingdavo uždarius ekraną ar perkrovus programą. Eilė tą patį daro patvariai ir keliems pakeitimams. `runSave` rutinoms ir nustatymams nebenaudojamas (lieka dokumentuotas kaip pirmtakas).
+- **Duomenų bazė.** Migracijų nėra, serverio funkcijos tos pačios.
+- **Bendri failai:** `src/components/screen-state.tsx` (naujas `kind="offline"`) ir `src/i18n/lt.ts` (`states.offlineTitle`, `states.offlineHint`). Užrašyta ir bendro karkaso lentelėje.
 

@@ -7,8 +7,8 @@
  */
 export type SaveResult = { result: 'saved' | 'duplicate' | 'conflict' | 'archived' | 'not_found'; revision: number | null; last_change_id: string | null };
 
-/** How an editor closed: saved (say so), `reread` (the server may have changed: read the list again), or nothing changed. */
-export type CloseOutcome = 'saved' | 'reread' | 'none';
+/** How an editor closed: written on the phone (`replaced`: it took the place of one not sent yet), `reread` (the server may have changed: read the list again), or nothing changed. */
+export type CloseOutcome = 'saved' | 'replaced' | 'reread' | 'none';
 
 type Revisioned<P> = { baseRevision: number | null; changeId: string; pending: P | null };
 

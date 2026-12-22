@@ -35,6 +35,21 @@ describe('ScreenState', () => {
     expect(screen.getByText(lt.states.errorCode('57014'))).toBeTruthy();
   });
 
+  it('offline: says there is no connection with a non-colour marker, the general hint, and retries on press', async () => {
+    const onRetry = jest.fn();
+    await render(<ScreenState kind="offline" onRetry={onRetry} />);
+    expect(screen.getByText(`⚠ ${lt.states.offlineTitle}`)).toBeTruthy();
+    expect(screen.getByText(lt.states.offlineHint)).toBeTruthy();
+    await fireEvent.press(screen.getByText(lt.states.retry));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('offline: a screen can say what exactly is missing; no retry button without a handler', async () => {
+    await render(<ScreenState kind="offline" hint="Šio ekrano kopijos nėra." />);
+    expect(screen.getByText('Šio ekrano kopijos nėra.')).toBeTruthy();
+    expect(screen.queryByText(lt.states.retry)).toBeNull();
+  });
+
   it('empty: shows title and hint', async () => {
     await render(<ScreenState kind="empty" title="Tuščia" hint="Užuomina" />);
     expect(screen.getByText('Tuščia')).toBeTruthy();

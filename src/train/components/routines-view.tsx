@@ -1,24 +1,21 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Screen } from '@/components/screen';
 import { ScreenState } from '@/components/screen-state';
-import { lt as sharedLt } from '@/i18n/lt';
 import { useTheme } from '@/theme/use-theme';
-import { describeError } from '../domain/db-error';
 import { formatVilniusDateTime, indexNames } from '../domain/history';
-import { newId } from '../domain/ids';
-import { activeRoutines, archivedRoutines, draftOf, emptyDraft, type Routine, type RoutineDraft } from '../domain/routines';
+import { inConflict, overlayRoutines, routineChain, type Entry } from '../domain/change-queue';
+import { activeRoutines, archivedRoutines, draftOf, emptyDraft, type Routine, type RoutineDraft, type SavePayload } from '../domain/routines';
+import { useChangeQueue } from '../data/change-queue';
 import { notifyChanged } from '../data/data-changed';
-import { DataError } from '../data/hevy-import-client';
-import { loadRoutinesData, setRoutineArchived, type RoutinesData } from '../data/routines-client';
+import { loadRoutinesData, type RoutinesData } from '../data/routines-client';
 import { takeRoutineSeed, type RoutineSeed } from '../data/routine-seed';
-import { withSaveLimit } from '../data/save-limit';
-import { getSupabase } from '../data/supabase';
 import { useCachedResource } from '../data/use-cached-resource';
 import { useLocalizedNames } from '../data/use-localized-names';
 import { trainLt as lt } from '../i18n/lt';
+import { PendingChanges } from './pending-changes';
 import { ReadError } from './read-error';
 import { RoutineEditor } from './routine-editor';
 import { Btn, Card, Muted, SectionTitle } from './ui';
@@ -31,13 +28,9 @@ export function RoutinesView() {
   const res = useCachedResource<RoutinesData>('routines', loadRoutinesData);
   const [editing, setEditing] = useState<Editing>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
-  /** An archive / restore whose answer did not arrive: the same change is sent again on "try again". */
-  const [unsure, setUnsure] = useState<{ routine: Routine; archived: boolean } | null>(null);
   /** A routine made from a workout waits for the list, so that it can be put at the end of it. */
   const [seed, setSeed] = useState<RoutineSeed | null>(null);
-  /** The change_id of an archive / restore, kept until it is answered, so a lost answer is not a conflict with itself. */
-  const ops = useRef(new Map<string, string>());
+  const queue = useChangeQueue();
 
   // A routine made from a workout waits here until this screen is shown.
   useFocusEffect(
@@ -49,7 +42,11 @@ export function RoutinesView() {
 
   const names = useMemo(() => indexNames(res.data?.names ?? []), [res.data]);
   const shownNames = useLocalizedNames(names);
-  const all = res.data?.routines ?? [];
+  // what the server last said, and the same with the owner's waiting changes on top (the phone shows what the owner did)
+  const server = useMemo(() => res.data?.routines ?? [], [res.data]);
+  const serverRevision = (id: string): number | null => server.find((r) => r.id === id)?.revision ?? null;
+  const overlay = useMemo(() => overlayRoutines(server, queue.doc, res.savedAt ?? new Date(0).toISOString()), [server, queue.doc, res.savedAt]);
+  const all = overlay.routines;
   const nextPosition = all.reduce((m, r) => Math.max(m, r.position + 1), 0);
   // A routine from a workout opens once the list was read from the server (it goes after the last routine). From then
   // on it is an ordinary open editor: losing the connection afterwards must not close it or change its draft.
@@ -60,30 +57,23 @@ export function RoutinesView() {
   }
 
   async function archive(r: Routine, archived: boolean) {
-    const sb = getSupabase();
-    if (!sb) return;
-    const key = `${r.id}:${archived}:${r.revision}`;
-    const changeId = ops.current.get(key) ?? newId();
-    ops.current.set(key, changeId);
-    setBusyId(r.id);
     setMessage(null);
-    try {
-      const a = await withSaveLimit(setRoutineArchived(sb, r.id, r.revision, changeId, archived));
-      if (a.result === 'conflict') setMessage(lt.rout.conflictTitle + '. ' + lt.hist.refreshing);
-      ops.current.delete(key);
-      setUnsure(null);
-    } catch (e) {
-      if (!(e instanceof DataError) || e.network) {
-        setUnsure({ routine: r, archived });
-      } else {
-        const code = describeError(e).code;
-        setMessage('⚠ ' + lt.rout.failed + (code ? ` ${sharedLt.states.errorCode(code)}` : ''));
-      }
-    } finally {
-      setBusyId(null);
-      notifyChanged('routines');
-    }
+    const out = await queue.enqueueArchive(r.id, archived, serverRevision(r.id) ?? 0);
+    if (out === 'storageFailed') setMessage('⚠ ' + lt.queue.noStorage);
+    else if (out === 'blocked') setMessage('⚠ ' + lt.queue.blocked);
   }
+
+  const describe = (e: Entry) => {
+    const p = e.payload as SavePayload;
+    const theirsRoutine = server.find((r) => r.id === e.target) ?? null;
+    return {
+      title: e.kind === 'archive' ? (all.find((r) => r.id === e.target)?.name ?? lt.rout.title) : p.routine.name || lt.rout.title,
+      conflictTitle: lt.rout.conflictTitle, conflictBody: lt.rout.conflictBody, mineLabel: lt.rout.mine, theirsLabel: lt.rout.theirs,
+      keepMine: lt.rout.keepMine, keepTheirs: lt.rout.keepTheirs,
+      mine: e.kind === 'archive' ? (all.find((r) => r.id === e.target)?.archived_at ? lt.rout.archive : lt.rout.restore) : lt.rout.versionLine(p.routine.name, exLine(p.exercises.map((x) => ({ exercise_id: x.exercise_id, sets: x.sets })), shownNames)),
+      theirs: theirsRoutine ? lt.rout.versionLine(theirsRoutine.name, exLine(theirsRoutine.exercises, shownNames)) : null,
+    };
+  };
 
   if (editing) {
     return (
@@ -92,13 +82,15 @@ export function RoutinesView() {
           key={editing.key}
           initial={editing.draft}
           original={editing.original}
+          serverRevision={serverRevision(editing.draft.id)}
           names={names}
           notes={editing.notes}
           onClose={(outcome) => {
             setEditing(null);
             setSeed(null);
-            if (outcome === 'saved') setMessage(lt.rout.saved);
-            if (outcome !== 'none') notifyChanged('routines');
+            if (outcome === 'saved') setMessage(lt.queue.savedOnPhone);
+            if (outcome === 'replaced') setMessage(lt.queue.savedOnPhoneReplaced);
+            if (outcome === 'reread') notifyChanged('routines');
           }}
         />
       </Screen>
@@ -132,10 +124,7 @@ export function RoutinesView() {
         {res.phase === 'error' ? (
           <ReadError onRetry={res.refresh} info={res.errorInfo ?? undefined} />
         ) : (
-          <>
-            <ScreenState kind="empty" title={'⚠ ' + lt.hist.noConnTitle} hint={lt.hist.noConnHint} />
-            <Btn label={lt.hist.retry} onPress={res.refresh} />
-          </>
+          <ScreenState kind="offline" onRetry={res.refresh} />
         )}
       </Screen>
     );
@@ -143,24 +132,25 @@ export function RoutinesView() {
 
   const active = activeRoutines(all);
   const archived = archivedRoutines(all);
-  const can = res.canChange;
-  const locked = busyId !== null;
+  const can = true;
+  const stuck = (id: string) => inConflict(queue.doc, routineChain(id));
   const when = res.savedAt ? formatVilniusDateTime(res.savedAt) : '';
 
   const row = (r: Routine, isArchived: boolean) => (
     <Card key={r.id} label={r.name}>
       <Text style={[styles.h, { color: colors.text }]}>{r.name}</Text>
       <Muted>{lt.rout.exercises(r.exercises.length)}</Muted>
+      {overlay.waiting.has(r.id) ? <Muted>{'⏳ ' + lt.queue.waitingBadge}</Muted> : null}
       {r.exercises.map((e) => (
         <Text key={e.id} style={{ color: colors.text }}>{`${shownNames.get(e.exercise_id)?.name ?? lt.hist.unknownExercise} · ${lt.rout.sets(e.sets)}`}</Text>
       ))}
       <View style={styles.row}>
         {isArchived ? (
-          <Btn label={lt.rout.restore} accessibilityLabel={`${lt.rout.restore}: ${r.name}`} disabled={!can || locked} onPress={() => void archive(r, false)} grow />
+          <Btn label={lt.rout.restore} accessibilityLabel={`${lt.rout.restore}: ${r.name}`} disabled={!can || stuck(r.id)} onPress={() => void archive(r, false)} grow />
         ) : (
           <>
-            <Btn label={lt.rout.edit} accessibilityLabel={`${lt.rout.edit}: ${r.name}`} disabled={!can || locked} onPress={() => setEditing({ draft: draftOf(r), original: r, notes: [], key: r.id + r.revision })} grow />
-            <Btn label={lt.rout.archive} accessibilityLabel={`${lt.rout.archive}: ${r.name}`} disabled={!can || locked} onPress={() => void archive(r, true)} grow />
+            <Btn label={lt.rout.edit} accessibilityLabel={`${lt.rout.edit}: ${r.name}`} disabled={!can || stuck(r.id)} onPress={() => setEditing({ draft: draftOf(r), original: r, notes: [], key: r.id + r.revision })} grow />
+            <Btn label={lt.rout.archive} accessibilityLabel={`${lt.rout.archive}: ${r.name}`} disabled={!can || stuck(r.id)} onPress={() => void archive(r, true)} grow />
           </>
         )}
       </View>
@@ -173,22 +163,9 @@ export function RoutinesView() {
       <Muted>{res.fromPhone || res.refreshFailed ? '⚠ ' + lt.hist.fromPhone(when) : lt.hist.fresh(when)}</Muted>
       {res.refreshFailed ? <Muted>{'⚠ ' + lt.hist.refreshFailed}</Muted> : null}
       {res.saveFailed ? <Muted>{'⚠ ' + lt.hist.saveFailed}</Muted> : null}
-      {!can ? (
-        <Card label={lt.rout.offlineTitle}>
-          <Text accessibilityRole="alert" style={[styles.h, { color: colors.text }]}>{'⚠ ' + lt.rout.offlineTitle}</Text>
-          <Muted>{lt.rout.offlineBody}</Muted>
-          <Btn label={lt.hist.retry} onPress={res.refresh} />
-        </Card>
-      ) : null}
-      {unsure ? (
-        <Card label={lt.rout.unsureTitle}>
-          <Text accessibilityRole="alert" style={[styles.h, { color: colors.danger }]}>{'⚠ ' + lt.rout.unsureTitle + ': ' + unsure.routine.name}</Text>
-          <Muted>{lt.rout.unsureBody}</Muted>
-          <Btn label={lt.rout.unsureRetry} variant="primary" disabled={locked} onPress={() => void archive(unsure.routine, unsure.archived)} />
-        </Card>
-      ) : null}
+      <PendingChanges scope="routines" describe={describe} />
       {message ? <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>{message}</Text> : null}
-      <Btn label={lt.rout.create} icon="add" variant="primary" size={56} disabled={!can || locked} onPress={() => setEditing({ draft: emptyDraft(nextPosition), original: null, notes: [], key: 'new' + Date.now() })} />
+      <Btn label={lt.rout.create} icon="add" variant="primary" size={56} disabled={!can} onPress={() => setEditing({ draft: emptyDraft(nextPosition), original: null, notes: [], key: 'new' + Date.now() })} />
       {active.length === 0 ? <ScreenState kind="empty" title={lt.rout.emptyTitle} hint={lt.rout.emptyHint} /> : active.map((r) => row(r, false))}
       {archived.length > 0 ? (
         <>
@@ -204,3 +181,8 @@ const styles = StyleSheet.create({
   h: { fontSize: 17, fontWeight: '700' },
   row: { flexDirection: 'row', gap: 8 },
 });
+
+const exLine = (list: { exercise_id: string; sets: number | null }[], names: Map<string, { name: string }>): string =>
+  list.length === 0
+    ? lt.rout.noneExercises
+    : list.map((e) => `${names.get(e.exercise_id)?.name ?? lt.hist.unknownExercise}${e.sets === null ? '' : ` ×${e.sets}`}`).join(', ');
