@@ -3,10 +3,13 @@ import { Text, View } from 'react-native';
 
 import { copyText } from '@/platform/clipboard';
 import { useTheme } from '@/theme/use-theme';
-import { formatVilniusDateTime } from '../domain/history';
+import { formatVilniusDateTime, type ExerciseName } from '../domain/history';
+import { draftFromDetail, finalizeEdit } from '../domain/workout-edit-flow';
+import { loadExerciseNames } from '../data/history-client';
+import { useCachedResource } from '../data/use-cached-resource';
 import { countDone, recordText, type StoredWorkout } from '../domain/workout-record';
 import { useRejectedVersions } from '../data/rejected-versions';
-import { expiresOn } from '../domain/workout-conflict';
+import { expiresOn, restoredCopy, type RejectedVersion } from '../domain/workout-conflict';
 import { useWorkoutsOptional } from '../data/workouts';
 import { WorkoutConflict } from './workout-conflict';
 import { useRouter } from 'expo-router';
@@ -65,7 +68,30 @@ function RejectedList({ userId }: { userId: string | null }) {
   const { colors } = useTheme();
   const list = useRejectedVersions(userId);
   const [copied, setCopied] = useState<string | null>(null);
+  const ws = useWorkoutsOptional();
+  const names = useCachedResource<ExerciseName[]>('exercises', loadExerciseNames);
+  const [ask, setAsk] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ key: string; text: string } | null>(null);
   if (list.length === 0) return null;
+  const restore = async (v: RejectedVersion) => {
+    if (!ws?.repo || !ws.userId) return;
+    const marks = { nameSuffix: lt.conflict.copyNameSuffix, notePrefix: lt.conflict.copyNote };
+    let base: StoredWorkout | null = null;
+    if (v.record) base = v.record.send ? v.record : finalizeEdit({ ...v.record, phase: 'editing' }, null);
+    else if (v.detail) {
+      const byId = new Map((names.data ?? []).map((n) => [n.id, n]));
+      const built = draftFromDetail(v.detail, ws.userId, (id) => { const n = byId.get(id); return n ? { name: n.name, kind: n.kind, loadKind: n.loadKind } : undefined; });
+      if (!built.ok) return setMsg({ key: v.key, text: lt.conflict.restoreBlocked });
+      base = finalizeEdit(built.draft, null);
+    }
+    if (!base) return;
+    const made = await ws.repo.create(restoredCopy(base, marks));
+    setAsk(null);
+    if (!made.ok) return setMsg({ key: v.key, text: lt.conflict.restoreFailed });
+    setMsg({ key: v.key, text: lt.conflict.restored });
+    ws.reload();
+    void ws.sendNow();
+  };
   return (
     <View style={{ gap: 8 }}>
       <SectionTitle>{lt.conflict.rejectedTitle}</SectionTitle>
@@ -76,6 +102,18 @@ function RejectedList({ userId }: { userId: string | null }) {
           <Text style={{ color: colors.text }}>{lt.conflict.line(v.summary.name, formatVilniusDateTime(v.summary.startedAt))}</Text>
           <Muted>{lt.work.rowSub(v.summary.sets, v.summary.exercises)}</Muted>
           <Muted>{lt.conflict.until(expiresOn(v))}</Muted>
+          {v.record || v.detail ? (
+            ask === v.key ? (
+              <View style={{ gap: 6 }}>
+                <Text accessibilityRole="alert" style={{ color: colors.text, fontWeight: '700' }}>{'⚠ ' + lt.conflict.restoreAsk}</Text>
+                <Btn label={lt.conflict.restoreYes} variant="primary" onPress={() => void restore(v)} />
+                <Btn label={lt.conflict.restoreNo} onPress={() => setAsk(null)} />
+              </View>
+            ) : (
+              <Btn label={lt.conflict.restore} onPress={() => { setMsg(null); setAsk(v.key); }} />
+            )
+          ) : null}
+          {msg && msg.key === v.key ? <Text accessibilityRole="alert" style={{ color: colors.text }}>{msg.text}</Text> : null}
           <Btn label={lt.work.copy} onPress={() => void copyText(v.text).then((ok) => setCopied(ok ? v.key : null))} />
           {copied === v.key ? <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>{lt.work.copied}</Text> : <Text selectable style={{ color: colors.textMuted, fontSize: 12 }}>{v.text}</Text>}
         </Card>

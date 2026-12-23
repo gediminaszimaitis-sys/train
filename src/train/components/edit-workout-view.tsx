@@ -10,6 +10,8 @@ import { getSupabase } from '../data/supabase';
 import { useCachedResource } from '../data/use-cached-resource';
 import { usePrefs } from '../data/prefs';
 import { useWorkouts } from '../data/workouts';
+import { useChangeQueueOptional } from '../data/change-queue';
+import { pendingDeletes } from '../domain/change-queue';
 import { useSession } from '../data/use-session-store';
 import { WorkoutSession } from '../data/workout-session';
 import { discardEdit, openEdit, saveEdit, type OpenOutcome } from '../data/workout-edit-store';
@@ -39,6 +41,8 @@ export function EditWorkoutView({ id }: { id: string }) {
   const [outcome, setOutcome] = useState<OpenOutcome | 'loading'>('loading');
   const [attempt, setAttempt] = useState(0);
   const router = useRouter();
+  const queue = useChangeQueueOptional();
+  const pendingDelete = !!queue && pendingDeletes(queue.doc).workouts.get(id) === true;
   const repo = ws.repo;
   const drafts = ws.drafts;
   const userId = ws.userId;
@@ -76,6 +80,7 @@ export function EditWorkoutView({ id }: { id: string }) {
   };
   const back = <Btn label={lt.edit.back} icon="chevron-back" onPress={() => router.navigate('/train/istorija')} style={styles.back} />;
 
+  if (pendingDelete) return <View style={styles.gap}>{back}<ScreenState kind="empty" title={'⚠ ' + lt.edit.deletedTitle} hint={lt.edit.deletedBody} /></View>;
   if (!ws.ready || outcome === 'loading' || !namesReady) return <View style={styles.gap}>{back}<ScreenState kind="loading" /></View>;
   if (!haveNames && outcome.kind !== 'ok') {
     return (

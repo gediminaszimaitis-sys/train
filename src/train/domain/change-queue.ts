@@ -16,7 +16,7 @@ import type { SettingsPayload, SettingsRow } from './exercise-settings';
 import type { Routine, SavePayload } from './routines';
 import type { SaveResult } from './save-flow';
 
-export type EntryKind = 'routine' | 'archive' | 'settings';
+export type EntryKind = 'routine' | 'archive' | 'settings' | 'wdelete' | 'cdelete';
 export type EntryState =
   /** Not sent yet: the server has never seen it. */
   | 'unsent'
@@ -28,7 +28,9 @@ export type EntryState =
   | 'failed';
 
 export type ArchivePayload = { id: string; change_id: string; base_revision: number; archived: boolean };
-export type Payload = SavePayload | SettingsPayload | ArchivePayload;
+/** Delete (`deleted: true`) or restore a finished workout (`wdelete`) or a cardio record (`cdelete`). */
+export type DeletePayload = { id: string; change_id: string; base_revision: number; deleted: boolean };
+export type Payload = SavePayload | SettingsPayload | ArchivePayload | DeletePayload;
 
 export type Entry = {
   /** The change_id of the payload. */
@@ -37,6 +39,8 @@ export type Entry = {
   chain: string;
   /** For showing: the routine's or the exercise's id. */
   target: string;
+  /** For showing a delete or restore while it waits (name and date): the list it came from may not have the record any more. */
+  label?: string;
   state: EntryState;
   payload: Payload;
   createdAt: string;
@@ -57,6 +61,10 @@ export const emptyQueue = (): QueueDoc => ({ format: 1, entries: [], known: {} }
 
 export const routineChain = (routineId: string): string => `r:${routineId}`;
 export const settingsChain = (exerciseId: string): string => `s:${exerciseId}`;
+export const workoutChain = (workoutId: string): string => `w:${workoutId}`;
+export const cardioChain = (cardioId: string): string => `c:${cardioId}`;
+
+export const isDeleteKind = (k: EntryKind): boolean => k === 'wdelete' || k === 'cdelete';
 
 export const baseOf = (e: Entry): number | null => {
   const p = e.payload as { base_revision: number | null };
@@ -86,7 +94,7 @@ export function baseForNew(q: QueueDoc, chain: string, serverRevision: number | 
 export function replacesLast(q: QueueDoc, chain: string, kind: EntryKind): boolean {
   const waiting = chainOf(q.entries, chain);
   const last = waiting[waiting.length - 1];
-  return !!last && last.kind === kind && kind !== 'archive' && (last.state === 'unsent' || last.state === 'failed');
+  return !!last && last.kind === kind && kind !== 'archive' && !isDeleteKind(kind) && (last.state === 'unsent' || last.state === 'failed');
 }
 
 /** A chain whose last change is waiting for the owner's choice: new changes to it are not taken (the choice comes first). */
@@ -97,14 +105,14 @@ export const inConflict = (q: QueueDoc, chain: string): boolean => chainOf(q.ent
  * an unsent change was replaced. A chain in conflict takes nothing (returns the queue as it is, `taken: false`).
  */
 export function enqueue(
-  q: QueueDoc, input: { kind: EntryKind; chain: string; target: string; serverRevision: number | null; createdAt: string; newId: () => string;
+  q: QueueDoc, input: { kind: EntryKind; chain: string; target: string; label?: string; serverRevision: number | null; createdAt: string; newId: () => string;
     make: (base: number | null, changeId: string) => Payload },
 ): { queue: QueueDoc; taken: boolean; replaced: boolean } {
   if (inConflict(q, input.chain)) return { queue: q, taken: false, replaced: false };
   const replacing = replacesLast(q, input.chain, input.kind);
   const base = baseForNew(q, input.chain, input.serverRevision, replacing);
   const changeId = input.newId();
-  const entry: Entry = { id: changeId, kind: input.kind, chain: input.chain, target: input.target, state: 'unsent', payload: input.make(base, changeId), createdAt: input.createdAt };
+  const entry: Entry = { id: changeId, kind: input.kind, chain: input.chain, target: input.target, ...(input.label ? { label: input.label } : {}), state: 'unsent', payload: input.make(base, changeId), createdAt: input.createdAt };
   if (!replacing) return { queue: { ...q, entries: [...q.entries, entry] }, taken: true, replaced: false };
   const last = lastIndex(q.entries, input.chain);
   const entries = q.entries.slice();
@@ -268,4 +276,20 @@ export function overlaySettings(rows: SettingsRow[], q: QueueDoc): { rows: Setti
     });
   }
   return { rows: [...out.values()], waiting };
+}
+
+// ------------------------------------------------------------------------------------------------ deleted and restored records
+
+/**
+ * What the waiting delete / restore changes say about each record: `true` = it will be deleted, `false` = it will be back.
+ * The last change of a chain wins. Lists hide a record that waits to be deleted and show it as "restoring" when it waits to come back.
+ */
+export function pendingDeletes(q: QueueDoc): { workouts: Map<string, boolean>; cardio: Map<string, boolean> } {
+  const workouts = new Map<string, boolean>();
+  const cardio = new Map<string, boolean>();
+  for (const e of q.entries) {
+    if (e.kind === 'wdelete') workouts.set(e.target, (e.payload as DeletePayload).deleted);
+    else if (e.kind === 'cdelete') cardio.set(e.target, (e.payload as DeletePayload).deleted);
+  }
+  return { workouts, cardio };
 }

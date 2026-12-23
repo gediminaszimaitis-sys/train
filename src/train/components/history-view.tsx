@@ -1,4 +1,5 @@
 import { UnsentWorkouts } from './unsent-workouts';
+import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -104,6 +105,7 @@ function Calendar({ rows, year, month, day, onDay }: { rows: HistoryRow[]; year:
 export function HistoryView() {
   const { colors } = useTheme();
   const h = useHistory();
+  const router = useRouter();
   const shownNames = useLocalizedNames(h.names);
   const [open, setOpen] = useState<HistoryRow | null>(null);
   const [mode, setMode] = useState<'list' | 'calendar'>('list');
@@ -151,6 +153,7 @@ export function HistoryView() {
       <Screen title={lt.screens.history.title}>
         <ScreenState kind="empty" title={lt.hist.emptyTitle} hint={lt.hist.emptyHint} />
         <Btn label={lt.hist.refresh} onPress={h.refresh} />
+        <Btn label={lt.del.open} icon="trash-outline" size={MIN_TOUCH} onPress={() => router.navigate('/train/istrintos')} />
       </Screen>
     );
   }
@@ -163,6 +166,7 @@ export function HistoryView() {
     <Screen title={lt.screens.history.title}>
       <View style={styles.gap}>
         <UnsentWorkouts />
+        <Btn label={lt.del.open} icon="trash-outline" size={MIN_TOUCH} onPress={() => router.navigate('/train/istrintos')} style={styles.back} />
         <Muted>{status}</Muted>
         {h.refreshing && stale ? <Muted>{lt.hist.refreshing}</Muted> : null}
         {h.saveFailed ? <Muted>{'⚠ ' + lt.hist.saveFailed}</Muted> : null}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { authStorage } from '@/platform/auth-storage';
 import { localStore } from '@/platform/local-store';
@@ -9,6 +9,8 @@ import { isOnline, onOnline } from '@/platform/network';
 import { storedUserId } from '../domain/auth';
 import { describeError, type ErrorInfo } from '../domain/db-error';
 import { indexNames, type Detail, type ExerciseName, type HistoryRow, type NameIndex } from '../domain/history';
+import { hideDeleted } from '../domain/deleted';
+import { useChangeQueueOptional } from './change-queue';
 import { onChanged } from './data-changed';
 import { copyKey, detailName, purgeOtherUsers, readCopy, writeCopy } from './history-cache';
 import { loadDetail, refreshHistory, withTimeout } from './history-client';
@@ -117,7 +119,10 @@ export function useHistory(store: LocalStore = localStore): HistoryData {
   const refresh = useCallback(() => setTick((t) => t + 1), []);
   useEffect(() => onOnline(refresh), [refresh]);
   useEffect(() => onChanged((t) => (t === 'history' ? refresh() : undefined)), [refresh]);
-  return { ...state, refresh };
+  // what waits to be deleted is already gone from the list (also without a connection)
+  const queue = useChangeQueueOptional();
+  const rows = useMemo(() => (queue ? hideDeleted(state.rows, queue.doc) : state.rows), [state.rows, queue]);
+  return { ...state, rows, refresh };
 }
 
 export type DetailState =

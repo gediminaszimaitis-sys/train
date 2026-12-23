@@ -142,3 +142,24 @@ test('keep both: first says that day will have two workouts; only then the phone
   const { data: sets } = await admin.from('train_sets').select('id').eq('user_id', userId).is('deleted_at', null);
   expect((sets ?? []).length).toBeGreaterThanOrEqual(3); // the server's set and the copy's two, none doubled silently into one workout
 });
+
+test('restore the rejected version: it becomes a NEW workout marked as a copy; the server\'s own is not touched', async ({ page }) => {
+  await signIn(page);
+  const before = await rows();
+  await makeConflict(page);
+  const mid = await rows();
+  await btn(page, lt.conflict.keepTheirs).click();
+  await expect(page.getByText(lt.conflict.sideMine)).toBeVisible();
+  await btn(page, lt.conflict.restore).click();
+  await expect(page.getByText('⚠ ' + lt.conflict.restoreAsk)).toBeVisible();
+  expect(await rows()).toEqual(mid); // asking is not doing
+  await btn(page, lt.conflict.restoreYes).click();
+  await expect.poll(async () => (await rows()).length, { timeout: 20_000 }).toBe(mid.length + 1);
+  const after = await rows();
+  const copy = after.find((r) => !mid.some((m) => m.id === r.id))!;
+  expect(copy.name ?? '').toContain(lt.conflict.copyNameSuffix.trim());
+  expect(copy.note ?? '').toContain(lt.conflict.copyNote);
+  const theirs = after.find((r) => !before.some((b) => b.id === r.id) && r.id !== copy.id)!;
+  expect(theirs.name).toBe(SERVER_NAME);
+  expect(theirs.revision).toBe(1); // untouched
+});
