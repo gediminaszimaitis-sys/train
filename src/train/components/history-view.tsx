@@ -17,6 +17,7 @@ import { trainLt as lt } from '../i18n/lt';
 import { useLocalizedNames } from '../data/use-localized-names';
 import { ReadError } from './read-error';
 import { HistoryDetail } from './history-detail';
+import { HistoryPending } from './deleted-view';
 import { Btn, Chip, Muted, SectionTitle } from './ui';
 
 const PAGE = 40;
@@ -153,6 +154,7 @@ export function HistoryView() {
       <Screen title={lt.screens.history.title}>
         <ScreenState kind="empty" title={lt.hist.emptyTitle} hint={lt.hist.emptyHint} />
         <Btn label={lt.hist.refresh} onPress={h.refresh} />
+        <Btn label={lt.cardio.add} icon="add" size={MIN_TOUCH} onPress={() => router.navigate('/train/kardio')} />
         <Btn label={lt.del.open} icon="trash-outline" size={MIN_TOUCH} onPress={() => router.navigate('/train/istrintos')} />
       </Screen>
     );
@@ -166,6 +168,8 @@ export function HistoryView() {
     <Screen title={lt.screens.history.title}>
       <View style={styles.gap}>
         <UnsentWorkouts />
+        <HistoryPending scope="cardio" />
+        <Btn label={lt.cardio.add} icon="add" size={MIN_TOUCH} onPress={() => router.navigate('/train/kardio')} style={styles.back} />
         <Btn label={lt.del.open} icon="trash-outline" size={MIN_TOUCH} onPress={() => router.navigate('/train/istrintos')} style={styles.back} />
         <Muted>{status}</Muted>
         {h.refreshing && stale ? <Muted>{lt.hist.refreshing}</Muted> : null}

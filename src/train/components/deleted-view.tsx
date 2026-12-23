@@ -12,6 +12,7 @@ import { useHistory } from '../data/use-history';
 import { deletedList, type DeletedItem } from '../domain/deleted';
 import { formatVilniusDateTime, indexNames, type ExerciseName } from '../domain/history';
 import { trainLt as lt } from '../i18n/lt';
+import type { Entry } from '../domain/change-queue';
 import { PendingChanges } from './pending-changes';
 import { Btn, Card, Muted } from './ui';
 
@@ -49,20 +50,12 @@ export function DeletedView() {
     else if (out === 'blocked') setMessage('⚠ ' + lt.queue.blocked);
   }
 
-  const describe = (e: { target: string; kind: string; label?: string }) => ({
-    title: e.label ?? lt.del.title,
-    conflictTitle: lt.del.conflictTitle, conflictBody: lt.del.conflictBody, mineLabel: lt.del.mine, theirsLabel: lt.del.theirs,
-    keepMine: lt.del.keepMine, keepTheirs: lt.del.keepTheirs,
-    mine: `${e.label ?? ''} · ${(e as { payload?: { deleted?: boolean } }).payload?.deleted ? lt.del.wantDelete : lt.del.wantRestore}`,
-    theirs: lt.del.theirsText,
-  });
-
   return (
     <View style={styles.gap}>
       {back}
       <Muted>{lt.del.hint}</Muted>
       {res.phase !== 'ready' || res.fromPhone ? <Muted>{'⚠ ' + lt.del.fromPhone(res.savedAt ? formatVilniusDateTime(res.savedAt) : '')}</Muted> : null}
-      <PendingChanges scope="history" describe={describe as never} />
+      <HistoryPending />
       {message ? <Text accessibilityRole="alert" style={{ color: colors.danger, fontWeight: '700' }}>{message}</Text> : null}
       {list.length === 0 ? <ScreenState kind="empty" title={lt.del.emptyTitle} hint={lt.del.emptyHint} /> : null}
       {list.map((v) => (
@@ -84,3 +77,18 @@ const styles = StyleSheet.create({
   back: { alignSelf: 'flex-start' },
   h: { fontSize: 17, fontWeight: '700' },
 });
+
+/** Waiting deletes and restores (`scope="history"`) or cardio changes (`scope="cardio"`): what still has to reach the server, and any conflict or refusal. */
+export function HistoryPending({ scope = 'history' }: { scope?: 'history' | 'cardio' }) {
+  const describe = (e: Entry) => {
+    const p = e.payload as { deleted?: boolean };
+    return {
+      title: e.label ?? lt.del.title,
+      conflictTitle: lt.del.conflictTitle, conflictBody: lt.del.conflictBody, mineLabel: lt.del.mine, theirsLabel: lt.del.theirs,
+      keepMine: e.kind === 'cardio' ? lt.cardio.keepMine : lt.del.keepMine, keepTheirs: lt.del.keepTheirs,
+      mine: `${e.label ?? ''} · ${e.kind === 'cardio' ? lt.cardio.wantSave : p.deleted ? lt.del.wantDelete : lt.del.wantRestore}`,
+      theirs: lt.del.theirsText,
+    };
+  };
+  return <PendingChanges scope={scope} describe={describe} />;
+}

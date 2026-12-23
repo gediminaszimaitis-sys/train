@@ -12,11 +12,12 @@
  *    unconfirmed changes, that change is confirmed and the next one is sent on top of it, without asking the owner.
  * A real conflict (someone else changed it) keeps the owner's version in the queue until the owner chooses.
  */
+import type { CardioRecord } from './cardio';
 import type { SettingsPayload, SettingsRow } from './exercise-settings';
 import type { Routine, SavePayload } from './routines';
 import type { SaveResult } from './save-flow';
 
-export type EntryKind = 'routine' | 'archive' | 'settings' | 'wdelete' | 'cdelete';
+export type EntryKind = 'routine' | 'archive' | 'settings' | 'wdelete' | 'cdelete' | 'cardio';
 export type EntryState =
   /** Not sent yet: the server has never seen it. */
   | 'unsent'
@@ -30,7 +31,9 @@ export type EntryState =
 export type ArchivePayload = { id: string; change_id: string; base_revision: number; archived: boolean };
 /** Delete (`deleted: true`) or restore a finished workout (`wdelete`) or a cardio record (`cdelete`). */
 export type DeletePayload = { id: string; change_id: string; base_revision: number; deleted: boolean };
-export type Payload = SavePayload | SettingsPayload | ArchivePayload | DeletePayload;
+/** Cardio on its own, new or changed (`train_save_cardio`). */
+export type CardioPayload = { change_id: string; base_revision: number | null; cardio: CardioRecord };
+export type Payload = SavePayload | SettingsPayload | ArchivePayload | DeletePayload | CardioPayload;
 
 export type Entry = {
   /** The change_id of the payload. */
@@ -292,4 +295,11 @@ export function pendingDeletes(q: QueueDoc): { workouts: Map<string, boolean>; c
     else if (e.kind === 'cdelete') cardio.set(e.target, (e.payload as DeletePayload).deleted);
   }
   return { workouts, cardio };
+}
+
+/** The newest waiting version of each cardio record that is being added or changed (a delete after it hides it, see `pendingDeletes`). */
+export function pendingCardio(q: QueueDoc): Map<string, CardioRecord> {
+  const out = new Map<string, CardioRecord>();
+  for (const e of q.entries) if (e.kind === 'cardio') out.set(e.target, (e.payload as CardioPayload).cardio);
+  return out;
 }

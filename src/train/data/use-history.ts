@@ -9,6 +9,7 @@ import { isOnline, onOnline } from '@/platform/network';
 import { storedUserId } from '../domain/auth';
 import { describeError, type ErrorInfo } from '../domain/db-error';
 import { indexNames, type Detail, type ExerciseName, type HistoryRow, type NameIndex } from '../domain/history';
+import { overlayCardioRows } from '../domain/cardio-overlay';
 import { hideDeleted } from '../domain/deleted';
 import { useChangeQueueOptional } from './change-queue';
 import { onChanged } from './data-changed';
@@ -121,7 +122,7 @@ export function useHistory(store: LocalStore = localStore): HistoryData {
   useEffect(() => onChanged((t) => (t === 'history' ? refresh() : undefined)), [refresh]);
   // what waits to be deleted is already gone from the list (also without a connection)
   const queue = useChangeQueueOptional();
-  const rows = useMemo(() => (queue ? hideDeleted(state.rows, queue.doc) : state.rows), [state.rows, queue]);
+  const rows = useMemo(() => (queue ? hideDeleted(overlayCardioRows(state.rows, queue.doc), queue.doc) : state.rows), [state.rows, queue]);
   return { ...state, rows, refresh };
 }
 
@@ -178,5 +179,7 @@ export function useDetail({ kind, id }: Pick<HistoryRow, 'kind' | 'id'>, store: 
     setState({ phase: 'loading' });
     setTick((t) => t + 1);
   }, []);
+  // A change that reached the server (the queue says so) is read again without blanking what is on screen.
+  useEffect(() => onChanged((t) => (t === 'history' ? setTick((x) => x + 1) : undefined)), []);
   return { ...state, retry };
 }

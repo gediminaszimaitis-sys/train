@@ -13,11 +13,11 @@ export type Describe = (e: Entry) => { title: string; mine: string; theirs: stri
  * What waits on the phone for the server, and what needs the owner: changes still to be sent (with "send now"), a
  * conflict (the owner chooses, neither version is lost), a change the server refused.
  */
-export function PendingChanges({ scope, describe }: { scope: 'routines' | 'settings' | 'history'; describe: Describe }) {
+export function PendingChanges({ scope, describe }: { scope: 'routines' | 'settings' | 'history' | 'cardio'; describe: Describe }) {
   const { colors } = useTheme();
   const q = useChangeQueue();
   const isDel = (e: Entry) => e.kind === 'wdelete' || e.kind === 'cdelete';
-  const mine = q.doc.entries.filter((e) => (scope === 'settings' ? e.kind === 'settings' : scope === 'history' ? isDel(e) : e.kind !== 'settings' && !isDel(e)));
+  const mine = q.doc.entries.filter((e) => (scope === 'settings' ? e.kind === 'settings' : scope === 'history' ? isDel(e) : scope === 'cardio' ? e.kind === 'cardio' : e.kind !== 'settings' && !isDel(e) && e.kind !== 'cardio'));
   const conflicts = mine.filter((e) => e.state === 'conflict');
   const failed = mine.filter((e) => e.state === 'failed');
   const waiting = mine.filter((e) => e.state === 'unsent' || e.state === 'sent');

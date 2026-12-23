@@ -5,8 +5,9 @@ import { isOnline, onOnline } from '@/platform/network';
 
 import {
   applyAnswer, dropChain, emptyQueue, enqueue, keepMine as keepMineIn, markFailed, markSent, retryFailed, routineChain, sendable, settingsChain,
-  cardioChain, workoutChain, type ArchivePayload, type DeletePayload, type Entry, type QueueDoc,
+  cardioChain, workoutChain, type ArchivePayload, type CardioPayload, type DeletePayload, type Entry, type QueueDoc,
 } from '../domain/change-queue';
+import type { CardioRecord } from '../domain/cardio';
 import { toPayload as settingsPayload, type SettingsDraft } from '../domain/exercise-settings';
 import { describeError } from '../domain/db-error';
 import { newId } from '../domain/ids';
@@ -16,7 +17,7 @@ import { mayBeAuthRefusal } from '../domain/workout-record';
 import { createQueueRepo, type QueueRepo } from './change-queue-store';
 import { notifyChanged, type Topic } from './data-changed';
 import { DataError } from './hevy-import-client';
-import { saveRoutine, saveSettings, setCardioDeleted, setRoutineArchived, setWorkoutDeleted } from './routines-client';
+import { saveCardio, saveRoutine, saveSettings, setCardioDeleted, setRoutineArchived, setWorkoutDeleted } from './routines-client';
 import { withSaveLimit } from './save-limit';
 import { getSupabase } from './supabase';
 import { useAuthOptional } from './auth';
@@ -33,6 +34,8 @@ export type ChangeQueueState = {
   enqueueRoutine: (d: RoutineDraft, serverRevision: number | null) => Promise<Enqueued>;
   enqueueArchive: (routineId: string, archived: boolean, serverRevision: number) => Promise<Enqueued>;
   enqueueSettings: (d: SettingsDraft, serverRevision: number | null) => Promise<Enqueued>;
+  /** A new cardio record (`serverRevision: null`) or a change to one that is on the server. */
+  enqueueCardio: (record: CardioRecord, serverRevision: number | null, label: string) => Promise<Enqueued>;
   /** Delete (`deleted: true`) or restore a finished workout or a cardio record. `label`: name and date, shown while it waits. */
   enqueueDelete: (kind: 'workout' | 'cardio', id: string, deleted: boolean, serverRevision: number, label: string) => Promise<Enqueued>;
   flush: () => Promise<void>;
@@ -43,10 +46,11 @@ export type ChangeQueueState = {
 };
 
 const Ctx = createContext<ChangeQueueState | null>(null);
-const topicOf = (e: Entry): Topic => (e.kind === 'settings' ? 'settings' : e.kind === 'wdelete' || e.kind === 'cdelete' ? 'history' : 'routines');
+const topicOf = (e: Entry): Topic => (e.kind === 'settings' ? 'settings' : e.kind === 'wdelete' || e.kind === 'cdelete' || e.kind === 'cardio' ? 'history' : 'routines');
 
 async function sendEntry(sb: NonNullable<ReturnType<typeof getSupabase>>, e: Entry): Promise<SaveResult> {
   if (e.kind === 'settings') return saveSettings(sb, e.payload as Parameters<typeof saveSettings>[1]);
+  if (e.kind === 'cardio') return saveCardio(sb, e.payload);
   if (e.kind === 'wdelete' || e.kind === 'cdelete') {
     const p = e.payload as DeletePayload;
     return (e.kind === 'wdelete' ? setWorkoutDeleted : setCardioDeleted)(sb, p.id, p.base_revision, p.change_id, p.deleted);
@@ -186,6 +190,9 @@ export function ChangeQueueProvider({ children, userIdOverride }: { children: Re
   const enqueueArchive = useCallback((routineId: string, archived: boolean, serverRevision: number) =>
     add({ kind: 'archive', chain: routineChain(routineId), target: routineId, serverRevision,
       make: (base, changeId): ArchivePayload => ({ id: routineId, change_id: changeId, base_revision: base as number, archived }) }), [add]);
+  const enqueueCardio = useCallback((record: CardioRecord, serverRevision: number | null, label: string) =>
+    add({ kind: 'cardio', chain: cardioChain(record.id), target: record.id, label, serverRevision,
+      make: (base, changeId): CardioPayload => ({ change_id: changeId, base_revision: base, cardio: record }) }), [add]);
   const enqueueDelete = useCallback((kind: 'workout' | 'cardio', id: string, deleted: boolean, serverRevision: number, label: string) =>
     add({ kind: kind === 'workout' ? 'wdelete' : 'cdelete', chain: kind === 'workout' ? workoutChain(id) : cardioChain(id), target: id, label, serverRevision,
       make: (base, changeId): DeletePayload => ({ id, change_id: changeId, base_revision: base as number, deleted }) }), [add]);
@@ -212,8 +219,8 @@ export function ChangeQueueProvider({ children, userIdOverride }: { children: Re
   }, [mutate, flush]);
 
   const value = useMemo<ChangeQueueState>(
-    () => ({ ready, doc, sending, durable: workoutStoreIsDurable, enqueueRoutine, enqueueArchive, enqueueSettings, enqueueDelete, flush, keepMine, keepTheirs, retry }),
-    [ready, doc, sending, enqueueRoutine, enqueueArchive, enqueueSettings, enqueueDelete, flush, keepMine, keepTheirs, retry],
+    () => ({ ready, doc, sending, durable: workoutStoreIsDurable, enqueueRoutine, enqueueArchive, enqueueSettings, enqueueCardio, enqueueDelete, flush, keepMine, keepTheirs, retry }),
+    [ready, doc, sending, enqueueRoutine, enqueueArchive, enqueueSettings, enqueueCardio, enqueueDelete, flush, keepMine, keepTheirs, retry],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
