@@ -4,6 +4,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { acquireExclusive, onExclusiveLost, type Hold } from '@/platform/exclusive';
 import { requestPersist, type PersistResult } from '@/platform/persist';
 
+import { emptyQueue } from '../domain/change-queue';
+import { withoutDeleted } from '../domain/deleted';
+import { useChangeQueueOptional } from './change-queue';
 import { groupServerRows, lastFromWorkouts, mergeLast, type LastRow, type LastTime } from '../domain/last-times';
 import { newWorkout, type StoredExercise, type StoredWorkout } from '../domain/workout-record';
 import { localStore } from '@/platform/local-store';
@@ -49,6 +52,8 @@ const START_MS = 8000;
  * Holds the workout in progress for this window: takes it from the phone's storage when the app opens, keeps the
  * one-window-only lock, and keeps the previous workouts' numbers ready (downloaded in advance, kept for offline).
  */
+const EMPTY_QUEUE = emptyQueue();
+
 export function LiveWorkoutProvider({ children }: { children: ReactNode }) {
   const ws = useWorkouts();
   const [session, setSession] = useState<WorkoutSession | null>(null);
@@ -61,6 +66,7 @@ export function LiveWorkoutProvider({ children }: { children: ReactNode }) {
   const ended = useRef(new Set<string>());
   const sessionRef = useRef<WorkoutSession | null>(null);
   const repo = ws.repo;
+  const queueDoc = useChangeQueueOptional()?.doc ?? EMPTY_QUEUE;
 
   useEffect(() => {
     sessionRef.current = session;
@@ -190,8 +196,8 @@ export function LiveWorkoutProvider({ children }: { children: ReactNode }) {
     }
   }, [unsentCount, refreshLast]);
   const last = useMemo(
-    () => mergeLast(groupServerRows(lastRes.data ?? []), lastFromWorkouts(ws.unsent), ws.unsent),
-    [lastRes.data, ws.unsent],
+    () => mergeLast(groupServerRows(withoutDeleted(lastRes.data ?? [], queueDoc)), lastFromWorkouts(ws.unsent), ws.unsent),
+    [lastRes.data, ws.unsent, queueDoc],
   );
 
   const value = useMemo<LiveState>(() => ({

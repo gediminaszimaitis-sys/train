@@ -78,7 +78,7 @@ export function WorkoutConflict({ w }: { w: StoredWorkout }) {
         // without names the text shows the exercise ids: still readable, still kept
       }
       // the server's version is kept on the phone first; only then is mine sent over it
-      await keep({ workoutId: w.id, side: 'server', summary: summaryOfDetail(d), text: detailText(d, (id) => names.get(id) ?? id) });
+      await keep({ workoutId: w.id, side: 'server', summary: summaryOfDetail(d), text: detailText(d, (id) => names.get(id) ?? id), detail: d });
       const r = await repo.write(keepMineRecord(w, d.revision), w.version);
       if (!r.ok) throw new Error('stale');
     });
@@ -86,7 +86,7 @@ export function WorkoutConflict({ w }: { w: StoredWorkout }) {
 
   async function keepTheirs() {
     await run(async () => {
-      await keep({ workoutId: w.id, side: 'mine', summary: mine, text: recordText(w) });
+      await keep({ workoutId: w.id, side: 'mine', summary: mine, text: recordText(w), record: w });
       await repo.remove(w.id, w.version); // only after the phone has kept it for 30 days
     });
   }

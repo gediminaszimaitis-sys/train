@@ -99,6 +99,6 @@ export function useCachedResource<T>(name: string, load: (sb: SupabaseClient) =>
   const refresh = useCallback(() => setTick((t) => t + 1), []);
   useEffect(() => onOnline(refresh), [refresh]);
   // another screen saved / archived / restored: this one is still mounted, so it must read again
-  useEffect(() => onChanged((t) => (t === name ? refresh() : undefined)), [refresh, name]);
+  useEffect(() => onChanged((t) => (t === name || (t === 'history' && (name === 'deleted' || name === 'lastSets')) ? refresh() : undefined)), [refresh, name]);
   return { ...state, canChange: state.phase === 'ready' && !state.fromPhone && !state.refreshFailed, refresh };
 }

@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { ScreenState } from '@/components/screen-state';
@@ -8,6 +9,7 @@ import { formatDecimal } from '../domain/numbers';
 import { setRoutineSeed } from '../data/routine-seed';
 import { useDetail } from '../data/use-history';
 import { useWorkoutsOptional } from '../data/workouts';
+import { useChangeQueueOptional } from '../data/change-queue';
 import { routineFromWorkout } from '../domain/routines';
 import { trainLt as lt } from '../i18n/lt';
 import { ReadError } from './read-error';
@@ -100,6 +102,9 @@ export function HistoryDetail({ row, names, onBack }: { row: HistoryRow; names: 
   const state = useDetail(row);
   const router = useRouter();
   const ws = useWorkoutsOptional();
+  const queue = useChangeQueueOptional();
+  const [ask, setAsk] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
   const back = <Btn label={lt.hist.detailBack} icon="chevron-back" onPress={onBack} style={styles.back} />;
 
   if (state.phase === 'loading') {
@@ -165,6 +170,40 @@ export function HistoryDetail({ row, names, onBack }: { row: HistoryRow; names: 
           onPress={() => router.navigate({ pathname: '/train/taisyti', params: { id: d.id } })}
         />
       ) : null}
+      {queue ? (
+        ask ? (
+          <Card label={lt.del.confirmTitle}>
+            <Text accessibilityRole="alert" style={[styles.h, { color: colors.text }]}>{'⚠ ' + lt.del.confirmTitle}</Text>
+            <Muted>{lt.del.confirmBody}</Muted>
+            <Btn
+              label={lt.del.confirmYes}
+              onPress={() => {
+                void (async () => {
+                  const label = `${title} · ${d.local_date}`;
+                  const out = await queue.enqueueDelete(d.kind, d.id, true, d.revision, label);
+                  setAsk(false);
+                  if (out === 'storageFailed') setNote('⚠ ' + lt.queue.noStorage);
+                  else if (out === 'blocked') setNote('⚠ ' + lt.queue.blocked);
+                  else onBack();
+                })();
+              }}
+            />
+            <Btn label={lt.del.confirmNo} variant="primary" onPress={() => setAsk(false)} />
+          </Card>
+        ) : (
+          <Btn
+            label={d.kind === 'workout' ? lt.del.delete : lt.del.deleteCardio}
+            icon="trash-outline"
+            onPress={() => {
+              if (d.kind === 'workout' && ws?.unsent.some((u) => u.id === d.id)) return setNote('⚠ ' + lt.del.blockedUnsent);
+              if (d.kind === 'workout' && ws?.edits.some((x) => x.id === d.id)) return setNote('⚠ ' + lt.del.blockedDraft);
+              setNote(null);
+              setAsk(true);
+            }}
+          />
+        )
+      ) : null}
+      {note ? <Text accessibilityRole="alert" style={[styles.line, { color: colors.danger, fontWeight: '700' }]}>{note}</Text> : null}
       {d.kind === 'workout' ? (
         <Btn
           label={lt.rout.fromWorkout}

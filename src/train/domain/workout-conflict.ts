@@ -65,7 +65,23 @@ export type RejectedVersion = {
   summary: Summary;
   /** The version as plain text, to read or copy. */
   text: string;
+  /** The version itself, so that it can be restored as a copy (older entries only have the text). `mine`: the phone's record. */
+  record?: StoredWorkout;
+  /** `server`: the server's workout as it was. */
+  detail?: WorkoutDetail;
 };
+
+/**
+ * Restore a version the owner did not keep: it becomes a NEW workout (every id new, no Hevy key, not tied to any import),
+ * named and noted as a copy, waiting to be sent as a new workout. Nothing of the original is touched.
+ */
+export function restoredCopy(w: StoredWorkout, marks: { nameSuffix: string; notePrefix: string }, id: () => string = newId): StoredWorkout {
+  const copy = keepBothRecord(w, marks, id);
+  return {
+    ...copy, source: 'train', externalKey: null, importId: null,
+    cardio: (copy.cardio ?? []).map((c) => ({ ...c, id: id(), source: 'train', external_key: null, import_id: null })),
+  };
+}
 
 export function rejectedExpired(v: Pick<RejectedVersion, 'keptAt'>, now: Date): boolean {
   return now.getTime() - new Date(v.keptAt).getTime() > REJECTED_KEEP_DAYS * 86_400_000;

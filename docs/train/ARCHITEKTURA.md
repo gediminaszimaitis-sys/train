@@ -244,3 +244,7 @@ Kalorijų TRAIN neperduoda: EAT sąnaudas vertina pagal svorio tendenciją, tod�
 - Taisymas = juodraštis telefone (`e.<naudotojas>.<id>`, `phase: 'editing'`), atskirai nuo vykstančios treniruotės. „Išsaugoti“ jį paverčia baigtu įrašu eilėje (`w.<naudotojas>.<id>`) su nauju `change_id`, `base_revision` = serverio revizija; siunčia tas pats `train_save_workout`.
 - `train_workouts.original_started_at / original_ended_at` (tik trigeris): pirmasis laikas prieš pakeitimą; naudojamas Hevy persidengimo patikroje. Rodiniai `*_live` jų nemato – skaitoma lentelė.
 - Failai: `domain/workout-edit-flow.ts` (juodraštis, tikrinimas, laikas), `data/workout-edit-store.ts` (atidarymas/saugojimas), `components/edit-workout-view.tsx`, ekranas `app/train/taisyti.tsx`.
+
+## Ištrynimas ir atkūrimas (TR-1.6 PR 2)
+- `train_workouts.deleted_at/deleted_by` (ir `train_cardio`): žyma, niekada fizinis trynimas. Rodiniai ir `train_last_sets` ištrintų neįtraukia, todėl ištrinta treniruotė nebeįtakoja istorijos ir „praėjusio karto“; atkūrus – vėl.
+- Pakeitimų eilėje: `wdelete` / `cdelete` (`w:<id>`, `c:<id>`). Telefone: `domain/deleted.ts` (`hideDeleted`, `withoutDeleted`, `deletedList`), `data/deleted-client.ts`, ekranas `app/train/istrintos.tsx`.
