@@ -1,5 +1,10 @@
+import { createMemoryStore } from '@/platform/memory-store';
+
+import { createWorkoutRepo } from '../data/workout-store';
+import { sendOne } from '../data/workout-sync';
+import { finalizeEdit } from '../domain/workout-edit-flow';
 import { applyAnswer, emptyQueue, enqueue, pendingDeletes, sendable, workoutChain, type DeletePayload } from '../domain/change-queue';
-import { deletedList, hideDeleted, withoutDeleted, type DeletedItem } from '../domain/deleted';
+import { baseForDelete, deletedList, hideDeleted, withoutDeleted, type DeletedItem } from '../domain/deleted';
 import type { HistoryRow } from '../domain/history';
 import { restoredCopy } from '../domain/workout-conflict';
 import { newWorkout, newExercise, type StoredWorkout } from '../domain/workout-record';
@@ -84,5 +89,32 @@ describe('restoring a version the owner did not keep', () => {
     expect(copy.exercises[0].sets[0]).toMatchObject({ weight: 60, reps: 8 });
     expect(done.id).toBe(done.id); // the record given is not changed
     expect(done.externalKey).toBe('hevy:x');
+  });
+});
+
+describe('delete right after an edit was sent from this phone', () => {
+  it('the base is the newest of the history copy and the revision the server confirmed to this phone', async () => {
+    const repo = createWorkoutRepo(createMemoryStore(), 'u1');
+    const w = newWorkout({ userId: 'u', name: 'Diena', now: new Date('2026-12-01T07:00:00Z'), exercises: [newExercise({ exerciseId: 'bench', kind: 'strength', loadKind: 'external', sets: 1 })] });
+    const filled = { ...w, id: 'w9', endedAt: '2026-12-01T08:00:00Z', exercises: w.exercises.map((e) => ({ ...e, sets: e.sets.map((s) => ({ ...s, reps: 8, weight: 60, done: true, completedAt: '2026-12-01T07:10:00Z' })) })) };
+    // the history copy still says revision 3; the edit is built on 3 and the server answers revision 4
+    const rec = finalizeEdit({ ...filled, phase: 'editing', edit: { mode: 'server', baseRevision: 3, sig: '' } }, null, 'c1');
+    const made = await repo.create(rec);
+    if (!made.ok) throw new Error('create');
+    expect(await repo.confirmedRevision('w9')).toBeNull();
+    expect(baseForDelete(3, await repo.confirmedRevision('w9'))).toBe(3); // nothing sent yet: the shown revision
+    const a = await sendOne(repo, made.record, async () => ({ result: 'saved', revision: 4, last_change_id: 'c1' }));
+    expect(a.outcome).toBe('sent');
+    expect(await repo.confirmedRevision('w9')).toBe(4);
+    expect(baseForDelete(3, await repo.confirmedRevision('w9'))).toBe(4); // stale copy, newer confirmed: 4
+    expect(baseForDelete(6, await repo.confirmedRevision('w9'))).toBe(6); // another device went further: the shown one
+    // a revision that is older never lowers it
+    await repo.rememberRevision('w9', 2);
+    expect(await repo.confirmedRevision('w9')).toBe(4);
+    // the delete built on it is accepted by a server that is at revision 4 (a conflict would answer otherwise)
+    const q = del(emptyQueue(), 'w9', true, baseForDelete(3, await repo.confirmedRevision('w9')));
+    const answer = applyAnswer(q, q.entries[0].id, { result: 'saved', revision: 5, last_change_id: q.entries[0].id }, nextId);
+    expect((q.entries[0].payload as DeletePayload).base_revision).toBe(4);
+    expect(answer.outcome).toBe('saved');
   });
 });

@@ -51,6 +51,7 @@ export async function sendOne(repo: WorkoutRepo, rec: StoredWorkout, send: SendF
       continue;
     }
     if (verdict.kind === 'sent') {
+      if (answer && typeof answer.revision === 'number') await repo.rememberRevision(cur.id, answer.revision).catch(() => undefined);
       await repo.remove(cur.id, cur.version);
       return { id: rec.id, outcome: 'sent' };
     }

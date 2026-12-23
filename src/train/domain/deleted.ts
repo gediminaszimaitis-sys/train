@@ -65,3 +65,6 @@ export function withoutDeleted<R extends { workout_id?: string }>(rows: R[], q: 
   if (gone.size === 0) return rows;
   return rows.filter((r) => !(r.workout_id && gone.get(r.workout_id) === true));
 }
+
+/** The base of a delete or restore: the newest of what the history copy says and what the server last confirmed to this phone. */
+export const baseForDelete = (shownRevision: number, confirmed: number | null): number => Math.max(shownRevision, confirmed ?? 0);

@@ -49,9 +49,9 @@ async function signIn(page: Page, email: string) {
   await page.getByRole('button', { name: lt.auth.submit, exact: true }).click();
   await expect(page.getByRole('tab', { name: lt.tabs.today })).toBeVisible({ timeout: 15_000 });
 }
-const openRow = async (page: Page, title: string) => {
+const openRow = async (page: Page, title: string, fromPhone = false) => {
   await page.getByRole('tab', { name: lt.tabs.history }).click();
-  await expect(page.getByText(lt.hist.fresh(''), { exact: false })).toBeVisible({ timeout: 20_000 });
+  if (!fromPhone) await expect(page.getByText(lt.hist.fresh(''), { exact: false })).toBeVisible({ timeout: 20_000 });
   await btn(page, '2026').click();
   await btn(page, /^kovas/).click();
   await btn(page, new RegExp(`^${lt.history.open}: .*${title}$`)).click();
@@ -128,4 +128,28 @@ test('another device changed the workout meanwhile: the delete is a conflict the
   await btn(page, lt.del.keepTheirs).click();
   await expect(page.getByText('⚠ ' + lt.del.conflictTitle)).toHaveCount(0);
   expect((await deletedAt(s.newId)).deleted_at).toBeNull();
+});
+
+test('edit sent, then deleted at once from an OLD history copy: no conflict with itself', async ({ page }) => {
+  const s = await seed();
+  await signIn(page, s.email);
+  await openRow(page, 'Nauja diena'); // the copy of the workout on the phone: revision 1
+  await expect(btn(page, lt.del.delete)).toBeVisible();
+  await page.waitForTimeout(1000); // the copy is written after the screen shows
+  await page.goto(`/train/taisyti?id=${s.newId}`);
+  await expect(page.getByRole('textbox', { name: lt.edit.nameLabel, exact: true })).toBeVisible({ timeout: 20_000 });
+  await page.getByLabel(lt.workout.weightLabel, { exact: true }).first().fill('72,5');
+  await btn(page, lt.edit.save).click();
+  await expect(page.getByText(lt.edit.savedTitle).first()).toBeVisible();
+  await expect.poll(async () => (await deletedAt(s.newId)).revision, { timeout: 20_000 }).toBe(2);
+  // the server cannot be read for the list or the detail: the phone's copy (revision 1) is what the screen has
+  await page.route(/\/rest\/v1\/train_(workouts_live|history_summary)/, (route) => route.abort('connectionreset'));
+  await page.reload();
+  await openRow(page, 'Nauja diena', true);
+  await btn(page, lt.del.delete).click();
+  await btn(page, lt.del.confirmYes).click();
+  await expect.poll(async () => (await deletedAt(s.newId)).deleted_at, { timeout: 20_000 }).not.toBeNull();
+  expect((await deletedAt(s.newId)).revision).toBe(3);
+  await btn(page, lt.del.open).click();
+  await expect(page.getByText('⚠ ' + lt.del.conflictTitle)).toHaveCount(0);
 });
