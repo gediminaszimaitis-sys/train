@@ -88,7 +88,7 @@ Sukurti:
 
 ### [ ] TR-1.6 Kardio, taisymas, tekstas, eksportas (C1, L9, L10, H3)
 
-_Būsena: PR 1 (taisymas), PR 2 (ištrynimas ir atkūrimas), PR 3 (kardio po fakto) sujungti. PR 4 (treniruotės tekstas) sujungtas. PR 5 (eksportas CSV ir JSON, atkūrimo patikra) – kodas ir testai padaryti, laukia savininko patvirtinimo._
+_Būsena: **kodas baigtas, laukia savininko bandymo telefone.** Visi 5 PR sujungti: PR 1 taisymas (#34), PR 2 ištrynimas ir atkūrimas (#35, #36), PR 3 kardio po fakto (#37), PR 4 treniruotės tekstas (#38), PR 5 eksportas CSV ir JSON (#39). Bandymo žingsniai: `TR-1.6-telefono-bandymas.md`, `TR-1.6-PR2-…`, `TR-1.6-PR3-…`, `TR-1.6-PR4-…`, `TR-1.6-PR5-telefono-bandymas.md`. Langelis `[x]` pažymimas, kai savininkas patvirtina bandymus. Kitos užduoties nepradėta._
 - **Atmestos konflikto versijos atkūrimas (iš TR-1.5 PR 3).** Dabar atmestą treniruotės versiją (30 d. telefone) galima tik perskaityti ir nukopijuoti. Čia pridėti mygtuką „Atkurti“, kuris ją grąžina kaip treniruotę (kaip „Palikti abi“: nauji ID, pažymėta kaip kopija), nieko netyliai nepersirašant.
 - **Baigta, kai:** JSON eksportas atkurtas tuščioje bazėje ir skaičiai sutampa.
 
