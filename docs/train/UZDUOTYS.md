@@ -87,6 +87,8 @@ Sukurti:
 - **Baigta, kai:** lėktuvo režimu pradėta, baigta ir po programos perkrovimo išsiųsta treniruotė serveryje yra vieną kartą; konflikto testas praeina.
 
 ### [ ] TR-1.6 Kardio, taisymas, tekstas, eksportas (C1, L9, L10, H3)
+
+_Būsena: PR 1 (baigtos treniruotės taisymas, L9) – kodas ir testai padaryti, laukia savininko patvirtinimo; PR 2–5 nepradėti._
 - **Atmestos konflikto versijos atkūrimas (iš TR-1.5 PR 3).** Dabar atmestą treniruotės versiją (30 d. telefone) galima tik perskaityti ir nukopijuoti. Čia pridėti mygtuką „Atkurti“, kuris ją grąžina kaip treniruotę (kaip „Palikti abi“: nauji ID, pažymėta kaip kopija), nieko netyliai nepersirašant.
 - **Baigta, kai:** JSON eksportas atkurtas tuščioje bazėje ir skaičiai sutampa.
 

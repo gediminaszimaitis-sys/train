@@ -38,6 +38,8 @@ type Props = {
   onJoin: () => void;
   onSplit: () => void;
   disabled?: boolean;
+  /** A finished workout is being edited: no "last time" line and no rest. */
+  edit?: boolean;
   /** The names to show, by the language chosen in Settings (the stored name is Lithuanian). */
   shownName?: { main: string; sub: string | null };
 };
@@ -72,11 +74,13 @@ export function LiveExerciseCard(p: Props) {
         </View>
         <Btn label="" icon="ellipsis-horizontal" accessibilityLabel={`${lt.live.exerciseMenu}: ${name}`} onPress={() => setMenuOpen((o) => !o)} />
       </View>
-      <Muted>
-        {p.last
-          ? lt.live.lastTimeOn(p.last.localDate ?? formatVilniusDateTime(p.last.at).slice(0, 10))
-          : p.lastState === 'loading' ? lt.live.lastLoading : p.lastState === 'missing' ? lt.live.lastMissing : lt.live.lastNone}
-      </Muted>
+      {p.edit ? null : (
+        <Muted>
+          {p.last
+            ? lt.live.lastTimeOn(p.last.localDate ?? formatVilniusDateTime(p.last.at).slice(0, 10))
+            : p.lastState === 'loading' ? lt.live.lastLoading : p.lastState === 'missing' ? lt.live.lastMissing : lt.live.lastNone}
+        </Muted>
+      )}
       {e.pain ? <Text accessibilityRole="alert" style={[styles.pain, { color: colors.danger }]}>{lt.live.painOn}</Text> : null}
 
       {menuOpen ? (

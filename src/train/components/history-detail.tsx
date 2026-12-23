@@ -7,6 +7,7 @@ import { formatVilniusDateTime, type Detail, type DetailCardio, type DetailExerc
 import { formatDecimal } from '../domain/numbers';
 import { setRoutineSeed } from '../data/routine-seed';
 import { useDetail } from '../data/use-history';
+import { useWorkoutsOptional } from '../data/workouts';
 import { routineFromWorkout } from '../domain/routines';
 import { trainLt as lt } from '../i18n/lt';
 import { ReadError } from './read-error';
@@ -98,6 +99,7 @@ export function HistoryDetail({ row, names, onBack }: { row: HistoryRow; names: 
   const { colors } = useTheme();
   const state = useDetail(row);
   const router = useRouter();
+  const ws = useWorkoutsOptional();
   const back = <Btn label={lt.hist.detailBack} icon="chevron-back" onPress={onBack} style={styles.back} />;
 
   if (state.phase === 'loading') {
@@ -153,6 +155,16 @@ export function HistoryDetail({ row, names, onBack }: { row: HistoryRow; names: 
           <Text style={[styles.line, { color: colors.text }]}>{cardioText(d, names)}</Text>
         </Card>
       )}
+      {d.kind === 'workout' && ws?.unsent.some((u) => u.id === d.id && u.send?.baseRevision !== undefined && u.send.baseRevision !== null) ? (
+        <Text accessibilityRole="alert" style={[styles.line, { color: colors.text }]}>{'⚠ ' + lt.edit.pendingNote}</Text>
+      ) : null}
+      {d.kind === 'workout' ? (
+        <Btn
+          label={ws?.edits.some((x) => x.id === d.id) ? lt.edit.draftContinue : lt.edit.open}
+          icon="create-outline"
+          onPress={() => router.navigate({ pathname: '/train/taisyti', params: { id: d.id } })}
+        />
+      ) : null}
       {d.kind === 'workout' ? (
         <Btn
           label={lt.rout.fromWorkout}
@@ -168,7 +180,6 @@ export function HistoryDetail({ row, names, onBack }: { row: HistoryRow; names: 
           }}
         />
       ) : null}
-      <Muted>{lt.hist.readOnly}</Muted>
     </View>
   );
 }

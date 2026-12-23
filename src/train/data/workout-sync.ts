@@ -1,3 +1,4 @@
+import { newId } from '../domain/ids';
 import type { SaveResult } from '../domain/save-flow';
 import { usedNewExercises } from '../domain/workout-edit';
 import { toWorkoutPayload, verdictOfAnswer, verdictOfError, type NewExercise, type SendVerdict, type StoredWorkout, type WorkoutPayload } from '../domain/workout-record';
@@ -17,25 +18,52 @@ export type Attempt = { id: string; outcome: SendOutcome; why?: 'network' | 'aut
  */
 export async function sendOne(repo: WorkoutRepo, rec: StoredWorkout, send: SendFn, now: () => Date = () => new Date()): Promise<Attempt> {
   if (rec.phase !== 'finished' || !rec.send || rec.send.status !== 'waiting') return { id: rec.id, outcome: 'skipped' };
-  let verdict: SendVerdict;
-  try {
-    verdict = verdictOfAnswer((await send(toWorkoutPayload(rec), usedNewExercises(rec))).result);
-  } catch (e) {
-    verdict = verdictOfError(e as { code?: string; message?: string; network?: boolean });
+  let cur: StoredWorkout = rec;
+  // Written BEFORE the send: whatever happens to the answer, the phone knows this change_id may be on the server.
+  const remember = async (): Promise<boolean> => {
+    const ids = cur.send?.sentIds ?? [];
+    if (!cur.send || ids.includes(cur.send.changeId)) return true;
+    const w = await repo.write({ ...cur, send: { ...cur.send, sentIds: [...ids, cur.send.changeId] } }, cur.version);
+    if (!w.ok) return false; // another window changed the record: the next try reads it again
+    cur = w.record;
+    return true;
+  };
+  if (!(await remember())) return { id: rec.id, outcome: 'later', why: 'network' };
+
+  let rebased = false;
+  for (;;) {
+    let verdict: SendVerdict;
+    let answer: SaveResult | null = null;
+    try {
+      answer = await send(toWorkoutPayload(cur), usedNewExercises(cur));
+      verdict = verdictOfAnswer(answer.result);
+    } catch (e) {
+      verdict = verdictOfError(e as { code?: string; message?: string; network?: boolean });
+    }
+    // The server's last change is one this phone sent itself (the answer was lost, then the workout was edited and sent
+    // again with a new change_id): that is not another device. Build on the server's revision and send again, without asking.
+    if (!rebased && answer?.result === 'conflict' && answer.revision !== null && answer.last_change_id !== null && cur.send && (cur.send.sentIds ?? []).includes(answer.last_change_id)) {
+      rebased = true;
+      const changeId = newId();
+      const w = await repo.write({ ...cur, send: { ...cur.send, baseRevision: answer.revision, changeId, sentIds: [...(cur.send.sentIds ?? []), changeId] } }, cur.version);
+      if (!w.ok) return { id: rec.id, outcome: 'later', why: 'network' };
+      cur = w.record;
+      continue;
+    }
+    if (verdict.kind === 'sent') {
+      await repo.remove(cur.id, cur.version);
+      return { id: rec.id, outcome: 'sent' };
+    }
+    if (verdict.kind === 'rejected' && cur.send) {
+      const r = await repo.write(
+        { ...cur, send: { ...cur.send, status: 'rejected', code: verdict.code, message: verdict.message, tries: cur.send.tries + 1, lastTryAt: now().toISOString() } },
+        cur.version,
+      );
+      void r; // if another window changed the record in the meantime, the next try reads it again
+      return { id: rec.id, outcome: 'rejected', code: verdict.code };
+    }
+    return { id: rec.id, outcome: 'later', why: verdict.kind === 'later' ? verdict.why : 'network' };
   }
-  if (verdict.kind === 'sent') {
-    await repo.remove(rec.id, rec.version);
-    return { id: rec.id, outcome: 'sent' };
-  }
-  if (verdict.kind === 'rejected') {
-    const r = await repo.write(
-      { ...rec, send: { ...rec.send, status: 'rejected', code: verdict.code, message: verdict.message, tries: rec.send.tries + 1, lastTryAt: now().toISOString() } },
-      rec.version,
-    );
-    void r; // if another window changed the record in the meantime, the next try reads it again
-    return { id: rec.id, outcome: 'rejected', code: verdict.code };
-  }
-  return { id: rec.id, outcome: 'later', why: verdict.why };
 }
 
 const chains = new Map<string, Promise<unknown>>();

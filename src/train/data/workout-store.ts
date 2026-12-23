@@ -20,19 +20,23 @@ export type Listed =
 
 export type WriteResult = { ok: true; record: StoredWorkout } | { ok: false; reason: 'stale'; current: StoredWorkout | null };
 
-const keyOf = (userId: string, id: string) => `w.${userId}.${id}`;
 const activeKey = (userId: string) => `a.${userId}`;
 
 export type WorkoutRepo = ReturnType<typeof createWorkoutRepo>;
 
-export function createWorkoutRepo(store: LocalStore, userId: string, now: () => Date = () => new Date(), notify: () => void = notifyWorkouts) {
+/**
+ * `prefix` 'w' = the workouts of the workout screen and the unsent list; 'e' = the drafts of finished workouts that are
+ * being edited. They are kept apart, so an edit never touches the workout in progress and the other way round.
+ */
+export function createWorkoutRepo(store: LocalStore, userId: string, now: () => Date = () => new Date(), notify: () => void = notifyWorkouts, prefix: 'w' | 'e' = 'w') {
+  const keyOf = (_userId: string, id: string) => `${prefix}.${userId}.${id}`;
   const readOk = (raw: unknown): StoredWorkout | null => {
     const r = readRecord(raw);
     return r.kind === 'ok' && r.record.userId === userId ? r.record : null;
   };
 
   async function list(): Promise<Listed[]> {
-    const keys = await store.keys(`w.${userId}.`);
+    const keys = await store.keys(`${prefix}.${userId}.`);
     const out: Listed[] = [];
     for (const key of keys) {
       const raw = await store.get<unknown>(key);
@@ -139,7 +143,7 @@ export function createWorkoutRepo(store: LocalStore, userId: string, now: () => 
   /** Everything stored for this user exactly as it is (for the data copy): also records this version cannot read. */
   async function rawAll(): Promise<unknown[]> {
     const out: unknown[] = [];
-    for (const key of await store.keys(`w.${userId}.`)) {
+    for (const key of await store.keys(`${prefix}.${userId}.`)) {
       const raw = await store.get<unknown>(key);
       if (raw !== null) out.push(raw);
     }

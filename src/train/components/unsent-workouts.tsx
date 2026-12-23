@@ -9,6 +9,7 @@ import { useRejectedVersions } from '../data/rejected-versions';
 import { expiresOn } from '../domain/workout-conflict';
 import { useWorkoutsOptional } from '../data/workouts';
 import { WorkoutConflict } from './workout-conflict';
+import { useRouter } from 'expo-router';
 import { trainLt as lt } from '../i18n/lt';
 import { Btn, Card, Muted, SectionTitle } from './ui';
 
@@ -16,7 +17,10 @@ function Row({ w }: { w: StoredWorkout }) {
   const { colors } = useTheme();
   const ws = useWorkoutsOptional()!;
   const [copied, setCopied] = useState<'none' | 'ok' | 'failed'>('none');
+  const router = useRouter();
   const rejected = w.send?.status === 'rejected';
+  const isEdit = w.send?.baseRevision !== undefined && w.send.baseRevision !== null;
+  const canEdit = !(rejected && w.send?.code === 'conflict');
   const trouble = ws.needsSignIn ? 'auth' : ws.trouble[w.id];
   const text = recordText(w);
   async function copy() {
@@ -26,6 +30,8 @@ function Row({ w }: { w: StoredWorkout }) {
     <Card label={w.name || 'Treniruotė'}>
       <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>{`${w.name || 'Treniruotė'} · ${formatVilniusDateTime(w.endedAt ?? w.startedAt)}`}</Text>
       <Muted>{lt.work.rowSub(countDone(w), w.exercises.filter((e) => e.sets.some((s) => s.done)).length)}</Muted>
+      {isEdit ? <Muted>{lt.edit.pendingTag}</Muted> : null}
+      {canEdit ? <Btn label={lt.edit.openUnsent} icon="create-outline" onPress={() => router.navigate({ pathname: '/train/taisyti', params: { id: w.id } })} /> : null}
       {rejected && w.send?.code === 'conflict' ? (
         <WorkoutConflict w={w} />
       ) : rejected ? (
@@ -78,6 +84,26 @@ function RejectedList({ userId }: { userId: string | null }) {
   );
 }
 
+/** Edits that were begun and not saved: kept on the phone until they are saved or dropped. */
+function EditDrafts() {
+  const ws = useWorkoutsOptional()!;
+  const router = useRouter();
+  const { colors } = useTheme();
+  if (ws.edits.length === 0) return null;
+  return (
+    <View style={{ gap: 8 }}>
+      <SectionTitle>{lt.edit.draftTitle}</SectionTitle>
+      {ws.edits.map((d) => (
+        <Card key={d.id} label={lt.edit.draftOf(d.name, formatVilniusDateTime(d.startedAt))}>
+          <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>{lt.edit.draftOf(d.name, formatVilniusDateTime(d.startedAt))}</Text>
+          <Btn label={lt.edit.draftContinue} variant="primary" onPress={() => router.navigate({ pathname: '/train/taisyti', params: { id: d.id } })} />
+          <Btn label={lt.edit.draftDiscard} variant="plain" onPress={() => void (async () => { const cur = await ws.drafts?.get(d.id); if (cur) await ws.drafts?.remove(d.id, cur.version); ws.reload(); })()} />
+        </Card>
+      ))}
+    </View>
+  );
+}
+
 /** What is on the phone and not on the server: every finished workout that waits, and any the server refused. Shows nothing when there is none. */
 export function UnsentWorkouts() {
   const ws = useWorkoutsOptional();
@@ -87,6 +113,7 @@ export function UnsentWorkouts() {
   return (
     <View style={{ gap: 8 }}>
       <RejectedList userId={ws.userId} />
+      <EditDrafts />
       {ws.storageFailed ? (
         <Card label={lt.work.storageFailedTitle}>
           <Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: 16, fontWeight: '700' }}>{'⚠ ' + lt.work.storageFailedTitle}</Text>

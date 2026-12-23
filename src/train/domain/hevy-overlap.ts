@@ -31,8 +31,25 @@ export function phoneSpans(unsent: StoredWorkout[]): TrainSpan[] {
 
 /** Merges the server's and the phone's workouts; one that is both (sent, but not yet removed from the phone) counts once, as the server's. */
 export function mergeSpans(server: TrainSpan[], phone: TrainSpan[]): TrainSpan[] {
-  const seen = new Set(server.map((s) => s.id));
-  return [...server, ...phone.filter((p) => !seen.has(p.id))];
+  // Same workout AND same time = counted once. An edit waiting on the phone with another time is a second span of that workout.
+  const seen = new Set(server.map((s) => `${s.id}|${s.startedAt}|${s.endedAt ?? ''}`));
+  return [...server, ...phone.filter((p) => !seen.has(`${p.id}|${p.startedAt}|${p.endedAt ?? ''}`))];
+}
+
+/**
+ * The time a TRAIN workout had before it was moved (the server remembers the first one, see migration
+ * `train_workout_original_span`). A Hevy file still holds the workout at that time, so a moved TRAIN workout must still be
+ * recognised as the same training; otherwise changing the time would make a duplicate importable.
+ */
+export function withOriginalSpans(rows: { id: string; name: string | null; started_at: string; ended_at: string | null; original_started_at: string | null; original_ended_at: string | null }[]): TrainSpan[] {
+  const out: TrainSpan[] = [];
+  for (const r of rows) {
+    out.push({ id: r.id, where: 'server', name: r.name, startedAt: r.started_at, endedAt: r.ended_at });
+    if (r.original_started_at && (r.original_started_at !== r.started_at || r.original_ended_at !== r.ended_at)) {
+      out.push({ id: r.id, where: 'server', name: r.name, startedAt: r.original_started_at, endedAt: r.original_ended_at });
+    }
+  }
+  return out;
 }
 
 /** Only workouts that would be imported (`ready`) are looked at: one already imported, deleted or blocked is not a question. */

@@ -190,7 +190,7 @@ export function LiveWorkoutProvider({ children }: { children: ReactNode }) {
     }
   }, [unsentCount, refreshLast]);
   const last = useMemo(
-    () => mergeLast(groupServerRows(lastRes.data ?? []), lastFromWorkouts(ws.unsent)),
+    () => mergeLast(groupServerRows(lastRes.data ?? []), lastFromWorkouts(ws.unsent), ws.unsent),
     [lastRes.data, ws.unsent],
   );
 

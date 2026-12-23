@@ -239,3 +239,8 @@ Kalorijų TRAIN neperduoda: EAT sąnaudas vertina pagal svorio tendenciją, tod�
 - **Atsijungimas.** Paskyros skiltis perspėja, jei telefone laukia nepasiųstų pakeitimų; eilė po atsijungimo nenaikinama (kaip ir treniruotės).
 - **Bendra „be ryšio“ būsena.** `ScreenState kind="offline"` (`src/components/screen-state.tsx`): pavadinimas, užuomina ir „Bandyti dar kartą“; naudoja Rutinos, Nustatymai, Istorija ir Šiandien, kai nėra nei ryšio, nei kopijos.
 
+
+## Baigtos treniruotės taisymas (TR-1.6 PR 1)
+- Taisymas = juodraštis telefone (`e.<naudotojas>.<id>`, `phase: 'editing'`), atskirai nuo vykstančios treniruotės. „Išsaugoti“ jį paverčia baigtu įrašu eilėje (`w.<naudotojas>.<id>`) su nauju `change_id`, `base_revision` = serverio revizija; siunčia tas pats `train_save_workout`.
+- `train_workouts.original_started_at / original_ended_at` (tik trigeris): pirmasis laikas prieš pakeitimą; naudojamas Hevy persidengimo patikroje. Rodiniai `*_live` jų nemato – skaitoma lentelė.
+- Failai: `domain/workout-edit-flow.ts` (juodraštis, tikrinimas, laikas), `data/workout-edit-store.ts` (atidarymas/saugojimas), `components/edit-workout-view.tsx`, ekranas `app/train/taisyti.tsx`.

@@ -11,7 +11,8 @@ export const CANCEL_KEEP_DAYS = 7;
 export const IDLE_END_MIN = 30;
 
 export type ExerciseKind = 'strength' | 'time';
-export type Phase = 'active' | 'finished' | 'cancelled';
+/** `editing`: a finished workout that is being changed (kept apart from the workout in progress, in its own draft). */
+export type Phase = 'active' | 'finished' | 'cancelled' | 'editing';
 
 export type StoredSet = {
   id: string;
@@ -41,11 +42,25 @@ export type StoredExercise = {
   sets: StoredSet[];
 };
 
+/** A cardio record inside a workout, exactly as the server has it (columns of train_cardio the save function reads). */
+export type PayloadCardio = {
+  id: string; exercise_id: string; type: string | null; started_at: string; duration_s: number | null; distance_m: number | string | null;
+  avg_hr: number | null; max_hr: number | null; rpe: number | string | null; source?: string; external_key?: string | null; import_id?: string | null;
+};
+
+/**
+ * `server`: the workout is on the server and the draft builds on that revision. `unsent`: the finished workout is still
+ * waiting on this phone and the draft will replace it. `sig`: the content when the edit was opened, to tell "nothing changed".
+ */
+export type EditInfo = { mode: 'server' | 'unsent'; baseRevision: number | null; sig: string };
+
 export type SendState = {
   /** Made when the workout is finished; every try sends this same id, so the server never counts it twice. */
   changeId: string;
   /** The server's revision this send builds on: `null` for a workout the server has never seen; after a conflict "keep mine" it is the server's revision. */
   baseRevision?: number | null;
+  /** Every change_id of this workout this phone has tried to send. A server whose last change is one of them has our own earlier send (the answer was lost), not another device's change. */
+  sentIds?: string[];
   status: 'waiting' | 'rejected';
   /** Why the server did not take it (`conflict`, `deleted` or the database error code). */
   code: string | null;
@@ -74,6 +89,14 @@ export type StoredWorkout = {
   sessionRpe: number | null;
   note: string;
   exercises: StoredExercise[];
+  /** Where the workout came from, kept so an edit sends it back unchanged (the server leaves them as they are anyway). */
+  source?: 'train' | 'hevy';
+  externalKey?: string | null;
+  importId?: string | null;
+  /** The cardio records inside the workout, carried through an edit untouched: a save that leaves them out removes them. */
+  cardio?: PayloadCardio[];
+  /** Only a draft (`phase: 'editing'`): which workout version it is built on. */
+  edit?: EditInfo;
   /** Own exercises made on the phone that the server may not have yet; sent (once, by id) before the workout. Older records have none. */
   newExercises?: NewExercise[];
   send: SendState | null;
@@ -125,7 +148,7 @@ export function readRecord(raw: unknown): ReadResult {
   if (typeof cur.id !== 'string' || typeof cur.userId !== 'string' || typeof cur.version !== 'number' || !Array.isArray(cur.exercises) || typeof cur.startedAt !== 'string') {
     return { kind: 'broken' };
   }
-  if (cur.phase !== 'active' && cur.phase !== 'finished' && cur.phase !== 'cancelled') return { kind: 'broken' };
+  if (cur.phase !== 'active' && cur.phase !== 'finished' && cur.phase !== 'cancelled' && cur.phase !== 'editing') return { kind: 'broken' };
   return { kind: 'ok', record: cur as unknown as StoredWorkout };
 }
 
@@ -197,13 +220,13 @@ export type WorkoutPayload = {
   base_revision: number | null;
   workout: {
     id: string; name: string | null; status: 'done'; started_at: string; ended_at: string; routine_id: string | null;
-    session_rpe: number | null; note: string | null; source: 'train'; external_key: null; import_id: null;
+    session_rpe: number | null; note: string | null; source: 'train' | 'hevy'; external_key: string | null; import_id: string | null;
   };
   exercises: {
     id: string; exercise_id: string; position: number; superset_group: number | null; note: string | null; pain: boolean;
     sets: { id: string; position: number; set_type: SetType; weight_kg: number | null; reps: number | null; duration_s: number | null; rpe: number | null; completed_at: string | null }[];
   }[];
-  cardio: [];
+  cardio: PayloadCardio[];
 };
 
 /** Only ticked sets, and only exercises that have one. Unknown values stay null. */
@@ -222,9 +245,9 @@ export function toWorkoutPayload(w: StoredWorkout): WorkoutPayload {
     change_id: w.send.changeId, base_revision: w.send.baseRevision ?? null,
     workout: {
       id: w.id, name: w.name.trim() === '' ? null : w.name.trim(), status: 'done', started_at: w.startedAt, ended_at: w.endedAt, routine_id: w.routineId,
-      session_rpe: w.sessionRpe, note: w.note.trim() === '' ? null : w.note, source: 'train', external_key: null, import_id: null,
+      session_rpe: w.sessionRpe, note: w.note.trim() === '' ? null : w.note, source: w.source ?? 'train', external_key: w.externalKey ?? null, import_id: w.importId ?? null,
     },
-    exercises, cardio: [],
+    exercises, cardio: w.cardio ?? [],
   };
 }
 

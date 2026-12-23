@@ -121,6 +121,8 @@ export type DetailSet = {
   reps: number | null;
   duration_s: number | null;
   rpe: number | null;
+  /** When the set was recorded; read when a workout is opened for editing (a save must send it back). */
+  completed_at?: string | null;
 };
 export type DetailExercise = {
   id: string;
@@ -141,6 +143,9 @@ export type DetailCardio = {
   avg_hr: number | null;
   max_hr: number | null;
   rpe: number | null;
+  source?: string;
+  external_key?: string | null;
+  import_id?: string | null;
 };
 export type WorkoutDetail = {
   kind: 'workout';
@@ -153,6 +158,9 @@ export type WorkoutDetail = {
   session_rpe: number | null;
   note: string | null;
   source: string;
+  routine_id?: string | null;
+  external_key?: string | null;
+  import_id?: string | null;
   exercises: DetailExercise[];
   cardio: DetailCardio[];
 };
@@ -177,6 +185,7 @@ export function assembleWorkout(
       id: e.id, exercise_id: e.exercise_id, position: e.position, superset_group: e.superset_group, note: e.note, pain: e.pain,
       sets: sets.filter((s) => s.workout_exercise_id === e.id).map((s) => ({
         id: s.id, position: s.position, set_type: s.set_type, weight_kg: s.weight_kg, reps: s.reps, duration_s: s.duration_s, rpe: s.rpe,
+        ...(s.completed_at !== undefined ? { completed_at: s.completed_at } : {}),
       })).sort(byPos),
     })),
     cardio: [...cardio].sort((a, b) => (a.started_at < b.started_at ? -1 : a.started_at > b.started_at ? 1 : a.id < b.id ? -1 : 1)),
