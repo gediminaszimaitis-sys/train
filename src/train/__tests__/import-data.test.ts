@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { readBackup } from '../data/backup-client';
 import { createExercise, DataError, isTransient, linkAlias, loadCatalogue, loadExisting, pickUnfinished, readAll, sendWorkouts, type ImportRow } from '../data/hevy-import-client';
-import { BACKUP_TABLES, backupFileName, buildBackup, compareCounts, countRows, PAGE_SIZE, type Row } from '../domain/backup';
+import { BACKUP_TABLES, backupFileName, buildBackup, compareCounts, countRows, tablesChecksum, PAGE_SIZE, type Row } from '../domain/backup';
 import { exerciseIdFor, planImport } from '../domain/hevy-import';
 import { expectedAfterImport, fileHash, summarizePlan } from '../domain/import-flow';
 import { clearImportMarker, getImportMarker, setImportMarker } from '../data/import-marker';
@@ -182,7 +182,8 @@ describe('the data copy', () => {
   it('file name and format', () => {
     expect(backupFileName(when())).toBe('train-kopija-2026-12-19.json');
     const f = buildBackup({ now: when(), schemaVersion: 'v', tables: {}, profile: null });
-    expect(f).toMatchObject({ format: 'train-backup', version: 1 });
+    expect(f).toMatchObject({ format: 'train-backup', version: 2, shared_exercises: [] });
+    expect(f.checksum).toBe(tablesChecksum({}));
     expect(Object.keys(f.row_counts)).toHaveLength(11);
     expect(f.phone_workouts).toEqual([]);
     expect(buildBackup({ now: when(), schemaVersion: 'v', tables: {}, profile: null, phoneWorkouts: [{ id: 'w1' }] }).phone_workouts).toEqual([{ id: 'w1' }]);

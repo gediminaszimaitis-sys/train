@@ -8,7 +8,8 @@ import { setBackupState } from '../data/backup-state';
 import { currentUserId } from '../data/hevy-import-client';
 import { getSupabase } from '../data/supabase';
 import { useWorkoutsOptional } from '../data/workouts';
-import { backupFileName, type CountLine } from '../domain/backup';
+import { backupFileName, type BackupFile, type CountLine } from '../domain/backup';
+import { buildCsv, csvFileName } from '../domain/export-csv';
 import { trainLt as lt } from '../i18n/lt';
 import { Btn, Card, Muted, SectionTitle } from './ui';
 
@@ -27,6 +28,7 @@ export function BackupSection() {
   const [phoneCount, setPhoneCount] = useState<number | null>(null);
   const [phoneFailed, setPhoneFailed] = useState(false);
   const textRef = useRef<string | null>(null);
+  const fileRef = useRef<BackupFile | null>(null);
   const sb = getSupabase();
   const ws = useWorkoutsOptional();
   if (!sb) return null;
@@ -34,6 +36,7 @@ export function BackupSection() {
   async function prepare() {
     if (!sb) return;
     textRef.current = null;
+    fileRef.current = null;
     setSaveNote(null);
     setPhoneFailed(false);
     setState({ kind: 'reading', text: '' });
@@ -52,6 +55,7 @@ export function BackupSection() {
       const res = await readBackup(sb, uid, (t, n) => setState({ kind: 'reading', text: lt.hevy.backupReading(t, n) }), () => new Date(), phone);
       if (!res.ok) return setState({ kind: 'mismatch', lines: res.lines.filter((l) => !l.ok) });
       textRef.current = res.text;
+      fileRef.current = res.file;
       const rows = res.lines.reduce((s, l) => s + l.read.total, 0);
       setState({ kind: 'ready', rows, version: res.file.schema_version ?? '?', name: backupFileName(new Date(res.file.created_at)) });
     } catch {
@@ -60,11 +64,13 @@ export function BackupSection() {
   }
 
   // Straight from the tap: phones refuse sharing and downloads that start after a wait.
-  async function save(name: string, method: SaveMethod) {
-    if (!textRef.current) return;
-    const r = await saveTextFile(name, textRef.current, 'application/json', method);
-    // Only a copy the phone accepted counts as made; a cancelled or failed save leaves the reminder as it was.
-    if (r.status === 'done') setBackupState({ lastSavedAt: new Date().toISOString(), snoozedUntil: null });
+  async function save(name: string, method: SaveMethod, kind: 'json' | 'csv' = 'json') {
+    if (!textRef.current || !fileRef.current) return;
+    const r = kind === 'csv'
+      ? await saveTextFile(csvFileName(new Date(fileRef.current.created_at)), buildCsv(fileRef.current), 'text/csv;charset=utf-8', method)
+      : await saveTextFile(name, textRef.current, 'application/json', method);
+    // Only a copy the phone accepted counts as made; a cancelled or failed save leaves the reminder as it was. The CSV is not a copy (it leaves out deleted rows).
+    if (r.status === 'done' && kind === 'json') setBackupState({ lastSavedAt: new Date().toISOString(), snoozedUntil: null });
     setSaveNote(
       r.status === 'done' ? lt.hevy.backupSaved
         : r.status === 'cancelled' ? lt.hevy.backupCancelled
@@ -96,6 +102,9 @@ export function BackupSection() {
             {canShare ? <Btn variant="primary" label={lt.hevy.backupShare} onPress={() => void save(state.name, 'share')} /> : null}
             <Btn variant={canShare ? 'secondary' : 'primary'} label={lt.hevy.backupDownload} onPress={() => void save(state.name, 'download')} />
             <Muted>{lt.hevy.backupShareHint}</Muted>
+            <Muted>{lt.hevy.csvBody}</Muted>
+            {canShare ? <Btn label={lt.hevy.csvShare} onPress={() => void save(state.name, 'share', 'csv')} /> : null}
+            <Btn label={lt.hevy.csvDownload} onPress={() => void save(state.name, 'download', 'csv')} />
             {saveNote ? <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>{saveNote}</Text> : null}
           </View>
         ) : null}
