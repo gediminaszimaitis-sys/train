@@ -244,6 +244,22 @@ test('data copy: every table is read and counted, then saved through the share s
   const d = await download;
   const text = fs.readFileSync((await d.path())!, 'utf8');
   expect(JSON.parse(text).tables.train_sets.length).toBe(doc.tables.train_sets.length);
+  expect(doc.version).toBe(2);
+  expect(typeof doc.checksum).toBe('string');
+
+  // the CSV for a spreadsheet: one row per set, no deleted rows, and it is not a copy (the reminder does not change)
+  const csvDownload = page.waitForEvent('download');
+  await btn(page, lt.hevy.csvDownload).click();
+  const csvFile = await csvDownload;
+  expect(csvFile.suggestedFilename()).toMatch(/^train-treniruotes-\d{4}-\d{2}-\d{2}\.csv$/);
+  const csv = fs.readFileSync((await csvFile.path())!, 'utf8');
+  expect(csv.startsWith('\uFEFFdata,pradžia,pabaiga,treniruotė,įrašas,pratimas,serijos_nr,tipas,svoris_kg')).toBe(true);
+  type R = { id: string; deleted_at: string | null; workout_id?: string; workout_exercise_id?: string; workout_id_?: string };
+  const liveW = new Set((doc.tables.train_workouts as R[]).filter((x) => x.deleted_at === null).map((x) => x.id));
+  const liveE = new Set((doc.tables.train_workout_exercises as R[]).filter((x) => x.deleted_at === null && liveW.has(x.workout_id!)).map((x) => x.id));
+  const liveSets = (doc.tables.train_sets as R[]).filter((x) => x.deleted_at === null && liveE.has(x.workout_exercise_id!)).length;
+  const liveCardio = (doc.tables.train_cardio as R[]).filter((x) => x.deleted_at === null && (!x.workout_id || liveW.has(x.workout_id))).length;
+  expect(csv.trimEnd().split('\r\n').length - 1).toBe(liveSets + liveCardio);
 });
 
 test('dark theme: preview and finished screens fit 360 px', async ({ browser }) => {
