@@ -11,7 +11,7 @@ import { useDetail } from '../data/use-history';
 import { newId } from '../domain/ids';
 import { pendingDeletes } from '../domain/change-queue';
 import {
-  cardioKindOf, cardioMetricKind, CARDIO_TYPES, formatPace, formatSpeed, formOf, paceSecPerKm, readForm, speedKmh, type CardioField, type CardioForm, type CardioRecord,
+  cardioKindOf, cardioMetricKind, CARDIO_TYPES, formatDuration, formatPace, isBareMinutes, parseDuration, formatSpeed, formOf, paceSecPerKm, readForm, speedKmh, type CardioField, type CardioForm, type CardioRecord,
 } from '../domain/cardio';
 import { pendingCardioDetail } from '../domain/cardio-overlay';
 import { formatVilniusDateTime, type CardioDetail, type ExerciseName } from '../domain/history';
@@ -86,6 +86,8 @@ function Editor({ recordId, source, names }: { recordId: string; source: CardioD
   const [saved, setSaved] = useState(false);
   const set = (patch: Partial<CardioForm>) => setForm((f) => ({ ...f, ...patch }));
 
+  const typed = parseDuration(form.duration);
+  const understood = isBareMinutes(form.duration) && typed.ok && typed.value !== null ? formatDuration(typed.value) : null;
   const nameOf = (exId: string | null) => names.find((n) => n.id === exId);
   const read = readForm(form);
   // pace or speed, only when both numbers are known
@@ -156,6 +158,7 @@ function Editor({ recordId, source, names }: { recordId: string; source: CardioD
       <Card label={lt.cardio.cardNumbers}>
         <Muted>{lt.cardio.unknownHint}</Muted>
         <TextField label={lt.cardio.duration} value={form.duration} onChange={(duration) => set({ duration })} placeholder="26:00" error={errors.duration} />
+        {understood ? <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>{lt.cardio.durationUnderstood(understood)}</Text> : null}
         <TextField label={lt.cardio.distance} value={form.distanceKm} onChange={(distanceKm) => set({ distanceKm })} numeric placeholder="5,2" error={errors.distance} />
         {preview ? <Text accessibilityLiveRegion="polite" style={[styles.label, { color: colors.text }]}>{preview}</Text> : null}
         <TextField label={lt.cardio.avgHr} value={form.avgHr} onChange={(avgHr) => set({ avgHr })} numeric error={errors.avgHr} />

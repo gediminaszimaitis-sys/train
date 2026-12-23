@@ -11,7 +11,7 @@ Prieš bandydami **pasidarykite duomenų kopiją**. Bandykite su išgalvotu įra
 ## B. Blogos reikšmės
 1. Pulsas `260` arba `20` → raudona žyma su žodžiais „⚠ … nuo 30 iki 250“.
 2. Didžiausias pulsas mažesnis už vidutinį → „⚠ Didžiausias pulsas negali būti mažesnis…“.
-3. Trukmė `26` (be dvitaškio) arba `26:60` → „⚠ Trukmė turi būti mm:ss…“.
+3. Trukmė `26:60` arba `abc` → „⚠ Trukmė turi būti mm:ss…“.
 4. RPE `7,3` → „⚠ RPE nuo 1 iki 10, žingsnis 0,5“. `7,5` priimamas.
 5. Visi laukai tušti → „⚠ Įrašykite bent vieną skaičių“. Nieko neįrašoma.
 

@@ -55,12 +55,20 @@ export function formatDuration(totalS: number | null): string {
 export const formatPace = (secPerKm: number): string => formatDuration(Math.round(secPerKm));
 export const formatSpeed = (kmh: number): string => formatDecimal(Math.round(kmh * 10) / 10);
 
+/** True when the text is a bare number that was read as minutes (the form tells how it was understood). */
+export const isBareMinutes = (text: string): boolean => /^\s*\d{1,4}\s*$/.test(text);
+
 export type Parsed<T> = { ok: true; value: T | null } | { ok: false };
 
-/** "mm:ss" or "h:mm:ss" (minutes and seconds under 60 when hours are given). Empty or 0 = unknown (null). */
+/** "mm:ss" or "h:mm:ss" (minutes and seconds under 60 when hours are given); a bare whole number is MINUTES ("45" = 45:00). Empty or 0 = unknown (null). */
 export function parseDuration(text: string): Parsed<number> {
   const t = text.trim();
   if (t === '') return { ok: true, value: null };
+  if (/^\d{1,4}$/.test(t)) {
+    const total = Number(t) * 60;
+    if (total > MAX_DURATION_S) return { ok: false };
+    return { ok: true, value: total === 0 ? null : total };
+  }
   const m = /^(?:(\d{1,3}):)?(\d{1,3}):(\d{1,2})$/.exec(t);
   if (!m) return { ok: false };
   const h = m[1] === undefined ? 0 : Number(m[1]);

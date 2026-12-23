@@ -315,3 +315,10 @@ Savininko bandymo rezultatai: iOS versija, kas patvirtinta „taip“, kas „ne
 - **Be ryšio.** Laukiantis įrašas iškart rodomas istorijos sąraše ir įrašo lange (su žyma, kad dar neišsiųstas). Ištrintas po laukiančio pakeitimo – nerodomas.
 - **Atidarytas įrašas atsinaujina.** `useDetail` dabar perskaito serverį iš naujo, kai eilė praneša apie pakeitimą (`history`); be to atidarytas langas po išsiuntimo grįždavo į seną kopiją.
 - **Bendri failai** (`docs/train/SPRENDIMAI.md` lentelė): `src/train/data/use-history.ts` ir `src/train/i18n/lt.ts` yra TRAIN dalis; bendrų karkaso failų nekeista.
+
+### TR-1.6 PR 4: treniruotės tekstas (L10)
+
+- **Migracijos nereikia.** Tekstą kuria `src/train/domain/workout-text.ts` (gryna funkcija, be React ir be serverio); duomenis į ją perveda `workout-text-adapt.ts` (iš serverio treniruotės arba iš ką tik baigtos telefone). Mygtukas „Kopijuoti tekstą“ yra istorijos treniruotės lange ir „Treniruotė baigta“ ekrane. Kopijavimas eina per `src/platform/clipboard`; jei nepavyksta (arba telefoninė versija), tekstas rodomas pažymėti ranka.
+- **Formatas** – savininko patvirtintas pavyzdys (testas lygina visą tekstą). Taisyklės: nežinoma reikšmė rašoma „–“ arba praleidžiama, niekada 0; apšilimas pažymėtas ir nenumeruojamas; `drop` ir „iki nesėkmės“ įvardinti; pagalbos svoris (`assisted`) pažymėtas „ne krūvis“ (vienodas – prie pratimo, skirtingi – prie serijų); kūno svorio pratimas be pridėto svorio rodo tik pakartojimus; skausmas matosi; nėra siūlymų ir diagnozių.
+- **Nukrypimai nuo pavyzdžio (maži).** (1) RPE „–“ serijoje nerašomas, o praleidžiamas. (2) „⚠ skausmas“ rašomas prie pratimo pavadinimo, ne prie vienos serijos, nes skausmo žyma yra pratimo, ne serijos. (3) „Praėjusį kartą (data): …“ rodomas tik ką baigtos treniruotės ekrane ir tik kai telefonas turi ankstesnę treniruotę (ne pačią šią); istorijos lange jo nėra, nes ten nėra duomenų, kokia treniruotė buvo prieš tą dieną.
+- **Kardio trukmė.** Vien skaičius (`45`) – minutės; forma po lauku rašo „Suprasta kaip 45:00“. Iki šiol vien skaičius buvo klaida.
