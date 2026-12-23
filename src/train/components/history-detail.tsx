@@ -9,6 +9,7 @@ import { formatDecimal } from '../domain/numbers';
 import { setRoutineSeed } from '../data/routine-seed';
 import { useDetail } from '../data/use-history';
 import { useWorkoutsOptional } from '../data/workouts';
+import { baseForDelete } from '../domain/deleted';
 import { useChangeQueueOptional } from '../data/change-queue';
 import { routineFromWorkout } from '../domain/routines';
 import { trainLt as lt } from '../i18n/lt';
@@ -180,7 +181,8 @@ export function HistoryDetail({ row, names, onBack }: { row: HistoryRow; names: 
               onPress={() => {
                 void (async () => {
                   const label = `${title} · ${d.local_date}`;
-                  const out = await queue.enqueueDelete(d.kind, d.id, true, d.revision, label);
+                  const confirmed = d.kind === 'workout' ? await ws?.repo?.confirmedRevision(d.id).catch(() => null) ?? null : null;
+                  const out = await queue.enqueueDelete(d.kind, d.id, true, baseForDelete(d.revision, confirmed), label);
                   setAsk(false);
                   if (out === 'storageFailed') setNote('⚠ ' + lt.queue.noStorage);
                   else if (out === 'blocked') setNote('⚠ ' + lt.queue.blocked);

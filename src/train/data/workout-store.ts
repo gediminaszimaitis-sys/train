@@ -150,7 +150,18 @@ export function createWorkoutRepo(store: LocalStore, userId: string, now: () => 
     return out;
   }
 
-  return { rawAll, list, records, get, write, create, remove, claimActive, releaseActive, getActive, start, unsent, cancelled, purgeCancelled };
+  // The newest revision the server confirmed for a workout THIS phone sent (kept per workout, only ever grows). A history copy
+  // that is older than this must not be used as the base of a delete: that would be a conflict with the phone's own change.
+  const revKey = (id: string) => `r.${userId}.${id}`;
+  async function rememberRevision(id: string, revision: number): Promise<void> {
+    await store.update<number>(revKey(id), (cur) => (typeof cur === 'number' && cur >= revision ? undefined : revision));
+  }
+  async function confirmedRevision(id: string): Promise<number | null> {
+    const v = await store.get<unknown>(revKey(id));
+    return typeof v === 'number' ? v : null;
+  }
+
+  return { rememberRevision, confirmedRevision, rawAll, list, records, get, write, create, remove, claimActive, releaseActive, getActive, start, unsent, cancelled, purgeCancelled };
 }
 
 // ---- transitions that also move the "in progress" pointer ------------------------------------------
