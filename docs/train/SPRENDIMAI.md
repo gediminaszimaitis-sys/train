@@ -304,3 +304,14 @@ Savininko bandymo rezultatai: iOS versija, kas patvirtinta „taip“, kas „ne
 - **Atmestos konflikto versijos „Atkurti kaip kopiją“.** Naujai atmetamos versijos saugo ir pačią treniruotę (`record` – telefono, `detail` – serverio). Atkūrimas = **nauja treniruotė**: visi ID nauji, `source='train'`, be `external_key`/`import_id` (kad nesusidurtų su Hevy), pavadinime „(kopija)“, pastaboje paaiškinimas; esama treniruotė nekeičiama (tą dieną gali būti dvi). Senesnės atmestos versijos (iki šio PR) turi tik tekstą: jas galima skaityti ir kopijuoti, bet ne atkurti.
 - **Kardio.** Atskiro kardio ištrynimas ir atkūrimas veikia per `cdelete`; kardio „istorijos“ ekrane jau rodomas atskirai. Kardio pridėjimas ir taisymas – PR 3.
 - **Nepatikrinta:** iPhone (be ryšio, Safari saugykla).
+
+### TR-1.6 PR 3: kardio po fakto (C1)
+
+- **Migracijos nereikia.** Serveris jau turi `train_save_cardio` ir `train_set_cardio_deleted`; PR 3 prideda tik programą ir DB testą (`scripts/test-db-cardio.mjs`).
+- **Vienetai.** `src/train/domain/cardio.ts` dirba bazės vienetais: laikas sekundėmis, atstumas metrais. Tempas (s/km) ir greitis (km/val.) skaičiuojami tik kai žinomos ir trukmė, ir atstumas; kitaip `null`. Trukmė ar atstumas „0“ reiškia „nežinoma“ (`null`), ne nulį. Senasis `cardio.ts` (minutės ir km) pakeistas; jį naudojo tik vienetų testas.
+- **Laukai.** Trukmė `mm:ss` arba `h:mm:ss` (sekundės ir – su valandomis – minutės < 60); atstumas km su kableliu arba tašku; pulsas sveikas 30–250 (0 = nežinoma); didžiausias pulsas ≥ vidutinio; RPE 1–10 po 0,5. Reikia bent vieno skaičiaus (trukmės, atstumo ar pulso). Tikrina ir programa, ir duomenų bazė (`check`).
+- **Forma po fakto.** `/train/kardio` (naujas) ir `/train/kardio?id=` (taisymas), be gyvo laikmačio. Pratimų sąrašas – tik `kind = cardio` pratimai iš to paties pratimų šaltinio. Data ir laikas rašomi Vilniaus laiku. Mygtukai „Pridėti kardio“ (Istorija) ir „Taisyti kardio įrašą“ (įrašo langas).
+- **Pakeitimų eilė.** Nauja rūšis `cardio` (grandinė `c:<id>`, ta pati kaip ištrynimo). Naujas įrašas siunčiamas be bazės, taisymas – su žinoma revizija. Nesusiųstas to paties įrašo pakeitimas keičiamas nauju; ištrynimas niekada nepakeičia ankstesnio įrašo. Konfliktą sprendžia savininkas pagal tą patį „Mano / Serverio“ ekraną („Palikti mano kardio“).
+- **Be ryšio.** Laukiantis įrašas iškart rodomas istorijos sąraše ir įrašo lange (su žyma, kad dar neišsiųstas). Ištrintas po laukiančio pakeitimo – nerodomas.
+- **Atidarytas įrašas atsinaujina.** `useDetail` dabar perskaito serverį iš naujo, kai eilė praneša apie pakeitimą (`history`); be to atidarytas langas po išsiuntimo grįždavo į seną kopiją.
+- **Bendri failai** (`docs/train/SPRENDIMAI.md` lentelė): `src/train/data/use-history.ts` ir `src/train/i18n/lt.ts` yra TRAIN dalis; bendrų karkaso failų nekeista.

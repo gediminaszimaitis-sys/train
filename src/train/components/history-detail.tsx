@@ -9,6 +9,8 @@ import { formatDecimal } from '../domain/numbers';
 import { setRoutineSeed } from '../data/routine-seed';
 import { useDetail } from '../data/use-history';
 import { useWorkoutsOptional } from '../data/workouts';
+import { cardioKindOf, cardioMetricKind, formatPace, formatSpeed, paceSecPerKm, speedKmh } from '../domain/cardio';
+import { pendingCardioDetail } from '../domain/cardio-overlay';
 import { baseForDelete } from '../domain/deleted';
 import { useChangeQueueOptional } from '../data/change-queue';
 import { routineFromWorkout } from '../domain/routines';
@@ -40,12 +42,23 @@ export function setText(s: DetailSet, loadKind?: string): string {
   return `${load} · ${rpe}${type}`;
 }
 
+/** "5:12 /km" (running, walking) or "24,5 km/val." (cycling); nothing while the duration or the distance is unknown. */
+export function paceText(c: Pick<DetailCardio, 'exercise_id' | 'duration_s' | 'distance_m'>, names: NameIndex): string | null {
+  if (cardioMetricKind(cardioKindOf(names.get(c.exercise_id)?.nameEn ?? null)) === 'speed') {
+    const v = speedKmh(c.duration_s, c.distance_m);
+    return v === null ? null : `${formatSpeed(v)} ${lt.units.kmh}`;
+  }
+  const p = paceSecPerKm(c.duration_s, c.distance_m);
+  return p === null ? null : `${formatPace(p)} ${lt.units.perKm}`;
+}
+
 export function cardioText(c: DetailCardio, names: NameIndex): string {
   const type = c.type ? ` (${lt.cardioTypes[c.type as keyof typeof lt.cardioTypes]?.toLowerCase() ?? c.type})` : '';
   return [
     `${names.get(c.exercise_id)?.name ?? lt.hist.unknownExercise}${type}`,
     c.duration_s === null ? null : `${minutes(c.duration_s)} ${lt.units.min}`,
     c.distance_m === null ? null : `${formatDecimal(c.distance_m / 1000)} ${lt.units.km}`,
+    paceText(c, names),
     c.avg_hr === null ? null : `${c.avg_hr} ${lt.units.bpm}`,
     c.rpe === null ? null : `RPE ${formatDecimal(c.rpe)}`,
   ].filter(Boolean).join(' · ');
@@ -100,10 +113,12 @@ function WorkoutBody({ d, names }: { d: WorkoutDetail; names: NameIndex }) {
 /** One workout or cardio record, read only. Shows the phone's copy when the server cannot be reached; never an empty workout. */
 export function HistoryDetail({ row, names, onBack }: { row: HistoryRow; names: NameIndex; onBack: () => void }) {
   const { colors } = useTheme();
-  const state = useDetail(row);
+  const loaded = useDetail(row);
   const router = useRouter();
   const ws = useWorkoutsOptional();
   const queue = useChangeQueueOptional();
+  const pendingCardio = row.kind === 'cardio' && queue ? pendingCardioDetail(row.id, queue.doc, loaded.phase === 'ready' && loaded.detail.kind === 'cardio' ? loaded.detail : null) : null;
+  const state = pendingCardio ? ({ phase: 'ready', detail: pendingCardio, fromPhone: false, savedAt: null, saveFailed: false, retry: loaded.retry } as typeof loaded) : loaded;
   const [ask, setAsk] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const back = <Btn label={lt.hist.detailBack} icon="chevron-back" onPress={onBack} style={styles.back} />;
@@ -161,6 +176,8 @@ export function HistoryDetail({ row, names, onBack }: { row: HistoryRow; names: 
           <Text style={[styles.line, { color: colors.text }]}>{cardioText(d, names)}</Text>
         </Card>
       )}
+      {pendingCardio ? <Text accessibilityRole="alert" style={[styles.line, { color: colors.text }]}>{'⚠ ' + lt.cardio.pendingNote}</Text> : null}
+      {d.kind === 'cardio' ? <Btn label={lt.cardio.edit} icon="create-outline" onPress={() => router.navigate({ pathname: '/train/kardio', params: { id: d.id } })} /> : null}
       {d.kind === 'workout' && ws?.unsent.some((u) => u.id === d.id && u.send?.baseRevision !== undefined && u.send.baseRevision !== null) ? (
         <Text accessibilityRole="alert" style={[styles.line, { color: colors.text }]}>{'⚠ ' + lt.edit.pendingNote}</Text>
       ) : null}

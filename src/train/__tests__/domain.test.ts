@@ -52,11 +52,11 @@ describe('rest timer', () => {
 
 describe('cardio', () => {
   it('computes pace and speed, null when unknown', () => {
-    expect(paceSecPerKm(30, 5)).toBe(360);
-    expect(speedKmh(60, 25)).toBe(25);
-    expect(paceSecPerKm(null, 5)).toBeNull();
-    expect(speedKmh(30, null)).toBeNull();
-    expect(speedKmh(30, 0)).toBeNull();
+    expect(paceSecPerKm(1800, 5000)).toBe(360);
+    expect(speedKmh(3600, 25000)).toBe(25);
+    expect(paceSecPerKm(null, 5000)).toBeNull();
+    expect(speedKmh(1800, null)).toBeNull();
+    expect(speedKmh(1800, 0)).toBeNull();
   });
   it('shows speed for cycling and pace otherwise', () => {
     expect(cardioMetricKind('cycling')).toBe('speed');
