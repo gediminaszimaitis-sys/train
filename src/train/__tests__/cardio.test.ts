@@ -1,6 +1,6 @@
 import {
   cardioKindOf, distanceKmText, formatDuration, formatPace, formatSpeed, formOf, paceSecPerKm, parseDistanceKm, parseDuration, parseHr, parseRpe, readForm,
-  speedKmh, type CardioForm,
+  isBareMinutes, speedKmh, type CardioForm,
 } from '../domain/cardio';
 
 const form = (over: Partial<CardioForm> = {}): CardioForm => ({ exerciseId: 'run', type: null, duration: '', distanceKm: '', avgHr: '', maxHr: '', rpe: '', ...over });
@@ -32,17 +32,35 @@ describe('duration mm:ss and h:mm:ss', () => {
     expect(parseDuration('5:07')).toEqual({ ok: true, value: 307 });
     expect(parseDuration('1:02:05')).toEqual({ ok: true, value: 3725 });
     expect(parseDuration('90:00')).toEqual({ ok: true, value: 5400 }); // minutes may pass 59 without hours
+    expect(parseDuration('45')).toEqual({ ok: true, value: 2700 }); // a bare number is minutes
+    expect(parseDuration(' 7 ')).toEqual({ ok: true, value: 420 });
+    expect(parseDuration('0')).toEqual({ ok: true, value: null });
+    expect(parseDuration('2880')).toEqual({ ok: true, value: 172800 });
   });
   it('empty and 0:00 are unknown (null); bad text is refused', () => {
     expect(parseDuration('')).toEqual({ ok: true, value: null });
     expect(parseDuration('0:00')).toEqual({ ok: true, value: null });
-    for (const bad of ['26', '26:60', '1:75:00', 'abc', '26,5', '-5:00', '1:2:3:4', '99:00:00']) expect(parseDuration(bad)).toEqual({ ok: false });
+    for (const bad of ['2881', '26:60', '1:75:00', 'abc', '26,5', '-5:00', '1:2:3:4', '99:00:00']) expect(parseDuration(bad)).toEqual({ ok: false });
   });
   it('formats back', () => {
     expect(formatDuration(1560)).toBe('26:00');
     expect(formatDuration(3725)).toBe('1:02:05');
     expect(formatDuration(null)).toBe('');
     expect(formatDuration(0)).toBe('');
+  });
+});
+
+describe('a bare number is minutes', () => {
+  it('is recognised, so the form can tell how it was understood', () => {
+    expect(isBareMinutes('45')).toBe(true);
+    expect(isBareMinutes('45:00')).toBe(false);
+    expect(isBareMinutes('4,5')).toBe(false);
+    expect(isBareMinutes('')).toBe(false);
+  });
+  it('45 reads as 45:00 and goes into the record as seconds', () => {
+    const r = readForm({ exerciseId: 'run', type: null, duration: '45', distanceKm: '', avgHr: '', maxHr: '', rpe: '' });
+    expect(r).toMatchObject({ ok: true, values: { duration_s: 2700 } });
+    expect(formatDuration(2700)).toBe('45:00');
   });
 });
 

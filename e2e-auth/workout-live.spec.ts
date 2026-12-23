@@ -236,6 +236,9 @@ test('fast weight entry and an immediate tick: the typed number is in the record
     await btn(page, lt.live.finish).click();
     await btn(page, lt.live.finishConfirm).click(); // and "finish" right after the tick
     await expect(page.getByText(lt.live.doneTitle)).toBeVisible();
+    // the same screen offers the text of the workout (L10); where the clipboard does not work it is shown on screen
+    await btn(page, lt.workoutText.copy).click();
+    await expect(page.getByText(/101,25 × 6/).or(page.getByText('✓ ' + lt.workoutText.copied))).toBeVisible();
     await expect.poll(async () => (await serverWorkouts(u)).length, { timeout: 15_000 }).toBe(1);
     const sets = (await admin.from('train_sets').select('weight_kg,reps').eq('user_id', u.id).is('deleted_at', null)).data ?? [];
     expect(sets.map((s) => [Number(s.weight_kg), s.reps])).toEqual([[101.25, 6]]);

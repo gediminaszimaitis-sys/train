@@ -9,6 +9,9 @@ import { formatDecimal } from '../domain/numbers';
 import { setRoutineSeed } from '../data/routine-seed';
 import { useDetail } from '../data/use-history';
 import { useWorkoutsOptional } from '../data/workouts';
+import { CopyWorkoutText } from './copy-text';
+import { workoutText } from '../domain/workout-text';
+import { textFromDetail } from '../domain/workout-text-adapt';
 import { cardioKindOf, cardioMetricKind, formatPace, formatSpeed, paceSecPerKm, speedKmh } from '../domain/cardio';
 import { pendingCardioDetail } from '../domain/cardio-overlay';
 import { baseForDelete } from '../domain/deleted';
@@ -181,6 +184,7 @@ export function HistoryDetail({ row, names, onBack }: { row: HistoryRow; names: 
       {d.kind === 'workout' && ws?.unsent.some((u) => u.id === d.id && u.send?.baseRevision !== undefined && u.send.baseRevision !== null) ? (
         <Text accessibilityRole="alert" style={[styles.line, { color: colors.text }]}>{'⚠ ' + lt.edit.pendingNote}</Text>
       ) : null}
+      {d.kind === 'workout' ? <CopyWorkoutText text={workoutText(textFromDetail(d, names))} /> : null}
       {d.kind === 'workout' ? (
         <Btn
           label={ws?.edits.some((x) => x.id === d.id) ? lt.edit.draftContinue : lt.edit.open}

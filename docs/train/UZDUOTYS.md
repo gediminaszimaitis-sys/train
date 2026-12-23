@@ -88,9 +88,16 @@ Sukurti:
 
 ### [ ] TR-1.6 Kardio, taisymas, tekstas, eksportas (C1, L9, L10, H3)
 
-_Būsena: PR 1 (taisymas) sujungtas. PR 2 (ištrynimas ir atkūrimas, „Ištrintos“, atmestos versijos atkūrimas) – kodas ir testai padaryti, laukia savininko patvirtinimo; PR 3–5 nepradėti._
+_Būsena: PR 1 (taisymas), PR 2 (ištrynimas ir atkūrimas), PR 3 (kardio po fakto) sujungti. PR 4 (treniruotės tekstas) – kodas ir testai padaryti, laukia savininko patvirtinimo; PR 5 (eksportas) nepradėtas._
 - **Atmestos konflikto versijos atkūrimas (iš TR-1.5 PR 3).** Dabar atmestą treniruotės versiją (30 d. telefone) galima tik perskaityti ir nukopijuoti. Čia pridėti mygtuką „Atkurti“, kuris ją grąžina kaip treniruotę (kaip „Palikti abi“: nauji ID, pažymėta kaip kopija), nieko netyliai nepersirašant.
 - **Baigta, kai:** JSON eksportas atkurtas tuščioje bazėje ir skaičiai sutampa.
+
+#### Nestabilūs testai (užrašyta 2026-12-23, tirti atskirai)
+
+Abu praėjo perleidus tik nepraėjusį CI darbą; kodo dėl jų nekeista, laiko limitai neilginti, kol nebus aiškios priežasties. Jei pasikartos – užrašyti čia dar vieną datą.
+
+1. **`e2e/storage.spec.ts:37` „a ticked set is there after a reload and after the app is closed right after the tick“, tik `webkit`** (darbas `check`, `main` po PR #36, 2026-12-23). Klaida (9,0 s): `expect(locator).toBeVisible() failed – Locator: getByText('Būsena: saved') – Expected: visible – Timeout: 5000ms – Error: element(s) not found`, eilutė `start()` (`e2e/storage.spec.ts:14`). Kvietimo žurnale – `waiting for "http://localhost:8081/train/saugyklos-bandymas" navigation to finish… navigated to …`, t. y. puslapis dar pakrovinėjo, kai buvo spausta „Pradėti bandymo treniruotę“. Tos pačios specifikacijos kiti webkit testai praėjo. Įtarimas (neįrodytas): paspaudimas prieš tai, kai programa pasiruošusi; ar `start()` tikrai nelaukia pasiruošimo – reikia patikrinti.
+2. **`e2e-auth/history.spec.ts:122` „2025 workout: year, month, workout = 3 taps; deleted ones, cardio on its own, and no made-up data“** (darbas `database`, PR #37 šaka, 2026-12-23). Klaida: `expect(locator).toBeVisible() failed – Locator: getByText('Atnaujinta ') – Expected: visible – Timeout: 20000ms – Error: element(s) not found`, eilutė 129 („history never showed "fresh"“). Vietoje du kartus ir pilnas rinkinys praėjo. Pirmas perleidimas nepasileido dėl CI mašinos Docker tinklo klaidos (`failed to start docker container "supabase_inbucket_train"… failed to set up container networking`), antras praėjo. Testas jau turi `diag(...)`, bet jo išvedimo CI žurnale nepasiėmėme – kitą kartą pirma pasižiūrėti jį.
 
 ### [ ] TR-1.7 Pratimų katalogas (K5–K10)
 - Savininko 62 pratimai prijungiami prie atviro katalogo (yuhonas/free-exercise-db, prikabintas commit): anglų ir lietuvių pavadinimai, žingsniai, raumenys, įranga, kortelė, paieška, alternatyvos. Nuotraukos atidėtos (K8). Plano ir sprendimų pagrindimas – `SPRENDIMAI.md`; susiejimo lentelė – `TR-1.7-susiejimas.md`; pavadinimų peržiūra – `TR-1.7-vertimu-perziura.md`.
@@ -132,4 +139,5 @@ Nepradėti be atskiro savininko sprendimo. Eiga aprašyta `docs/train/ARCHITEKTU
 - TR-1.5 PR 2 (pakeitimų eilė rutinoms ir nustatymams, bendra „be ryšio“ būsena): sujungta (#31).
 - TR-1.5 PR 3 (treniruotės konfliktų ekranas: mano / serverio / abi, atmesta versija 30 d.): sujungta (#32).
 - TR-1.5 PR 4 (lėktuvo režimo testai, telefono bandymo žingsniai `TR-1.5-telefono-bandymas.md`): atlikta, laukia savininko žodžio. TR-1.5 uždaroma (`[x]`), kai savininkas patvirtina bandymą telefone. Naujos užduoties nepradėti, kol nėra jo rezultatų.
+3. **CI darbas `database` nepasileidžia: `failed to start docker container "supabase_inbucket_train": … failed to set up container networking: driver failed programming external connectivity`** (2026-12-23: PR #37 pirmo perleidimo metu; `main` po PR #37 – du bandymai iš eilės, pirma `supabase_inbucket_train`, paskui `supabase_db_train`). Tai ne testas, o GitHub mašinos Docker tinklas pradedant vietinį Supabase; perleidus darbą praeina. Jei kartosis, apsvarstyti `supabase start` kartojimą su pauze (`scripts/`/darbo žingsnis), bet tik pamačius, kad tai kartojasi.
 

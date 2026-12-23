@@ -12,6 +12,9 @@ import {
   removeSet, replaceExercise, setExerciseNote, setPain, setSessionNote, setSessionRpe, setsLikeLast, splitSuperset, tickSet, untickSet, withNewExercise,
   type ExerciseInfo,
 } from '../domain/workout-edit';
+import { CopyWorkoutText } from './copy-text';
+import { workoutText } from '../domain/workout-text';
+import { textFromRecord } from '../domain/workout-text-adapt';
 import { canFinish, countUndone, suggestedEnd, IDLE_END_MIN, type StoredWorkout } from '../domain/workout-record';
 import { useLive } from '../data/live-workout';
 import { loadExerciseNames } from '../data/history-client';
@@ -82,6 +85,7 @@ export function LiveWorkoutView() {
       <Card label={lt.live.doneTitle}>
         <Text accessibilityRole="alert" style={[styles.h, { color: colors.text }]}>{lt.live.doneTitle}</Text>
         <Muted>{lt.live.doneBody}</Muted>
+        <DoneText w={live.justFinished} />
         <Btn label={lt.live.doneHistory} variant="primary" onPress={() => { live.dismissDone(); router.navigate('/train/istorija'); }} />
         <Btn label={lt.live.doneToday} onPress={() => { live.dismissDone(); router.navigate('/train'); }} />
       </Card>
@@ -362,3 +366,12 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   note: { minHeight: 72, borderWidth: 1, borderRadius: 10, padding: 10, fontSize: 16, textAlignVertical: 'top' },
 });
+
+/** The text of the workout that was just finished, with the previous time of each exercise where the phone knows it. */
+function DoneText({ w }: { w: StoredWorkout }) {
+  const live = useLive();
+  const nameRes = useCachedResource<ExerciseName[]>('exercises', loadExerciseNames);
+  const names = useMemo(() => new Map((nameRes.data ?? []).map((n) => [n.id, n])), [nameRes.data]);
+  const text = useMemo(() => workoutText(textFromRecord(w, names, live.last)), [w, names, live.last]);
+  return <CopyWorkoutText text={text} />;
+}

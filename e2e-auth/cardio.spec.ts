@@ -44,7 +44,10 @@ test('add cardio after the fact: refused numbers are told, nothing invented, com
   await openForm(page);
   await btn(page, lt.cardio.save).click(); // nothing typed
   await expect(page.getByText('⚠ ' + lt.cardio.errNeedNumber)).toBeVisible();
+  await field(page, lt.cardio.duration).fill('45'); // a bare number is minutes, and the form says how it was understood
+  await expect(page.getByText(lt.cardio.durationUnderstood('45:00'))).toBeVisible();
   await field(page, lt.cardio.duration).fill('26:00');
+  await expect(page.getByText(/Suprasta kaip/)).toHaveCount(0);
   await field(page, lt.cardio.avgHr).fill('260');
   await btn(page, lt.cardio.save).click();
   await expect(page.getByText('⚠ ' + lt.cardio.errHr)).toBeVisible();
