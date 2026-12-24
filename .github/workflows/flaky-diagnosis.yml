@@ -1,0 +1,50 @@
+# TEMPORARY (AFTER the fix of the first-install reload; the same measurement as before the fix): repeats the tests that failed once or twice in CI, many times, with and without a loaded machine, to find out
+# whether they fail because of the test or because of the app. Runs only for pushes to this branch; never merged.
+# No secrets are used: the database is a throw-away local Supabase on the runner and all data are made up.
+name: flaky-diagnosis
+
+on:
+  push:
+    branches: [claude/flaky-diagnosis-after]
+
+jobs:
+  storage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        load: [none, cpu]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Load the machine (all cores busy)
+        if: matrix.load == 'cpu'
+        run: for i in $(seq 1 $(nproc)); do (yes > /dev/null &); done
+      - name: The storage tests as they are (webkit and chromium), 40 times each
+        run: npx playwright test e2e/storage.spec.ts --project=chromium --project=webkit --repeat-each=40 --reporter=list,json || true
+        env:
+          CI: 'true'
+          TRAIN_WEBKIT: '1'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: storage-report.json
+      - name: Starting a workout with notes, 150 times each
+        run: npx playwright test e2e/storage-diagnosis.spec.ts --project=chromium --project=webkit --repeat-each=150 --reporter=list,json || true
+        env:
+          CI: 'true'
+          TRAIN_WEBKIT: '1'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: diag-report.json
+      - name: Tick and navigation notes, 150 times each
+        run: npx playwright test e2e/storage-tick-diagnosis.spec.ts --project=chromium --project=webkit --repeat-each=150 --reporter=list,json || true
+        env:
+          CI: 'true'
+          TRAIN_WEBKIT: '1'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: tick-report.json
+      - name: Summary
+        if: always()
+        run: |
+          { node scripts/flaky-summary.mjs tick-report.json "tick + navigation, load ${{ matrix.load }}"; node scripts/flaky-summary.mjs storage-report.json "storage.spec, load ${{ matrix.load }}"; node scripts/flaky-summary.mjs diag-report.json "storage-diagnosis, load ${{ matrix.load }}"; } | tee -a "$GITHUB_STEP_SUMMARY"
