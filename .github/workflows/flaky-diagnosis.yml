@@ -38,10 +38,16 @@ jobs:
           CI: 'true'
           TRAIN_WEBKIT: '1'
           PLAYWRIGHT_JSON_OUTPUT_NAME: diag-report.json
+      - name: Tick and navigation notes, 150 times each
+        run: npx playwright test e2e/storage-tick-diagnosis.spec.ts --project=chromium --project=webkit --repeat-each=150 --reporter=list,json || true
+        env:
+          CI: 'true'
+          TRAIN_WEBKIT: '1'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: tick-report.json
       - name: Summary
         if: always()
         run: |
-          { node scripts/flaky-summary.mjs storage-report.json "storage.spec, load ${{ matrix.load }}"; node scripts/flaky-summary.mjs diag-report.json "storage-diagnosis, load ${{ matrix.load }}"; } | tee -a "$GITHUB_STEP_SUMMARY"
+          { node scripts/flaky-summary.mjs tick-report.json "tick + navigation, load ${{ matrix.load }}"; node scripts/flaky-summary.mjs storage-report.json "storage.spec, load ${{ matrix.load }}"; node scripts/flaky-summary.mjs diag-report.json "storage-diagnosis, load ${{ matrix.load }}"; } | tee -a "$GITHUB_STEP_SUMMARY"
 
   database:
     runs-on: ubuntu-latest
@@ -67,8 +73,15 @@ jobs:
         env:
           CI: 'true'
           PLAYWRIGHT_JSON_OUTPUT_NAME: auth-report.json
+      - name: Nr. 2 with a NEW user and a NEW seeded history for every attempt, 15 times
+        run: npm run test:e2e:auth -- e2e-auth/history-diagnosis.spec.ts --repeat-each=15 --reporter=list,json || true
+        env:
+          CI: 'true'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: history-fresh-report.json
       - name: Summary
         if: always()
-        run: node scripts/flaky-summary.mjs auth-report.json "history + workout-structure, load ${{ matrix.load }}" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          node scripts/flaky-summary.mjs history-fresh-report.json "Nr. 2, fresh user each time, load ${{ matrix.load }}" | tee -a "$GITHUB_STEP_SUMMARY"
+          node scripts/flaky-summary.mjs auth-report.json "history + workout-structure, load ${{ matrix.load }}" | tee -a "$GITHUB_STEP_SUMMARY"
       - run: npx supabase stop
         if: always()

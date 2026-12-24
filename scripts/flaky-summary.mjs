@@ -7,6 +7,7 @@ let report;
 try { report = JSON.parse(readFileSync(file, 'utf8')); } catch { console.log(`${label}: no report (${file})`); process.exit(0); }
 const rows = new Map();
 const classes = new Map();
+const notes = [];
 const walk = (suite) => {
   for (const s of suite.suites ?? []) walk(s);
   for (const spec of suite.specs ?? []) {
@@ -18,12 +19,14 @@ const walk = (suite) => {
       if (!last || last.status !== 'passed') {
         r.failed++;
         const msg = ((last?.errors?.[0]?.message ?? last?.status ?? '?').replace(/\u001b\[[0-9;]*m/g, '').split('\n')[0]).slice(0, 140);
-        r.errors.set(msg, (r.errors.get(msg) ?? 0) + 1);
+        const loc = last?.errors?.[0]?.location ? ` @ line ${last.errors[0].location.line}` : '';
+        r.errors.set(msg + loc, (r.errors.get(msg + loc) ?? 0) + 1);
       }
       for (const a of t.annotations ?? []) {
         if (a.type !== 'diag') continue;
         try {
           const d = JSON.parse(a.description);
+          if (d.ok === false || d.atMs !== undefined) notes.push(`${t.projectName} :: ${spec.title.slice(0, 40)}: ${a.description.slice(0, 1500)}`);
           if (d.class) classes.set(`${t.projectName}: ${d.class}`, (classes.get(`${t.projectName}: ${d.class}`) ?? 0) + 1);
         } catch { /* not ours */ }
       }
@@ -38,4 +41,9 @@ for (const [k, r] of rows) for (const [m, n] of r.errors) console.log(`- ${k}: $
 if (classes.size) {
   console.log('\nDiagnosis of the failures of "starting a workout" (hypothesis: count):');
   for (const [k, n] of classes) console.log(`- ${k}: ${n}`);
+}
+
+if (notes.length) {
+  console.log('\nNotes of the failed runs (max 6):');
+  for (const n of notes.slice(0, 6)) console.log('- ' + n);
 }
