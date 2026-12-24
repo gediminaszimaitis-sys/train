@@ -56,7 +56,7 @@ jobs:
           TRAIN_WEBKIT: '1'
           PLAYWRIGHT_JSON_OUTPUT_NAME: tick-report.json
       - name: First-open variants, 30 times each
-        run: npx playwright test e2e/first-open-variants.spec.ts --project=chromium --project=webkit --repeat-each=30 --reporter=list,json || true
+        run: npx playwright test e2e/first-open-variants.spec.ts --project=chromium --project=webkit --repeat-each=60 --reporter=list,json || true
         env:
           CI: 'true'
           TRAIN_WEBKIT: '1'
