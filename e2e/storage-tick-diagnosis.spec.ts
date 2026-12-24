@@ -23,7 +23,9 @@ const DOC_LOG = () => {
   const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
   add(`doc ${location.pathname}${location.search} type=${nav?.type ?? '?'} sw=${navigator.serviceWorker?.controller ? 'controlled' : 'none'}`);
   navigator.serviceWorker?.addEventListener('controllerchange', () => add('controllerchange'));
-  window.addEventListener('pagehide', () => add('pagehide'));
+  window.addEventListener('pagehide', (e) => add(`pagehide persisted=${e.persisted}`));
+  window.addEventListener('pageshow', (e) => add(`pageshow persisted=${e.persisted}`));
+  window.addEventListener('beforeunload', () => add('beforeunload'));
 };
 const docsOf = (page: Page) => page.evaluate(() => JSON.parse(sessionStorage.getItem('__docs') ?? '[]') as string[]).catch(() => ['unreadable']);
 

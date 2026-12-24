@@ -27,18 +27,21 @@ jobs:
         if: matrix.load == 'cpu'
         run: for i in $(seq 1 $(nproc)); do (yes > /dev/null &); done
       - name: The storage tests as they are (webkit and chromium), 40 times each
+        if: false
         run: npx playwright test e2e/storage.spec.ts --project=chromium --project=webkit --repeat-each=40 --reporter=list,json || true
         env:
           CI: 'true'
           TRAIN_WEBKIT: '1'
           PLAYWRIGHT_JSON_OUTPUT_NAME: storage-report.json
       - name: Starting a workout with notes, 150 times each
+        if: false
         run: npx playwright test e2e/storage-diagnosis.spec.ts --project=chromium --project=webkit --repeat-each=150 --reporter=list,json || true
         env:
           CI: 'true'
           TRAIN_WEBKIT: '1'
           PLAYWRIGHT_JSON_OUTPUT_NAME: diag-report.json
       - name: Tick and navigation notes with the service worker blocked, 150 times each
+        if: false
         run: npx playwright test e2e/storage-tick-diagnosis.spec.ts --project=webkit --repeat-each=150 --reporter=list,json || true
         env:
           CI: 'true'
@@ -57,6 +60,7 @@ jobs:
           { node scripts/flaky-summary.mjs tick-nosw-report.json "tick + navigation, SERVICE WORKER BLOCKED, load ${{ matrix.load }}"; node scripts/flaky-summary.mjs tick-report.json "tick + navigation, load ${{ matrix.load }}"; node scripts/flaky-summary.mjs storage-report.json "storage.spec, load ${{ matrix.load }}"; node scripts/flaky-summary.mjs diag-report.json "storage-diagnosis, load ${{ matrix.load }}"; } | tee -a "$GITHUB_STEP_SUMMARY"
 
   database:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:

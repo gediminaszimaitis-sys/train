@@ -14,36 +14,57 @@ let reloading = false;
 
 function setAvailable(value: boolean) {
   if (available === value) return;
+  dlog(`setAvailable(${value})`);
   available = value;
   listeners.forEach((l) => l(value));
 }
 
 function watch(reg: ServiceWorkerRegistration) {
   // A waiting worker only counts as an update when an older version is already running the page.
-  if (reg.waiting && navigator.serviceWorker.controller) setAvailable(true);
+  if (reg.waiting && navigator.serviceWorker.controller) {
+    dlog("watch: waiting worker and a controller, available=true");
+    setAvailable(true);
+  }
   reg.addEventListener("updatefound", () => {
     const next = reg.installing;
     if (!next) return;
+    dlog(`updatefound, controller=${navigator.serviceWorker.controller ? "yes" : "no"}`);
     next.addEventListener("statechange", () => {
+      dlog(`statechange ${next.state}, controller=${navigator.serviceWorker.controller ? "yes" : "no"}`);
       if (next.state === "installed" && navigator.serviceWorker.controller)
         setAvailable(true);
     });
   });
 }
 
+// DIAGNOSIS ONLY (branch claude/flaky-diagnosis, never merged): a line in sessionStorage for everything that decides on a reload.
+function dlog(what: string) {
+  try {
+    const a = JSON.parse(sessionStorage.getItem("__docs") ?? "[]");
+    a.push(`APP ${what} @${Date.now()}`);
+    sessionStorage.setItem("__docs", JSON.stringify(a));
+  } catch {
+    /* no storage */
+  }
+}
+
 export function registerServiceWorker(): void {
   if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
   // Only the built site registers it: the dev server must never serve an old copy.
   if (process.env.NODE_ENV !== "production") return;
+  dlog(`register called, controller=${navigator.serviceWorker.controller ? "yes" : "no"}`);
   navigator.serviceWorker
     .register("/sw.js")
     .then((reg) => {
+      dlog(`registered, controller=${navigator.serviceWorker.controller ? "yes" : "no"} waiting=${!!reg.waiting} installing=${!!reg.installing} active=${!!reg.active}`);
       registration = reg;
       watch(reg);
     })
     .catch(() => {});
   navigator.serviceWorker.addEventListener("controllerchange", () => {
+    dlog(`controllerchange: available=${available} reloading=${reloading} controller=${navigator.serviceWorker.controller ? "yes" : "no"}`);
     if (reloading || !available) return;
+    dlog("reload() called by controllerchange");
     reloading = true;
     window.location.reload();
   });
@@ -89,6 +110,7 @@ export async function checkForUpdate(): Promise<UpdateCheck> {
 }
 
 export function applyUpdate(): void {
+  dlog("applyUpdate called");
   const waiting = registration?.waiting;
   if (!waiting) {
     window.location.reload();
