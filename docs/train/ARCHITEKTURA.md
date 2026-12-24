@@ -248,3 +248,8 @@ Kalorijų TRAIN neperduoda: EAT sąnaudas vertina pagal svorio tendenciją, tod�
 ## Ištrynimas ir atkūrimas (TR-1.6 PR 2)
 - `train_workouts.deleted_at/deleted_by` (ir `train_cardio`): žyma, niekada fizinis trynimas. Rodiniai ir `train_last_sets` ištrintų neįtraukia, todėl ištrinta treniruotė nebeįtakoja istorijos ir „praėjusio karto“; atkūrus – vėl.
 - Pakeitimų eilėje: `wdelete` / `cdelete` (`w:<id>`, `c:<id>`). Telefone: `domain/deleted.ts` (`hideDeleted`, `withoutDeleted`, `deletedList`), `data/deleted-client.ts`, ekranas `app/train/istrintos.tsx`.
+
+## Pažanga (TR-2.1)
+
+- `src/train/domain/progress.ts`: pratimo pažanga (`exerciseProgress`), savaitės raumenų serijos (`weeklyMuscles`), telefone esančių treniruočių sluoksnis (`overlayProgress`) ir visos taisyklių konstantos (`PROGRESS_RULES`). Be React ir Supabase; skaičiuoja telefonas, serveryje nieko.
+- `src/train/data/progress-client.ts`: skaito gyvus rodinius (ištrinti neateina) ir sujungia į `ProgressWorkout`. Ekranai ir telefono kopija – PR 2 ir PR 3.
