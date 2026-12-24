@@ -38,6 +38,13 @@ jobs:
           CI: 'true'
           TRAIN_WEBKIT: '1'
           PLAYWRIGHT_JSON_OUTPUT_NAME: diag-report.json
+      - name: Tick and navigation notes with the service worker blocked, 150 times each
+        run: npx playwright test e2e/storage-tick-diagnosis.spec.ts --project=webkit --repeat-each=150 --reporter=list,json || true
+        env:
+          CI: 'true'
+          TRAIN_WEBKIT: '1'
+          NO_SW: '1'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: tick-nosw-report.json
       - name: Tick and navigation notes, 150 times each
         run: npx playwright test e2e/storage-tick-diagnosis.spec.ts --project=chromium --project=webkit --repeat-each=150 --reporter=list,json || true
         env:
@@ -47,7 +54,7 @@ jobs:
       - name: Summary
         if: always()
         run: |
-          { node scripts/flaky-summary.mjs tick-report.json "tick + navigation, load ${{ matrix.load }}"; node scripts/flaky-summary.mjs storage-report.json "storage.spec, load ${{ matrix.load }}"; node scripts/flaky-summary.mjs diag-report.json "storage-diagnosis, load ${{ matrix.load }}"; } | tee -a "$GITHUB_STEP_SUMMARY"
+          { node scripts/flaky-summary.mjs tick-nosw-report.json "tick + navigation, SERVICE WORKER BLOCKED, load ${{ matrix.load }}"; node scripts/flaky-summary.mjs tick-report.json "tick + navigation, load ${{ matrix.load }}"; node scripts/flaky-summary.mjs storage-report.json "storage.spec, load ${{ matrix.load }}"; node scripts/flaky-summary.mjs diag-report.json "storage-diagnosis, load ${{ matrix.load }}"; } | tee -a "$GITHUB_STEP_SUMMARY"
 
   database:
     runs-on: ubuntu-latest

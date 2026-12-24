@@ -8,6 +8,25 @@ import { expect, test, type Page } from '@playwright/test';
 //     the page is noted, so that a goto "interrupted by another navigation" can be explained.
 // Fictional data only.
 const URL = '/train/saugyklos-bandymas';
+// NO_SW=1: the service worker is blocked, to see whether it has to do with pages that load twice.
+if (process.env.NO_SW) test.use({ serviceWorkers: 'block' });
+
+/** Every document the page loads writes one line into sessionStorage (it survives a reload): when, how, and with which service worker state. */
+const DOC_LOG = () => {
+  const add = (what: string) => {
+    try {
+      const a = JSON.parse(sessionStorage.getItem('__docs') ?? '[]');
+      a.push(`${what} @${Date.now()}`);
+      sessionStorage.setItem('__docs', JSON.stringify(a));
+    } catch { /* storage not available */ }
+  };
+  const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+  add(`doc ${location.pathname}${location.search} type=${nav?.type ?? '?'} sw=${navigator.serviceWorker?.controller ? 'controlled' : 'none'}`);
+  navigator.serviceWorker?.addEventListener('controllerchange', () => add('controllerchange'));
+  window.addEventListener('pagehide', () => add('pagehide'));
+};
+const docsOf = (page: Page) => page.evaluate(() => JSON.parse(sessionStorage.getItem('__docs') ?? '[]') as string[]).catch(() => ['unreadable']);
+
 
 type Snap = { t: number; storage: string; screen: string; done: boolean[] | string };
 const snap = (page: Page, t0: number): Promise<Snap> =>
@@ -62,6 +81,9 @@ test('tick: a set is ticked right after the workout is shown', async ({ page }, 
   const logs: string[] = [];
   page.on('console', (m) => logs.push(`${m.type()}: ${m.text()}`.slice(0, 200)));
   page.on('pageerror', (e) => logs.push('pageerror: ' + e.message.slice(0, 200)));
+  await page.addInitScript(DOC_LOG);
+  const t0abs = Date.now();
+  try {
   await cleanAndOpen(page);
   // the start itself waits until the button can be pressed (that part is investigated in storage-diagnosis.spec.ts)
   const startBtn = page.getByRole('button', { name: 'Pradėti bandymo treniruotę', exact: true });
@@ -114,22 +136,23 @@ test('tick: a set is ticked right after the workout is shown', async ({ page }, 
   }
   info.annotations.push({ type: 'diag', description: JSON.stringify(note) });
   expect(ok, JSON.stringify(note)).toBe(true);
+  } catch (e) {
+    if (!/Execution context|Navigation|Frame load/.test(String(e))) throw e;
+    await page.waitForLoadState('load').catch(() => undefined);
+    const docs = (await docsOf(page)).map((d) => d.replace(/@(\d+)/, (_m, n) => `+${Number(n) - t0abs}ms`));
+    const note = { ok: false, atMs: Date.now() - t0abs, error: String(e).slice(0, 120), docs };
+    info.annotations.push({ type: 'diag', description: JSON.stringify(note) });
+    throw new Error(JSON.stringify(note));
+  }
 });
 
 test('navigation: start, then go to the same screen with ?lete=1800', async ({ page }, info) => {
   const nav: string[] = [];
   const t0 = Date.now();
+  const t0abs = t0;
   page.on('framenavigated', (f) => { if (f === page.mainFrame()) nav.push(`${Date.now() - t0} ms ${f.url().replace(/^https?:\/\/[^/]+/, '')}`); });
   page.on('request', (r) => { if (r.isNavigationRequest()) nav.push(`${Date.now() - t0} ms request ${r.url().replace(/^https?:\/\/[^/]+/, '')}`); });
-  await page.addInitScript(() => {
-    for (const m of ['pushState', 'replaceState'] as const) {
-      const orig = history[m].bind(history);
-      history[m] = (...a: Parameters<typeof history.pushState>) => {
-        (window as unknown as { __nav: string[] }).__nav = [...((window as unknown as { __nav?: string[] }).__nav ?? []), `${m} ${String(a[2])} at ${Math.round(performance.now())}`];
-        return orig(...a);
-      };
-    }
-  });
+  await page.addInitScript(DOC_LOG);
   await cleanAndOpen(page);
   const startBtn = page.getByRole('button', { name: 'Pradėti bandymo treniruotę', exact: true });
   await expect(startBtn).toBeEnabled();
@@ -139,8 +162,9 @@ test('navigation: start, then go to the same screen with ?lete=1800', async ({ p
   let ok = true;
   let err = '';
   try { await page.goto(URL + '?lete=1800'); } catch (e) { ok = false; err = String(e).slice(0, 160); }
-  const inPage = await page.evaluate(() => (window as unknown as { __nav?: string[] }).__nav ?? []).catch(() => ['context gone']);
-  const note = { ok, err, gotoAtMs: mark, navigations: nav, historyApiCalls: inPage };
+  await page.waitForLoadState('load').catch(() => undefined);
+  const docs = (await docsOf(page)).map((d) => d.replace(/@(\d+)/, (_m, n) => `+${Number(n) - t0abs}ms`));
+  const note = { ok, err, gotoAtMs: mark, navigations: nav, docs };
   info.annotations.push({ type: 'diag', description: JSON.stringify(note) });
   expect(ok, JSON.stringify(note)).toBe(true);
 });
