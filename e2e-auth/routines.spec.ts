@@ -493,9 +493,10 @@ test('signed in: the made-up trial workout is not shown, a real one writes nothi
   await btn(page, lt.live.cancelYes).click();
   const after = await Promise.all(tables.map(countRows));
   expect(after).toEqual(before); // not one workout, exercise, set or cardio row
-  // Pažanga shows no made-up charts
+  // Pažanga shows only real numbers read from the server (never the made-up trial ones)
   await page.getByRole('tab', { name: lt.tabs.progress }).click();
-  await expect(page.getByText(lt.trial.progressTitle)).toBeVisible();
+  await expect(page.getByText('Atnaujinta', { exact: false })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(lt.trial.cardTitle, { exact: true })).toHaveCount(0);
 });
 
 test('an error screen shows a short code; a missing table, view or function says the database is not updated', async ({ browser }) => {

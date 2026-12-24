@@ -26,15 +26,10 @@ describe.each(cases)('%s screen without a database', (key, Component) => {
   });
 });
 
-describe.each(cases.filter(([k]) => k !== 'progress'))('%s screen says that nothing is connected', (_key, Component) => {
+describe.each(cases)('%s screen says that nothing is connected', (_key, Component) => {
   it('and offers nothing to record', async () => {
     await render(<Component />);
     expect(screen.getByText('⚠ ' + trainLt.notConnected.title)).toBeTruthy();
     expect(screen.queryByText(trainLt.workout.startEmpty)).toBeNull();
   });
-});
-
-it('progress shows no made-up charts', async () => {
-  await render(<ProgressScreen />);
-  expect(screen.getByText(trainLt.trial.progressTitle)).toBeTruthy();
 });
