@@ -15,6 +15,7 @@ import { localDateOf } from '../domain/vilnius-time';
 import { trainLt as lt } from '../i18n/lt';
 import { ExerciseSearch } from './exercise-search';
 import { ProgressChart } from './progress-chart';
+import { WeeklyMusclesView } from './weekly-muscles-view';
 import { ReadError } from './read-error';
 import { Btn, Card, Chip, Muted, SectionTitle } from './ui';
 
@@ -34,6 +35,7 @@ export function ProgressView() {
   const res = useProgress();
   const exercises = useCachedResource<ExerciseName[]>('exercises', loadExerciseNames);
   const [selected, setSelected] = useState<string | null>(null);
+  const [tab, setTab] = useState<'exercises' | 'weeks'>('exercises');
   const progress = useMemo(() => (res.workouts ? exerciseProgress(res.workouts) : null), [res.workouts]);
   const names = useMemo(() => new Map((exercises.data ?? []).map((e) => [e.id, e])), [exercises.data]);
   const items = useMemo(() => (exercises.data ?? []).filter((e) => progress?.has(e.id)), [exercises.data, progress]);
@@ -42,7 +44,6 @@ export function ProgressView() {
   if (!res.workouts || !progress) {
     return res.phase === 'error' ? <ReadError onRetry={res.refresh} info={res.errorInfo ?? undefined} /> : <ScreenState kind="offline" hint={lt.progress.noConnHint} onRetry={res.refresh} />;
   }
-  if (progress.size === 0) return <ScreenState kind="empty" title={lt.progress.emptyTitle} hint={lt.progress.emptyHint} />;
 
   const when = res.savedAt ? formatVilniusDateTime(res.savedAt) : '';
   const stale = res.fromPhone || res.refreshFailed;
@@ -53,7 +54,17 @@ export function ProgressView() {
     <View style={styles.gap}>
       <Muted>{status}</Muted>
       {res.saveFailed ? <Text accessibilityRole="alert" style={{ color: colors.danger, fontWeight: '700' }}>{'⚠ ' + lt.progress.saveFailed}</Text> : null}
-      {chosen ? (
+      {!chosen ? (
+        <View style={styles.chips} accessibilityRole="tablist">
+          <Chip label={lt.progress.tabExercises} selected={tab === 'exercises'} onPress={() => setTab('exercises')} minWidth={110} />
+          <Chip label={lt.progress.tabWeeks} selected={tab === 'weeks'} onPress={() => setTab('weeks')} minWidth={110} />
+        </View>
+      ) : null}
+      {tab === 'weeks' && !chosen ? (
+        <WeeklyMusclesView workouts={res.workouts} />
+      ) : progress.size === 0 ? (
+        <ScreenState kind="empty" title={lt.progress.emptyTitle} hint={lt.progress.emptyHint} />
+      ) : chosen ? (
         <Detail p={chosen} info={names.get(chosen.exerciseId)} onBack={() => setSelected(null)} />
       ) : (
         <ExerciseSearch

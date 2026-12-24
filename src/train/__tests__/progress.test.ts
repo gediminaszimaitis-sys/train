@@ -1,6 +1,6 @@
 import type { QueueDoc } from '../domain/change-queue';
 import type { SetType } from '../domain/metrics';
-import { buildProgressInput } from '../data/progress-client';
+import { buildMuscleShares, buildProgressInput } from '../data/progress-client';
 import {
   countsForMuscles, exerciseProgress, metricOf, overlayProgress, PROGRESS_RULES, weeklyMuscles,
   type MuscleShares, type ProgressExercise, type ProgressSet, type ProgressWorkout,
@@ -277,5 +277,19 @@ describe('joining what the server answered', () => {
       { type: 'normal', weight: 65, reps: null, durationS: null, rpe: null },
     ]);
     expect(w.exercises[1]).toMatchObject({ kind: 'time', loadKind: 'bodyweight' });
+  });
+});
+
+describe('the muscles of the exercises, as the server answers', () => {
+  it('groups them by exercise, shares as numbers, and marks an exercise whose split is a guess', () => {
+    const out = buildMuscleShares([
+      { exercise_id: 'a', muscle: 'chest', share: '1.0', needs_review: false },
+      { exercise_id: 'a', muscle: 'triceps', share: 0.5, needs_review: false },
+      { exercise_id: 'b', muscle: 'front_delt', share: 1, needs_review: false },
+      { exercise_id: 'b', muscle: 'side_delt', share: '0.5', needs_review: true },
+    ]);
+    expect(out.a).toEqual({ shares: [['chest', 1], ['triceps', 0.5]], guessed: false });
+    expect(out.b).toEqual({ shares: [['front_delt', 1], ['side_delt', 0.5]], guessed: true });
+    expect(out.c).toBeUndefined();
   });
 });

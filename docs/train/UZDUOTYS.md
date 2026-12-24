@@ -101,6 +101,8 @@ Abu praėjo perleidus tik nepraėjusį CI darbą; kodo dėl jų nekeista, laiko 
 
 3. **`e2e-auth/workout-structure.spec.ts:244` „an own exercise made with no connection: kept on the phone, sent once before the workout, no duplicates after a repeat“** (darbas `database`, `main` po PR #41 sujungimo, 2026-12-24; pats PR #41 tas pats testas praėjo). Klaida: `Test timeout of 180000ms exceeded` ir `browserContext.close: Protocol error (Target.disposeBrowserContext): Failed to find context with id …` (eilutė 309, `finally` bloke; tai pasekmė, ne priežastis – test užstrigo anksčiau). Kitus 137 testų praėjo (13,3 min). Kodo nekeista, laiko limitai neilginti; darbas paleistas iš naujo. Jei pasikartos – tirti, kuriame žingsnyje (prieš `finally`) testas stovi.
 
+4. **`e2e/storage.spec.ts:28` „the storage is its own database, and every id is a UUID“, tik `webkit`** (darbas `check`, `main` po PR #42 sujungimo, 2026-12-24) – **tas pats simptomas kaip Nr. 1** (kitas testas tame pačiame faile). Klaida (10,1 s): `expect(locator).toBeVisible() failed – Locator: getByText('Būsena: saved') – Expected: visible – Error: element(s) not found`, eilutė `start()` (`e2e/storage.spec.ts:14`). Vadinasi, antras kartas per dvi dienas: `start()` paspaudžia „Pradėti bandymo treniruotę“ ir per 5 s „Būsena: saved“ neatsiranda tik naršyklėje `webkit`. Priežastis neįrodyta (įtarimas tas pats: paspaudimas, kol programa dar nepasiruošusi, nors `open()` laukia „Vartotojas: yra“). Kodo nekeista, laiko limitai neilginti; darbas paleistas iš naujo. Siūlau tirti atskirai (tai ne TR-2.1 darbas).
+
 ### [ ] TR-1.7 Pratimų katalogas (K5–K10)
 - Savininko 62 pratimai prijungiami prie atviro katalogo (yuhonas/free-exercise-db, prikabintas commit): anglų ir lietuvių pavadinimai, žingsniai, raumenys, įranga, kortelė, paieška, alternatyvos. Nuotraukos atidėtos (K8). Plano ir sprendimų pagrindimas – `SPRENDIMAI.md`; susiejimo lentelė – `TR-1.7-susiejimas.md`; pavadinimų peržiūra – `TR-1.7-vertimu-perziura.md`.
 - PR 2 (žingsnių tekstai, pirma savininko 62): lentelė `train_exercise_info` (anglų – šaltinio tekstas; lietuvių – mano žodžiais, `machine`, dar neperskaityta savininko), 53 katalogo įrašai: 45 laikomi savininko pratimų, 8 naujų, iš kurių 11 pratimų skolinasi aprašą (`info_from`). Kitų 852 pratimų tekstai – vėlesnėmis partijomis.
@@ -113,7 +115,7 @@ Abu praėjo perleidus tik nepraėjusį CI darbą; kodo dėl jų nekeista, laiko 
 
 ### [ ] TR-2.1 Pažanga (T1, T2)
 
-_Būsena: planas ir PR dalijimas patvirtinti. PR 1 (skaičiavimai ir duomenys) sujungtas (#41). PR 2 (pratimo pažangos ekranas) – kodas ir testai padaryti, laukia savininko patvirtinimo; bandymo žingsniai: `TR-2.1-PR2-telefono-bandymas.md`. PR 3 (savaitės raumenų lentelė) nepradėtas._
+_Būsena: planas ir PR dalijimas patvirtinti. PR 1 (skaičiavimai ir duomenys, #41) ir PR 2 (pratimo pažangos ekranas, #42) sujungti. PR 3 (savaitės raumenų lentelė) – kodas ir testai padaryti, laukia savininko patvirtinimo; bandymo žingsniai: `TR-2.1-PR2-telefono-bandymas.md` (pratimai) ir `TR-2.1-PR3-telefono-bandymas.md` (savaitės). Langelis `[x]` pažymimas, kai savininkas patvirtina bandymus telefone._
 - **Baigta, kai:** skaičiai sutampa su ranka suskaičiuotu pavyzdžiu testuose.
 
 ### [ ] TR-2.2 Svorio siūlymai (S1, S2)
