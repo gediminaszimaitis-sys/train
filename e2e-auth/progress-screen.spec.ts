@@ -257,8 +257,17 @@ test('weeks: the table says "atsilieka" in words, the current week is "iki šiol
   await openWeeks(page);
   const chest = page.getByLabel('Krūtinė', { exact: true }).first();
   await expect(page.getByText(lt.progress.statusLagging('2', '6'))).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByText(lt.progress.weekTitle)).toBeVisible();
+  await expect(page.getByText(lt.progress.weekLead(4, lt.progress.shareHalf))).toBeVisible(); // one sentence on top
+  await expect(page.getByText(lt.progress.weekNowNote)).toHaveCount(0); // the rest is behind "Kaip skaičiuojama?"
+  const how = btn(page, lt.progress.howTitle);
+  await expect(how).toHaveAttribute('aria-expanded', 'false');
+  await how.click();
+  await expect(how).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByText(lt.progress.weekNowNote)).toBeVisible();
+  await expect(page.getByText(lt.progress.weekHint)).toBeVisible();
+  await expect(page.getByText(lt.progress.guessedNote)).toBeVisible();
+  await how.click();
+  await expect(page.getByText(lt.progress.weekNowNote)).toHaveCount(0);
   // triceps helps with half a set: an average of 3 is under 4, so no judgement
   await expect(page.getByText(lt.progress.statusOk).first()).toBeVisible();
   // the cells of the chest card: 6 6 6 6 (oldest were empty) ... 2 and the current week 1
@@ -276,7 +285,6 @@ test('weeks: the table says "atsilieka" in words, the current week is "iki šiol
   await expect(page.getByText(lt.progress.unassignedTitle, { exact: true })).toBeVisible();
   await expect(page.getByLabel(lt.progress.cellA11y(lt.progress.unassignedTitle, `${lt.progress.weekOf(dateOfWeek(0))}, ${lt.progress.weekNow}`, '4'))).toBeVisible();
   await expect(page.getByText('⚠ ' + lt.progress.guessed).first()).toBeVisible();
-  await expect(page.getByText(lt.progress.guessedNote)).toBeVisible();
   await assertFits(page, 44);
   await shot(page, 'savaites', 'light');
 });

@@ -23,6 +23,6 @@ Nieko netrinama ir nekeičiama. Duomenys – Jūsų tikros treniruotės; program
 ## Ką pasakyti man
 - ar skaičiai sutampa su Jūsų prisiminimu / Hevy;
 - ar „atsilieka“ taisyklė atrodo teisinga, ar keisti ribas;
-- ar tekstai viršuje (paaiškinimai) per ilgi.
+- ar išskleidžiamas „Kaip skaičiuojama?“ aiškus.
 
 **Žinoma neišbandyta:** iPhone Safari. Naršyklės testai (Chromium 360 px) praėjo, bet jie nepakeičia bandymo telefone.

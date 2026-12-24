@@ -1,5 +1,6 @@
-import { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ScreenState } from '@/components/screen-state';
 import { useTheme } from '@/theme/use-theme';
@@ -11,7 +12,38 @@ import { formatDecimal } from '../domain/numbers';
 import { PROGRESS_RULES, weeklyMuscles, type MuscleRow, type ProgressWorkout } from '../domain/progress';
 import { localDateOf } from '../domain/vilnius-time';
 import { trainLt as lt } from '../i18n/lt';
-import { Card, Muted, SectionTitle } from './ui';
+import { Card, Muted } from './ui';
+
+const shareWords = (share: number): string => (share === 0.5 ? lt.progress.shareHalf : `${Math.round(share * 100)} %`);
+
+/** The explanations are one tap away, not in front of the numbers. */
+function How({ guessed }: { guessed: boolean }) {
+  const { colors } = useTheme();
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={styles.gap}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={lt.progress.howTitle}
+        accessibilityState={{ expanded: open }}
+        aria-expanded={open}
+        onPress={() => setOpen(!open)}
+        style={[styles.how, { borderColor: colors.border, backgroundColor: colors.surface }]}
+      >
+        <Text style={{ color: colors.text, fontWeight: '700' }}>{lt.progress.howTitle}</Text>
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={colors.text} />
+      </Pressable>
+      {open ? (
+        <View style={styles.gap}>
+          <Muted>{lt.progress.weekHint}</Muted>
+          <Muted>{lt.progress.weekRule(PROGRESS_RULES.laggingBaselineWeeks, formatDecimal(PROGRESS_RULES.laggingBelowShare), PROGRESS_RULES.laggingMinBaseline)}</Muted>
+          <Muted>{lt.progress.weekNowNote}</Muted>
+          {guessed ? <Muted>{lt.progress.guessedNote}</Muted> : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
 
 const muscleName = (code: string): string => (lt.muscles as Record<string, string>)[code] ?? code;
 const weekLabel = (monday: string): string => monday.slice(5); // MM-DD
@@ -60,11 +92,8 @@ export function WeeklyMusclesView({ workouts }: { workouts: ProgressWorkout[] })
 
   return (
     <View style={styles.gap}>
-      <SectionTitle>{lt.progress.weekTitle}</SectionTitle>
-      <Muted>{lt.progress.weekHint}</Muted>
-      <Muted>{lt.progress.weekRule(PROGRESS_RULES.laggingBaselineWeeks, formatDecimal(PROGRESS_RULES.laggingBelowShare), PROGRESS_RULES.laggingMinBaseline)}</Muted>
-      <Muted>{lt.progress.weekNowNote}</Muted>
-      {anyGuessed ? <Muted>{lt.progress.guessedNote}</Muted> : null}
+      <Text style={{ color: colors.text, fontSize: 15 }}>{lt.progress.weekLead(PROGRESS_RULES.laggingBaselineWeeks, shareWords(PROGRESS_RULES.laggingBelowShare))}</Text>
+      <How guessed={anyGuessed} />
       {empty ? <ScreenState kind="empty" title={lt.progress.weekEmptyTitle} hint={lt.progress.weekEmptyHint} /> : null}
       {rows.map((r) => {
         const name = muscleName(r.muscle);
@@ -99,4 +128,5 @@ const styles = StyleSheet.create({
   cell: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: 6, alignItems: 'center', paddingVertical: 4 },
   val: { fontSize: 14, fontWeight: '700' },
   cap: { fontSize: 9 },
+  how: { minHeight: 48, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
 });
