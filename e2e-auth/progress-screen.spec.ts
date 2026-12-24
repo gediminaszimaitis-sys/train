@@ -197,3 +197,124 @@ test('dark theme: list and exercise fit 360 px', async ({ browser }) => {
     await context.close();
   }
 });
+
+// ---- TR-2.1 PR 3 (T2): sets per muscle per week
+const vilniusToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Vilnius' }).format(new Date());
+const mondayOf = (date: string) => {
+  const [y, m, d] = date.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d));
+  t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7));
+  return t;
+};
+/** A Wednesday 07:00 UTC of the week that began `weeksBack` Mondays ago (0 = this week: a minute ago instead, so it is never in the future). */
+const inWeek = (weeksBack: number) => {
+  if (weeksBack === 0) return -1;
+  const t = mondayOf(vilniusToday());
+  t.setUTCDate(t.getUTCDate() - 7 * weeksBack + 2);
+  t.setUTCHours(7, 0, 0, 0);
+  return Math.round((Date.now() - t.getTime()) / 86_400_000 * 1000) / 1000; // days back, as a fraction
+};
+const normal = (n: number): S[] => Array.from({ length: n }, () => ['normal', 60, 8] as S);
+async function saveAt(client: SupabaseClient, name: string, daysBack: number, exercise: string, sets: S[]) {
+  const started = daysBack === -1 ? new Date(Date.now() - 60_000) : new Date(Date.now() - daysBack * 86_400_000);
+  const { data, error } = await client.rpc('train_save_workout', {
+    p: {
+      change_id: randomUUID(), base_revision: null,
+      workout: { id: randomUUID(), name, status: 'done', started_at: started.toISOString(), ended_at: new Date(started.getTime() + 1000).toISOString(), session_rpe: 8, note: null, source: 'train', external_key: null, import_id: null },
+      exercises: [{ id: randomUUID(), exercise_id: exercise, pain: false, sets: sets.map(([type, weight, reps]) => ({ id: randomUUID(), set_type: type, weight_kg: weight, reps, duration_s: null, rpe: null })) }],
+      cardio: [],
+    },
+  });
+  expect(error).toBeNull();
+  expect(data.result).toBe('saved');
+}
+const openWeeks = async (page: Page) => {
+  await openProgress(page);
+  await btn(page, lt.progress.tabWeeks).click();
+};
+
+let weekly: Awaited<ReturnType<typeof newUser>>;
+test('weeks: seed', async () => {
+  weekly = await newUser('savaites');
+  const c = weekly.client;
+  // chest: 6 sets in each of the 4 weeks before the last full week, 2 in the last full week, 1 now
+  for (const back of [5, 4, 3, 2]) await saveAt(c, `Krūtinė ${back}`, inWeek(back), BENCH, normal(6));
+  await saveAt(c, 'Krūtinė 1', inWeek(1), BENCH, [...normal(2), ['warmup', 40, 10], ['normal', null, null]]); // the warm-up and the empty set do not count
+  await saveAt(c, 'Krūtinė 0', inWeek(0), BENCH, normal(1));
+  // an exercise of the owner's own, with no muscles
+  const own = randomUUID();
+  const made = await admin.from('train_exercises').insert({ id: own, user_id: weekly.id, name_lt: 'Mano išgalvotas pratimas', kind: 'strength', load_kind: 'external' });
+  expect(made.error).toBeNull();
+  await saveAt(c, 'Be raumenų', inWeek(0), own, normal(4));
+  // an exercise whose muscle split is a guess
+  const guess = await admin.from('train_exercise_muscles').select('exercise_id').eq('needs_review', true).limit(1);
+  const gid = guess.data![0].exercise_id as string;
+  await saveAt(c, 'Spėtas', inWeek(0), gid, normal(2));
+});
+
+test('weeks: the table says "atsilieka" in words, the current week is "iki šiol", unassigned and guessed split are marked', async ({ page }) => {
+  await signIn(page, weekly.email);
+  await openWeeks(page);
+  const chest = page.getByLabel('Krūtinė', { exact: true }).first();
+  await expect(page.getByText(lt.progress.statusLagging('2', '6'))).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(lt.progress.weekTitle)).toBeVisible();
+  await expect(page.getByText(lt.progress.weekNowNote)).toBeVisible();
+  // triceps helps with half a set: an average of 3 is under 4, so no judgement
+  await expect(page.getByText(lt.progress.statusOk).first()).toBeVisible();
+  // the cells of the chest card: 6 6 6 6 (oldest were empty) ... 2 and the current week 1
+  const label = (week: number, v: string) => lt.progress.cellA11y('Krūtinė', week === 0 ? `${lt.progress.weekOf(dateOfWeek(0))}, ${lt.progress.weekNow}` : lt.progress.weekOf(dateOfWeek(week)), v);
+  function dateOfWeek(back: number) {
+    const t = mondayOf(vilniusToday());
+    t.setUTCDate(t.getUTCDate() - 7 * back);
+    return t.toISOString().slice(0, 10);
+  }
+  await expect(page.getByLabel(label(0, '1'))).toBeVisible();
+  await expect(page.getByLabel(label(1, '2'))).toBeVisible();
+  await expect(page.getByLabel(label(2, '6'))).toBeVisible();
+  await expect(page.getByLabel(label(7, '0'))).toBeVisible(); // seven weeks ago: nothing, shown as 0 (a known count)
+  void chest;
+  await expect(page.getByText(lt.progress.unassignedTitle, { exact: true })).toBeVisible();
+  await expect(page.getByLabel(lt.progress.cellA11y(lt.progress.unassignedTitle, `${lt.progress.weekOf(dateOfWeek(0))}, ${lt.progress.weekNow}`, '4'))).toBeVisible();
+  await expect(page.getByText('⚠ ' + lt.progress.guessed).first()).toBeVisible();
+  await expect(page.getByText(lt.progress.guessedNote)).toBeVisible();
+  await assertFits(page, 44);
+  await shot(page, 'savaites', 'light');
+});
+
+test('weeks: nothing in the last 8 weeks says so', async ({ page }) => {
+  const u = await newUser('savaites-sena');
+  await saveAt(u.client, 'Sena', 300, BENCH, normal(3));
+  await signIn(page, u.email);
+  await openWeeks(page);
+  await expect(page.getByText(lt.progress.weekEmptyTitle)).toBeVisible({ timeout: 20_000 });
+});
+
+test('weeks: without a connection the muscles and weeks come from the copy on the phone', async ({ browser }) => {
+  const { context, page } = await installOffline(browser, weekly.email);
+  try {
+    await openWeeks(page);
+    await expect(page.getByText(lt.progress.statusLagging('2', '6'))).toBeVisible({ timeout: 20_000 });
+    await page.waitForTimeout(1500);
+    await context.setOffline(true);
+    await page.goto('/train');
+    await openWeeks(page);
+    await expect(page.getByText(lt.progress.statusLagging('2', '6'))).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Rodomi telefone išsaugoti skaičiai', { exact: false }).first()).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
+test('weeks: dark theme fits 360 px', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 }, colorScheme: 'dark' });
+  const page = await context.newPage();
+  try {
+    await signIn(page, weekly.email);
+    await openWeeks(page);
+    await expect(page.getByText(lt.progress.statusLagging('2', '6'))).toBeVisible({ timeout: 20_000 });
+    await assertFits(page, 44);
+    await shot(page, 'savaites', 'dark');
+  } finally {
+    await context.close();
+  }
+});

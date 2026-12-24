@@ -57,3 +57,23 @@ export function buildProgressInput(exercises: ExerciseRow[], workouts: WorkoutRo
       }),
   }));
 }
+
+type MuscleRow = { exercise_id: string; muscle: string; share: number | string; needs_review: boolean };
+
+/** The muscles of every exercise (share 1 = main, 0.5 = helps). `guessed`: the split is a guess (`needs_review`). A plain object, so it can be kept on the phone. */
+export type MuscleSharesByExercise = Record<string, { shares: [string, number][]; guessed: boolean }>;
+
+export async function loadMuscleShares(sb: SupabaseClient): Promise<MuscleSharesByExercise> {
+  const rows = await readAll<MuscleRow>((a, b) => sb.from('train_exercise_muscles').select('exercise_id,muscle,share,needs_review').is('deleted_at', null).order('id').range(a, b));
+  return buildMuscleShares(rows);
+}
+
+export function buildMuscleShares(rows: MuscleRow[]): MuscleSharesByExercise {
+  const out: MuscleSharesByExercise = {};
+  for (const r of rows) {
+    const e = (out[r.exercise_id] ??= { shares: [], guessed: false });
+    e.shares.push([r.muscle, Number(r.share)]);
+    if (r.needs_review) e.guessed = true;
+  }
+  return out;
+}
