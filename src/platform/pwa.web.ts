@@ -7,6 +7,9 @@ export type UpdateCheck = 'available' | 'none' | 'unsupported' | 'error';
 
 type Listener = (available: boolean) => void;
 
+/** The one place that reloads the page (a test replaces it). */
+export const pageReload = { run: () => window.location.reload() };
+
 const listeners = new Set<Listener>();
 let registration: ServiceWorkerRegistration | null = null;
 let available = false;
@@ -45,7 +48,7 @@ export function registerServiceWorker(): void {
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (reloading || !available) return;
     reloading = true;
-    window.location.reload();
+    pageReload.run();
   });
   // A phone app can stay open for days: look for a new version when it returns to the screen and every 30 min.
   document.addEventListener("visibilitychange", () => {
@@ -91,7 +94,7 @@ export async function checkForUpdate(): Promise<UpdateCheck> {
 export function applyUpdate(): void {
   const waiting = registration?.waiting;
   if (!waiting) {
-    window.location.reload();
+    pageReload.run();
     return;
   }
   waiting.postMessage({ type: "SKIP_WAITING" });
