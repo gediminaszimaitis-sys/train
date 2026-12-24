@@ -142,9 +142,9 @@ Stulpeliai: `title, start_time, end_time, description, exercise_title, superset_
 
 Taisyklių versija `v1`. Visos konstantos vienoje vietoje, kad būtų galima keisti ir perbandyti.
 
-**e1RM** (Epley): `svoris × (1 + pakartojimai / 30)`. Tik darbinėms serijoms su svoriu, 1–15 pakartojimų. Rodoma kaip įvertis; virš 12 pakartojimų jis mažiau tikslus.
+**e1RM** (Epley): `svoris × (1 + pakartojimai / 30)`; vienam pakartojimui e1RM = pats svoris. Tik normalioms ir „iki nesėkmės“ serijoms su žinomu svoriu ir 1–15 žinomais pakartojimais: apšilimo ir drop serijų, serijų su nežinoma reikšme (`null`) ir virš 15 pakartojimų į e1RM bei rekordus neįtraukiame. Rodoma kaip įvertis; virš 12 pakartojimų jis mažiau tikslus. Pagalbos svoris (`assisted`) – ne krūvis: e1RM nėra, mažesnė pagalba geriau. Skirtingų pratimų (ir treniruoklių) svoriai nelyginami.
 
-**Serijos raumeniui:** darbinė serija pagrindiniam raumeniui – 1, pagalbiniam – 0,5. Savaitė nuo pirmadienio.
+**Serijos raumeniui:** kiekviena serija, kuri nėra apšilimas ir kurios pakartojimai ar trukmė žinomi (drop ir „iki nesėkmės“ serijos skaičiuojamos); pagrindiniam raumeniui – 1, pagalbiniam – 0,5. Savaitė – pirmadienis–sekmadienis pagal treniruotės pradžios dieną Vilniaus laiku. „Atsilieka“: paskutinė pilna savaitė mažiau nei pusė savininko paties ankstesnių 4 pilnų savaičių vidurkio, kai tas vidurkis ≥ 4 serijų (konstantos `PROGRESS_RULES` faile `src/train/domain/progress.ts`).
 
 **Krūvis:** jėgos treniruotei `bendras RPE × minutės`, iš trukmės atėmus joje buvusį kardio; kardio įrašui `RPE × minutės`. Trūkstant RPE, krūvis nežinomas, o ne 0.
 

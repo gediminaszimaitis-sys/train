@@ -1,5 +1,5 @@
 import { cardioMetricKind, paceSecPerKm, speedKmh } from '../domain/cardio';
-import { bestE1rm, e1rm, formatLastTime, sessionLoad, weekStartOf, weeklyMuscleSets, type SetResult } from '../domain/metrics';
+import { bestE1rm, e1rm, formatLastTime, sessionLoad, weekStartOf, type SetResult } from '../domain/metrics';
 import { formatDecimal, normalizeSearch, parseDecimal } from '../domain/numbers';
 import { DEFAULT_WEIGHT_STEP_KG, isAllowedWeightStep, shiftWeightStep, WEIGHT_STEP_OPTIONS } from '../domain/weight-step';
 import { clampRest, DEFAULT_REST_S, formatClock, remainingSeconds } from '../domain/rest-timer';
@@ -70,6 +70,8 @@ describe('metrics', () => {
 
   it('e1RM uses Epley and only 1-15 reps with a weight', () => {
     expect(e1rm(60, 10)).toBe(80);
+    expect(e1rm(100, 1)).toBe(100); // one rep is the weight itself, not 103.3
+    expect(e1rm(60, 15)).toBe(90);
     expect(e1rm(60, 16)).toBeNull();
     expect(e1rm(null, 10)).toBeNull();
     expect(e1rm(0, 10)).toBeNull();
@@ -78,18 +80,15 @@ describe('metrics', () => {
     expect(bestE1rm([set(100, 10, null, 'warmup'), set(60, 10)])).toBe(80);
     expect(bestE1rm([set(100, 10, null, 'warmup')])).toBeNull();
   });
+  it('best e1RM ignores drop sets but not sets to failure', () => {
+    expect(bestE1rm([set(100, 8, null, 'drop'), set(60, 10)])).toBe(80);
+    expect(bestE1rm([set(100, 8, null, 'drop')])).toBeNull();
+    expect(bestE1rm([set(60, 10, null, 'failure')])).toBe(80);
+  });
   it('week starts on Monday', () => {
     expect(weekStartOf('2026-12-16')).toBe('2026-12-14');
     expect(weekStartOf('2026-12-20')).toBe('2026-12-14');
     expect(weekStartOf('2026-12-21')).toBe('2026-12-21');
-  });
-  it('weekly sets: primary 1, secondary 0.5, warm-ups excluded, other weeks excluded', () => {
-    const workouts = [
-      { date: '2026-12-14', exercises: [{ exerciseId: 'a', sets: [set(50, 10, null, 'warmup'), set(60, 10), set(60, 10)] }] },
-      { date: '2026-12-07', exercises: [{ exerciseId: 'a', sets: [set(60, 10)] }] },
-    ];
-    const out = weeklyMuscleSets(workouts, '2026-12-14', () => ({ primary: 'chest', secondary: ['triceps'] }));
-    expect(out).toEqual({ chest: 2, triceps: 1 });
   });
   it('load is RPE × minutes and unknown (null) without RPE', () => {
     expect(sessionLoad(8, 50)).toBe(400);

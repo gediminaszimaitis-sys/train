@@ -110,6 +110,8 @@ Abu praėjo perleidus tik nepraėjusį CI darbą; kodo dėl jų nekeista, laiko 
 ## 2 etapas. Patarėjas
 
 ### [ ] TR-2.1 Pažanga (T1, T2)
+
+_Būsena: planas ir PR dalijimas patvirtinti. PR 1 (skaičiavimai ir duomenys, be ekranų) – kodas ir testai padaryti, laukia savininko patvirtinimo. PR 2 (pratimo pažangos ekranas) ir PR 3 (savaitės raumenų lentelė) nepradėti._
 - **Baigta, kai:** skaičiai sutampa su ranka suskaičiuotu pavyzdžiu testuose.
 
 ### [ ] TR-2.2 Svorio siūlymai (S1, S2)
