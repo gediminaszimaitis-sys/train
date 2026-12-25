@@ -173,7 +173,7 @@ const within = async <T>(p: Promise<T>, ms: number): Promise<T | 'NO ANSWER'> =>
   return r;
 };
 
-async function watchdog(browser: Browser, context: BrowserContext, page: Page, net: Net, getMark: () => { n: number; at: number }, stop: { v: boolean }, info: import('@playwright/test').TestInfo) {
+async function watchdog(browser: Browser, context: BrowserContext, page: Page, net: Net, getMark: () => { n: number; at: number }, stop: { v: boolean }, info: import('@playwright/test').TestInfo, u: U) {
   const started = Date.now(); 
   while (!stop.v) {
     await new Promise((r) => setTimeout(r, 1000));
@@ -186,6 +186,21 @@ async function watchdog(browser: Browser, context: BrowserContext, page: Page, n
     const beats: unknown[] = [];
     for (let i = 0; i < 3; i++) { const t = Date.now(); const r = await within(page.evaluate(() => Date.now()), 4000); beats.push(r === 'NO ANSWER' ? 'NO ANSWER (4 s)' : `${Date.now() - t} ms`); }
     out.mainThreadAnswers = beats;
+    // 2a) THE QUESTION OF THIS ROUND: the button, the unsent list, the phone's storage, the server
+    out.buttons = await within(page.evaluate(() => [...document.querySelectorAll('[role="button"],button')].map((b) => ({ t: (b.textContent ?? '').trim().slice(0, 40), disabled: b.getAttribute('aria-disabled') === 'true' || (b as HTMLButtonElement).disabled === true })).filter((b) => /Siųsti|Siunčiama|Bandyti|Pakartoti|Išsiųsta|Siųsta/i.test(b.t))), 5000);
+    out.sectionText = await within(page.evaluate(() => { const t = document.body.innerText.replace(/\s+/g, ' '); const i = t.indexOf('Neišsiųst'); return i < 0 ? 'NO "Neišsiųst..." TEXT ON SCREEN; screen starts: ' + t.slice(0, 160) : t.slice(i, i + 420); }), 5000);
+    out.phoneStorage = await within(page.evaluate(() => new Promise((resolve) => {
+      const open = indexedDB.open('train-workouts', 1);
+      open.onerror = () => resolve('open error');
+      open.onsuccess = () => {
+        const store = open.result.transaction('kv').objectStore('kv');
+        const keys = store.getAllKeys(); const vals = store.getAll();
+        vals.onsuccess = () => { const ks = keys.result as string[]; resolve(ks.map((k, i) => ({ k: String(k).slice(0, 14), v: ((): unknown => { const v = (vals.result as Record<string, unknown>[])[i] as { send?: Record<string, unknown>; status?: string; sentAt?: unknown } | null; return v && typeof v === 'object' ? { send: v.send ? { status: v.send.status, tries: v.send.tries, lastTryAt: v.send.lastTryAt, code: v.send.code } : 'no send field', keys: Object.keys(v).slice(0, 14) } : String(v).slice(0, 30); })() })).filter((x) => x.k.startsWith('w.'))); };
+      };
+    })), 5000);
+    out.serverWorkouts = await within(Promise.resolve(serverWorkouts(u)).then((w) => w.length), 8000);
+    out.serverOwnExercises = await within(Promise.resolve(admin.from('train_exercises').select('id').eq('user_id', u.id)).then((r) => (r.data ?? []).length), 8000);
+    out.networkLast30s = net.events.filter((e) => e.t > Date.now() - 30_000).map((e) => `${Math.round((e.t - Date.now()) / 1000)}s ${e.kind} ${e.what}`).slice(-14);
     // 2) rates inside the page over 2 s
     const snap = () => within(page.evaluate(() => ({ ...(window as unknown as { __c: Record<string, number> }).__c })), 4000);
     const a = await snap(); await new Promise((r) => setTimeout(r, 2000)); const b = await snap();
@@ -238,7 +253,7 @@ test('Nr. 3 stall diagnosis: copy of the own-exercise test, with a watchdog', as
   const NAME = `Mano ratukai ${randomUUID().slice(0, 5)}`;
   const { context, page } = await open(browser, u);
   const net = netLog(page);
-  void watchdog(browser, context, page, net, () => lastMark, stop, info);
+  void watchdog(browser, context, page, net, () => lastMark, stop, info, u);
   try {
     mark(261);
     await btn(page, lt.live.startEmpty).click();
@@ -318,6 +333,7 @@ test('Nr. 3 stall diagnosis: copy of the own-exercise test, with a watchdog', as
     mark(304);
     await expect(page.getByText(lt.work.unsentTitle)).toBeVisible({ timeout: 15_000 });
     mark(305);
+    if (process.env.FAKE_HOLD) await page.waitForTimeout(30_000);
     await btn(page, lt.work.sendNow).click();
     mark(306);
     await expect.poll(async () => (await admin.from('train_exercises').select('id').eq('user_id', u.id).eq('name_lt', NAME)).data!.length, { timeout: 20_000 }).toBe(1);
