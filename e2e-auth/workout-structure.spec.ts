@@ -99,6 +99,12 @@ async function closeContext(context: BrowserContext) {
   await context.close();
 }
 
+/** Taps "send now" only if it is on the screen; if the app already sent (or is sending) the workout there is nothing to tap, and the test checks the server instead. */
+async function sendIfStillWaiting(page: Page) {
+  const send = btn(page, lt.work.sendNow);
+  if (await send.isVisible()) await send.click({ timeout: 2000 }).catch(() => undefined);
+}
+
 async function open(browser: Browser, u: U, scheme: 'light' | 'dark' = 'light') {
   const context = await browser.newContext({ viewport: { width: 360, height: 740 }, colorScheme: scheme });
   const page = await context.newPage();
@@ -301,11 +307,12 @@ test('an own exercise made with no connection: kept on the phone, sent once befo
     });
     await context.setOffline(false);
     await btn(page, lt.live.doneToday).click();
-    await expect(page.getByText(lt.work.unsentTitle)).toBeVisible({ timeout: 15_000 });
-    await btn(page, lt.work.sendNow).click();
+    // The app also sends by itself (retries after 0.3 s, 1 s, ...): the "send now" button and the whole unsent list can be gone
+    // before a tap. So the test never waits for a button that may disappear; it taps only if the button is there.
+    await sendIfStillWaiting(page);
     await expect.poll(async () => (await admin.from('train_exercises').select('id').eq('user_id', u.id).eq('name_lt', NAME)).data!.length, { timeout: 20_000 }).toBe(1);
     await page.waitForTimeout(1500);
-    if ((await serverWorkouts(u)).length === 0) await btn(page, lt.work.sendNow).click();
+    if ((await serverWorkouts(u)).length === 0) await sendIfStillWaiting(page);
     await expect.poll(async () => (await serverWorkouts(u)).length, { timeout: 20_000 }).toBe(1);
     await expect(page.getByText(lt.work.unsentTitle)).toHaveCount(0, { timeout: 20_000 });
     await page.waitForTimeout(2500);
