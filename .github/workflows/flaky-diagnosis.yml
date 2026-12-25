@@ -1,0 +1,39 @@
+# TEMPORARY (AFTER the test fixes of PR B): repeats the tests that failed once or twice in CI, many times, with and without a loaded machine, to find out
+# whether they fail because of the test or because of the app. Runs only for pushes to this branch; never merged.
+# No secrets are used: the database is a throw-away local Supabase on the runner and all data are made up.
+name: flaky-diagnosis
+
+on:
+  push:
+    branches: [claude/flaky-diagnosis-e]
+
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        load: [none, cpu]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx supabase start
+      - run: npx playwright install --with-deps chromium
+      - name: Load the machine (all cores busy)
+        if: matrix.load == 'cpu'
+        run: for i in $(seq 1 $(nproc)); do (yes > /dev/null &); done
+      - name: Nr. 3 fixed test, 80 times
+        run: npm run test:e2e:auth -- e2e-auth/workout-structure.spec.ts -g "an own exercise made with no connection" --repeat-each=80 --reporter=list,json || true
+        env:
+          CI: 'true'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: auth-report.json
+      - name: Summary
+        if: always()
+        run: node scripts/flaky-summary.mjs auth-report.json "Nr. 3 after the fix, load ${{ matrix.load }}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: npx supabase stop
+        if: always()
