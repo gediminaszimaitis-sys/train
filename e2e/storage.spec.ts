@@ -5,12 +5,21 @@ import { expect, test, type Page } from '@playwright/test';
 const URL = '/train/saugyklos-bandymas';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
+// The page is "settled" when the service worker has taken control (WebKit used to reload the page itself at that moment: fixed
+// in PR #44, but a test must still not press while the page is still starting) and the start button can be pressed.
+const settled = async (page: Page) => {
+  await page.waitForFunction(() => !('serviceWorker' in navigator) || !!navigator.serviceWorker.controller, undefined, { timeout: 15_000 });
+  await expect(page.getByRole('button', { name: 'Pradėti bandymo treniruotę', exact: true }).or(page.getByText(/^Būsena: /)).first()).toBeVisible();
+};
 const open = async (page: Page, query = '') => {
   await page.goto(URL + query);
   await expect(page.getByText('Vartotojas: yra')).toBeVisible({ timeout: 15_000 });
+  await settled(page);
 };
 const start = async (page: Page) => {
-  await page.getByRole('button', { name: 'Pradėti bandymo treniruotę', exact: true }).click();
+  const button = page.getByRole('button', { name: 'Pradėti bandymo treniruotę', exact: true });
+  await expect(button).toBeEnabled(); // not pressed while the app is still getting ready
+  await button.click();
   await expect(page.getByText('Būsena: saved')).toBeVisible();
 };
 const tick = (page: Page, n: string) => page.getByRole('button', { name: `Pažymėti ${n}`, exact: true }).click();
@@ -67,7 +76,7 @@ test('several quick ticks are stored in order and all are there after a reload',
 test('a slow storage: a set is not shown as done until it is stored, and then screen and storage agree', async ({ page }) => {
   await open(page);
   await start(page);
-  await page.goto(URL + '?lete=1800'); // from now on every storage operation takes 1.8 s
+  await open(page, '?lete=3000'); // from now on every storage operation takes 3 s ("slow" shows after 1.5 s: a window of seconds, not a blink)
   await expect(page.getByText('Būsena: saved')).toBeVisible({ timeout: 15_000 });
   await tick(page, '1.1');
   await tick(page, '1.2');
@@ -79,7 +88,7 @@ test('a slow storage: a set is not shown as done until it is stored, and then sc
   await expect(page.getByText('Būsena: saved')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText('⚠ Nepavyko išsaugoti telefone')).toHaveCount(0);
   const shown = await doneOf(page);
-  await page.goto(URL);
+  await open(page);
   await expect(page.getByText('Būsena: saved')).toBeVisible();
   expect(await doneOf(page)).toEqual(shown); // what was on the screen is what is stored
 });
@@ -89,7 +98,7 @@ test('a storage that fails: the tick is not shown, the owner is told, and it is 
   await start(page);
   await tick(page, '1.1');
   await expect(page.getByText('Serija 1.1: ✓')).toBeVisible();
-  await page.goto(URL + '?klaida=1'); // from now on every write fails
+  await open(page, '?klaida=1'); // from now on every write fails
   await expect(page.getByText('Serija 1.1: ✓')).toBeVisible();
   await tick(page, '1.2');
   await expect(page.getByText('Būsena: failed')).toBeVisible({ timeout: 10_000 });
@@ -98,7 +107,7 @@ test('a storage that fails: the tick is not shown, the owner is told, and it is 
   await page.getByRole('button', { name: 'Taisyti saugyklą', exact: true }).click();
   await expect(page.getByText('Serija 1.2: ✓')).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText('Būsena: saved')).toBeVisible();
-  await page.goto(URL);
+  await open(page);
   await expect(page.getByText('Serija 1.2: ✓')).toBeVisible();
 });
 
