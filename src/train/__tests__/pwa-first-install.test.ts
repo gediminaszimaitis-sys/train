@@ -83,6 +83,28 @@ describe('first visit (nothing controls the page yet)', () => {
   });
 });
 
+describe('looking for an update during a first install', () => {
+  it('shows no "new version" while the first worker is installing (WebKit order), but does for a real new version later', async () => {
+    const { sw, pwa, reload, seen } = await setup(false);
+    const { installed } = installs(sw);
+    sw.controller = {}; // WebKit: a controller is shown before the first worker is "installed"
+    installed(); // and the worker is briefly "waiting"
+    // the phone returns to the screen / the 30-minute timer: the page looks for an update
+    expect(await pwa.checkForUpdate()).toBe('none');
+    expect(seen.at(-1)).toBe(false);
+    sw.reg.active = sw.reg.waiting; // the first worker becomes the active one and takes control
+    sw.reg.waiting = null;
+    sw.dispatch('controllerchange');
+    expect(reload).not.toHaveBeenCalled();
+    expect(await pwa.checkForUpdate()).toBe('none'); // nothing new yet
+    expect(seen.at(-1)).toBe(false);
+    // a real new version arrives later
+    installs(sw).installed();
+    expect(await pwa.checkForUpdate()).toBe('available');
+    expect(seen.at(-1)).toBe(true);
+  });
+});
+
 describe('a page already controlled by an older version', () => {
   it('offers the new version and reloads once, when the owner has accepted it', async () => {
     const { sw, pwa, reload, seen } = await setup(true);

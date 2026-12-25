@@ -94,7 +94,7 @@ export async function checkForUpdate(): Promise<UpdateCheck> {
         done();
       });
     }
-    if (reg.waiting && navigator.serviceWorker.controller) setAvailable(true);
+    if (reg.waiting && controlled) setAvailable(true);
     return available ? "available" : "none";
   } catch {
     return "error";
