@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test';
 
 import { trainLt as lt } from '../src/train/i18n/lt';
 import { uuidV5 } from '../src/train/domain/uuid-v5';
@@ -88,6 +88,17 @@ async function seedLast(u: U) {
   expect(error).toBeNull();
   expect(data.result).toBe('saved');
 }
+/**
+ * Closes the window of a test. Done in the order that leaves nothing pending: the routes that hold or abort requests are
+ * removed, the connection is back, and only then is the window closed (closing used to hang, after the test itself had passed,
+ * until the 3-minute limit, when a route and "offline" were still in place).
+ */
+async function closeContext(context: BrowserContext) {
+  await context.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => undefined);
+  await context.setOffline(false).catch(() => undefined);
+  await context.close();
+}
+
 async function open(browser: Browser, u: U, scheme: 'light' | 'dark' = 'light') {
   const context = await browser.newContext({ viewport: { width: 360, height: 740 }, colorScheme: scheme });
   const page = await context.newPage();
@@ -162,7 +173,7 @@ test('changing an exercise: ticked sets stay with the old one, the rest moves to
     expect(sets.filter((s) => s.workout_exercise_id === exs[0].id)).toHaveLength(1);
     expect(sets.filter((s) => s.workout_exercise_id === exs[1].id)).toHaveLength(1);
   } finally {
-    await context.close();
+    await closeContext(context);
   }
 });
 
@@ -188,7 +199,7 @@ test('order with up / down buttons; the ends are disabled; the order is what is 
     const [p3, b3] = await order(page, [PLANK_NAME, BENCH_NAME]);
     expect(b3).toBeLessThan(p3);
   } finally {
-    await context.close();
+    await closeContext(context);
   }
 });
 
@@ -218,7 +229,7 @@ test('superset: join and split; the rest starts only after the last exercise of 
     await tick(page, BENCH_NAME, '2');
     await expect(timer(page)).toBeVisible();
   } finally {
-    await context.close();
+    await closeContext(context);
   }
 });
 
@@ -237,7 +248,7 @@ test('adding an exercise gives as many sets as last time (and three with no hist
     await pickFromList(page, DEAD_NAME);
     await expect(page.getByRole('group', { name: new RegExp(`^${lt.workout.setLabel} `) })).toHaveCount(7);
   } finally {
-    await context.close();
+    await closeContext(context);
   }
 });
 
@@ -306,7 +317,7 @@ test('an own exercise made with no connection: kept on the phone, sent once befo
     const ex = (await admin.from('train_workout_exercises').select('exercise_id').eq('workout_id', w.id)).data!;
     expect(ex).toEqual([{ exercise_id: own[0].id }]);
   } finally {
-    await context.close();
+    await closeContext(context);
   }
 });
 
@@ -343,6 +354,6 @@ test('if the own exercise cannot be sent, the workout stays on the phone and goe
     await expect.poll(async () => (await serverWorkouts(u)).length, { timeout: 20_000 }).toBe(1);
     expect((await admin.from('train_exercises').select('id').eq('user_id', u.id).eq('name_lt', NAME)).data).toHaveLength(1);
   } finally {
-    await context.close();
+    await closeContext(context);
   }
 });

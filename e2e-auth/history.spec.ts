@@ -13,7 +13,7 @@ import { diag, trackLoads } from './diag';
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL!;
 const admin = createClient(url, process.env.TRAIN_TEST_SUPABASE_SECRET_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
 const password = 'bandymo-slaptazodis-123';
-const email = `istorija-${randomUUID().slice(0, 8)}@example.test`;
+let email = `istorija-${randomUUID().slice(0, 8)}@example.test`;
 const otherEmail = `kitas-${randomUUID().slice(0, 8)}@example.test`;
 let userId = '';
 let otherId = '';
@@ -48,6 +48,18 @@ async function saveWorkout(opts: { id?: string; name: string; started: string; e
   return id;
 }
 
+/** 1100 more workouts (first half of 2026) so that the list needs two pages of 1000. */
+function seedFiller(uid: string) {
+  psql(
+    `select set_config('train.save', 'on', false);
+     create temp table gen as select g, gen_random_uuid() as id, timestamptz '2026-01-01 08:00+00' + g * interval '5 hours' as t from generate_series(1, 1100) g;
+     insert into public.train_workouts (id, user_id, name, status, started_at, ended_at, local_date, source)
+       select id, :'uid', 'Užpildas ' || g, 'done', t, t + interval '1 hour', public.train_local_date(t), 'train' from gen;
+     insert into public.train_workout_exercises (id, user_id, workout_id, exercise_id, position) select gen_random_uuid(), :'uid', id, :'bench', 0 from gen;`,
+    { uid, bench: BENCH },
+  );
+}
+
 test.beforeAll(async () => {
   for (const [mail, set] of [[email, (id: string) => (userId = id)], [otherEmail, (id: string) => (otherId = id)]] as const) {
     const { data, error } = await admin.auth.admin.createUser({ email: mail, password, email_confirm: true });
@@ -65,15 +77,7 @@ test.beforeAll(async () => {
   expect((await owner.rpc('train_set_workout_deleted', { p_id: hidden, p_base_revision: 1, p_change_id: randomUUID(), p_deleted: true })).error).toBeNull();
   const cardio = await owner.rpc('train_save_cardio', { p: { change_id: randomUUID(), base_revision: null, cardio: { id: randomUUID(), exercise_id: RUNNING, started_at: '2025-06-18T15:00:00Z', duration_s: 1800, distance_m: 5200, type: 'easy' } } });
   expect(cardio.error).toBeNull();
-  // 1100 more workouts (first half of 2026) so that the list needs two pages of 1000
-  psql(
-    `select set_config('train.save', 'on', false);
-     create temp table gen as select g, gen_random_uuid() as id, timestamptz '2026-01-01 08:00+00' + g * interval '5 hours' as t from generate_series(1, 1100) g;
-     insert into public.train_workouts (id, user_id, name, status, started_at, ended_at, local_date, source)
-       select id, :'uid', 'Užpildas ' || g, 'done', t, t + interval '1 hour', public.train_local_date(t), 'train' from gen;
-     insert into public.train_workout_exercises (id, user_id, workout_id, exercise_id, position) select gen_random_uuid(), :'uid', id, :'bench', 0 from gen;`,
-    { uid: userId, bench: BENCH },
-  );
+  await seedFiller(userId);
 });
 test.afterAll(async () => {
   await admin.auth.admin.deleteUser(userId);
@@ -263,7 +267,30 @@ for (const expired of [false, true]) {
   });
 }
 
-test('a failed second page leaves the old copy; the next good read replaces it; deleted and undone-import workouts disappear', async ({ page }) => {
+/**
+ * Runs a test that CHANGES the server's data with a user of its own (and its own 1100 workouts), so that repeating or reordering
+ * tests never leaves anything behind for the next one. The shared user's globals are put back afterwards.
+ */
+async function withOwnUser(run: () => Promise<void>) {
+  const shared = { email, userId, owner };
+  email = `istorija-eigen-${randomUUID().slice(0, 8)}@example.test`;
+  const made = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  expect(made.error).toBeNull();
+  userId = made.data.user!.id;
+  const ownId = userId;
+  try {
+    owner = createClient(url, process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
+    expect((await owner.auth.signInWithPassword({ email, password })).error).toBeNull();
+    seedFiller(userId);
+    await saveWorkout({ name: 'Pradinė', started: '2025-06-14T07:00:00Z', exercise: SQUAT });
+    await run();
+  } finally {
+    ({ email, userId, owner } = shared);
+    await admin.auth.admin.deleteUser(ownId);
+  }
+}
+
+test('a failed second page leaves the old copy; the next good read replaces it; deleted and undone-import workouts disappear', async ({ page }) => withOwnUser(async () => {
   await signIn(page);
   await openHistory(page);
   await expect.poll(async () => (await copyKeys(page)).includes(historyKey(userId)), { timeout: 20_000 }).toBe(true);
@@ -305,7 +332,7 @@ test('a failed second page leaves the old copy; the next good read replaces it; 
   const after = await idb<Copy>(page, 'get', historyKey(userId));
   expect(after.data.some((r) => r.id === added)).toBe(false);
   expect((await copyKeys(page)).some((k) => k.endsWith(`.detail.${added}`))).toBe(false);
-});
+}));
 
 test('signing out removes the phone copy; the next owner sees nothing of it', async ({ page }) => {
   await signIn(page);
