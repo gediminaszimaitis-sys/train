@@ -10,7 +10,7 @@ export default defineConfig({
   projects: [
     { name: 'chromium' },
     // WebKit (Safari's engine) runs the phone-storage tests where it is installed: in CI, and wherever TRAIN_WEBKIT=1.
-    ...(process.env.TRAIN_WEBKIT ? [{ name: 'webkit', testMatch: /storage\.spec\.ts/, use: { browserName: 'webkit' as const, launchOptions: {} } }] : []),
+    ...(process.env.TRAIN_WEBKIT ? [{ name: 'webkit', testMatch: /storage\.spec\.ts|first-open\.spec\.ts|pwa\.spec\.ts/, use: { browserName: 'webkit' as const, launchOptions: {} } }] : []),
   ],
   use: {
     baseURL: `http://localhost:${PORT}`,

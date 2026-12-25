@@ -7,9 +7,17 @@ export type UpdateCheck = 'available' | 'none' | 'unsupported' | 'error';
 
 type Listener = (available: boolean) => void;
 
+/** The one place that reloads the page (a test replaces it). */
+export const pageReload = { run: () => window.location.reload() };
+
 const listeners = new Set<Listener>();
 let registration: ServiceWorkerRegistration | null = null;
 let available = false;
+/**
+ * Whether an older version already runs this page. The FIRST worker of a first visit taking control is not an update: WebKit
+ * already shows a controller when that worker reaches "installed", so the controller alone cannot tell the two apart.
+ */
+let controlled = false;
 let reloading = false;
 
 function setAvailable(value: boolean) {
@@ -20,13 +28,12 @@ function setAvailable(value: boolean) {
 
 function watch(reg: ServiceWorkerRegistration) {
   // A waiting worker only counts as an update when an older version is already running the page.
-  if (reg.waiting && navigator.serviceWorker.controller) setAvailable(true);
+  if (reg.waiting && controlled) setAvailable(true);
   reg.addEventListener("updatefound", () => {
     const next = reg.installing;
     if (!next) return;
     next.addEventListener("statechange", () => {
-      if (next.state === "installed" && navigator.serviceWorker.controller)
-        setAvailable(true);
+      if (next.state === "installed" && controlled) setAvailable(true);
     });
   });
 }
@@ -35,6 +42,7 @@ export function registerServiceWorker(): void {
   if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
   // Only the built site registers it: the dev server must never serve an old copy.
   if (process.env.NODE_ENV !== "production") return;
+  controlled = !!navigator.serviceWorker.controller;
   navigator.serviceWorker
     .register("/sw.js")
     .then((reg) => {
@@ -43,9 +51,14 @@ export function registerServiceWorker(): void {
     })
     .catch(() => {});
   navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!controlled) {
+      // the first worker of a first visit took control: the page stays as it is, and later versions are updates
+      controlled = true;
+      return;
+    }
     if (reloading || !available) return;
     reloading = true;
-    window.location.reload();
+    pageReload.run();
   });
   // A phone app can stay open for days: look for a new version when it returns to the screen and every 30 min.
   document.addEventListener("visibilitychange", () => {
@@ -81,7 +94,7 @@ export async function checkForUpdate(): Promise<UpdateCheck> {
         done();
       });
     }
-    if (reg.waiting && navigator.serviceWorker.controller) setAvailable(true);
+    if (reg.waiting && controlled) setAvailable(true);
     return available ? "available" : "none";
   } catch {
     return "error";
@@ -91,7 +104,7 @@ export async function checkForUpdate(): Promise<UpdateCheck> {
 export function applyUpdate(): void {
   const waiting = registration?.waiting;
   if (!waiting) {
-    window.location.reload();
+    pageReload.run();
     return;
   }
   waiting.postMessage({ type: "SKIP_WAITING" });
