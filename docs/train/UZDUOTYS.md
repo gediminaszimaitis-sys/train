@@ -107,6 +107,19 @@ Abu praėjo perleidus tik nepraėjusį CI darbą; kodo dėl jų nekeista, laiko 
 
 5. **`e2e/storage.spec.ts:75` „a slow storage …“, tik `webkit`, tik su pilna procesoriaus apkrova** (diagnostinis paleidimas po PR #44 pataisos, 2026-12-25): `getByText('Būsena: slow')` nepasirodė per 10 s. Tai ne pirmo atidarymo perkrovimas. Būsena „slow“ rodoma tik trumpą langą (nuo 1,5 s iki rašymo pabaigos, kai kiekviena saugyklos operacija trunka 1,8 s), todėl testas gali jos nepagauti, kai naršyklė sustoja. Tai testo jautrumas, ne įrodyta programos klaida; taisyti atskirame testų PR (ilgesnė užlaikymo trukmė, kad „slow“ truktų sekundes).
 
+**PR B matavimas (2026-12-25, CI, 4 branduoliai; „be apkrovos“ ir „su apkrova“ = visi branduoliai užimti `yes`):**
+
+| Kas | Bandymų (kiekviena apkrova) | Be apkrovos | Su apkrova |
+|---|---|---|---|
+| `storage.spec` (7 testai × chromium ir webkit, 40×) + „Pradėti“ (150×) + „Pažymėti“ ir `goto` (150×), po PR B | 1460 | **0** | **0** |
+| Nr. 2 `history.spec` „2025 workout…“ (:122), 60× | 60 | 1 | 10 |
+| `history.spec` „a failed second page…“ (kitas testas, naujas vartotojas), 60× | 60 | 2 (1 + 1 praleistas po :122 kritimo, nes `serial`) | 11 (1 + 10 praleista) |
+| Nr. 3 `workout-structure` „an own exercise…“, 60× (po `closeContext`) | 60 | 3 | 7 |
+
+- **Nr. 1, Nr. 4, Nr. 5: išspręsta** (PR #44 + PR B): 0 iš 1460 abiem apkrovomis.
+- **Nr. 2 nėra išspręstas.** Pastaba: anksčiau diagnostikoje per klaidą matavau kitą istorijos testą (:266); tikrasis Nr. 2 yra :122. Nesėkmės: istorijos ekranas „Atnaujinta“ nepasirodo per 20 s; žurnalas rodo, kad pirmas `train_history_summary` atsakymas ateina po **~8,3–8,6 s** (arba `train_last_sets` po ~8,0 s), kai sveikoje bazėje tas pats užklausa trunka ~0,1 s (SPRENDIMAI, TR-1.3 matavimas). Tai pastovi ~8 s pauzė, ne atsitiktinė; priežastis nežinoma (CI bazė, tinklas ar programa). Lokaliai su apkrova (12×) nepasikartojo.
+- **Nr. 3 nėra išspręstas.** `closeContext` (unrouteAll, setOffline(false)) poveikio neturėjo. Hangai dviejų rūšių: `browserContext.close` (kartais „Failed to find context“) ir `locator.click: Test ended` paties testo viduryje (3 × su apkrova), t. y. naršyklė/puslapis užstringa ir 3 min. Lokaliai 40/40 praėjo. Ar tai CI naršyklės užšalimas, ar puslapio ciklas, neįrodyta.
+
 ### [ ] TR-1.7 Pratimų katalogas (K5–K10)
 - Savininko 62 pratimai prijungiami prie atviro katalogo (yuhonas/free-exercise-db, prikabintas commit): anglų ir lietuvių pavadinimai, žingsniai, raumenys, įranga, kortelė, paieška, alternatyvos. Nuotraukos atidėtos (K8). Plano ir sprendimų pagrindimas – `SPRENDIMAI.md`; susiejimo lentelė – `TR-1.7-susiejimas.md`; pavadinimų peržiūra – `TR-1.7-vertimu-perziura.md`.
 - PR 2 (žingsnių tekstai, pirma savininko 62): lentelė `train_exercise_info` (anglų – šaltinio tekstas; lietuvių – mano žodžiais, `machine`, dar neperskaityta savininko), 53 katalogo įrašai: 45 laikomi savininko pratimų, 8 naujų, iš kurių 11 pratimų skolinasi aprašą (`info_from`). Kitų 852 pratimų tekstai – vėlesnėmis partijomis.
