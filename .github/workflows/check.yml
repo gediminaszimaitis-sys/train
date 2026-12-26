@@ -43,7 +43,12 @@ jobs:
       # The committed types must be what the migrations produce.
       - run: npm run db:types && git diff --exit-code src/train/data/database.types.ts
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e:auth
+      - run: npm run test:e2e:auth -- --project=main
+        env:
+          CI: 'true'
+      # The heavy data tests run last and ALWAYS (even when a main test failed), so that their result is always seen.
+      - run: npm run test:e2e:auth -- --project=heavy
+        if: always()
         env:
           CI: 'true'
       - run: npx supabase stop
