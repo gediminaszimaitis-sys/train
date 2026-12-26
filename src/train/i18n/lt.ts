@@ -403,6 +403,26 @@ export const trainLt = {
     sessionRpe: (rpe: string) => `Bendras RPE: ${rpe}`,
     setLine: (n: number, text: string) => `${n}. ${text}`,
   },
+  suggest: {
+    title: 'Siūlymas',
+    rule: (v: string) => `taisyklė ${v}`,
+    reason: {
+      pain: (lastDate: string) => `${lastDate} treniruotėje pažymėtas skausmas, todėl svoris nedidinamas. Jei skausmas kartojasi, kreipkitės į specialistą.`,
+      break: (by: 'any' | 'exercise', days: number, from: string, to: string, percent: number | null) =>
+        (by === 'any' ? `Nuo paskutinės treniruotės praėjo ${days} d. (daugiau nei 14)` : `Šio pratimo nedarėte ${days} d. (daugiau nei 28)`) +
+        (percent === null ? `, svoris ${from} kg paliktas, nes jo pakeisti pagal žingsnį negalima.` : `: svoris −${String(percent).replace('.', ',')} % (${from} → ${to} kg).`),
+      belowRange: (weight: string, percent: number | null, to: string) =>
+        percent === null ? `Dvi treniruotės iš eilės su ${weight} kg, bent viena serija žemiau ribos; svoris paliktas, nes žingsnis per didelis.` : `Dvi treniruotės iš eilės su ${weight} kg, bent viena serija žemiau ribos: svoris −${String(percent).replace('.', ',')} % (${to} kg).`,
+      missingRpe: 'Ne visose serijose įrašytas RPE, todėl svoris nekeičiamas. Įrašykite RPE.',
+      stepUp: (weight: string, to: string, repMax: number) => `Visos serijos su ${weight} kg pasiekė ${repMax} pakartojimų, RPE ne didesnis už ribą: svoris + vienas žingsnis (${to} kg), pakartojimai nuo apatinės ribos.`,
+      stepUpReps: (weight: string, step: string, reps: number) => `Visos serijos su ${weight} kg pasiekė viršutinę ribą, bet vienas žingsnis (${step} kg) per didelis šuolis: pirma pakartojimai iki ${reps}.`,
+      moreRepsNoWeight: (weakest: number) => `Svorio šiam pratimui nesiūlome; vienu pakartojimu daugiau silpniausioje serijoje (${weakest} → ${weakest + 1}).`,
+      moreReps: (weight: string, weakest: number) => `Tas pats svoris ${weight} kg, vienu pakartojimu daugiau silpniausioje serijoje (${weakest} → ${weakest + 1}).`,
+      noStep: 'Šiam pratimui nežinomas įrangos žingsnis, todėl svoris nekeičiamas.',
+      noData: 'Dar nėra duomenų, kuriais galima remtis.',
+      unsupported: 'Šiam pratimui svorio ir pakartojimų siūlymas neskaičiuojamas.',
+    },
+  },
   progress: {
     exerciseTitle: 'Pratimo pažanga',
     listLabel: 'Pratimo paieška',

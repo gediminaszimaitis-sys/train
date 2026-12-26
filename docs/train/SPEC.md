@@ -153,13 +153,13 @@ Taisyklių versija `v1`. Visos konstantos vienoje vietoje, kad būtų galima kei
 | Sąlyga | Siūlymas |
 | --- | --- |
 | Pažymėtas skausmas | Svoris nedidinamas |
-| Pertrauka ilgesnė nei 14 dienų | Svoris − 10 %, suapvalinus iki žingsnio |
-| Dvi treniruotes iš eilės tuo pačiu svoriu bent viena serija žemiau apatinės ribos | Svoris − 5–10 %, suapvalinus iki žingsnio |
+| Pertrauka: nuo paskutinės BET KOKIOS treniruotės (jėgos ar kardio) praėjo daugiau nei 14 dienų ARBA šio pratimo nedaryta daugiau nei 28 dienas | Svoris − 10 %, suapvalinus iki ARTIMIAUSIO žingsnio; jei tai tas pats svoris – vienu žingsniu mažiau. Gylio ribos nėra (22,5 kg, žingsnis 2,5 → 20 kg; 8 kg, žingsnis 2 → 6 kg) |
+| Dvi treniruotes iš eilės tuo pačiu svoriu bent viena serija žemiau apatinės ribos | Svoris − 5 %, suapvalinus iki artimiausio žingsnio; jei tai tas pats svoris – vienu žingsniu mažiau; ne daugiau − 10 % (jei net vienas žingsnis daugiau nei 10 % svorio – svoris paliekamas) |
 | Trūksta RPE | Tas pats svoris ir prašymas įrašyti RPE |
 | Bent 2 serijos, visose pasiekta viršutinė riba, visur RPE įrašytas ir ≤ 9 | Svoris + vienas žingsnis, pakartojimai nuo apatinės ribos |
 | Visais kitais atvejais | Tas pats svoris, vienu pakartojimu daugiau silpniausioje serijoje |
 
-Jei vienas žingsnis didesnis nei 10 % svorio, pirma siūloma pridėti pakartojimų iki viršutinės ribos + 3.
+Jei vienas žingsnis didesnis nei 10 % svorio, pirma siūloma pridėti pakartojimų iki viršutinės ribos + 3. Ribos (14 ir 28 dienos, 10 %, 5 %) yra konstantos `SUGGESTION_RULES` faile `src/train/domain/suggestion.ts`. Pertrauka skaičiuojama ne vien pagal pratimą: kai pratimai rotuojami, pratimo „nedaryta 15–28 dienas“ dar nėra pertrauka.
 
 **Sustojimas:** trys treniruotės iš eilės tuo pačiu pratimu be geresnio e1RM. Siūloma patikrinti poilsį, krūvį, mitybą arba pakeisti pratimą. Programa priežasties neteigia.
 
