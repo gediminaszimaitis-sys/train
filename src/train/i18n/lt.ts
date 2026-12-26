@@ -408,8 +408,9 @@ export const trainLt = {
     rule: (v: string) => `taisyklė ${v}`,
     reason: {
       pain: (lastDate: string) => `${lastDate} treniruotėje pažymėtas skausmas, todėl svoris nedidinamas. Jei skausmas kartojasi, kreipkitės į specialistą.`,
-      break: (days: number, from: string, to: string, percent: number | null) =>
-        percent === null ? `Pertrauka ${days} d. (daugiau nei 14), svoris ${from} kg paliktas, nes jo pakeisti pagal žingsnį negalima.` : `Pertrauka ${days} d. (daugiau nei 14): svoris −${String(percent).replace('.', ',')} % (${from} → ${to} kg).`,
+      break: (by: 'any' | 'exercise', days: number, from: string, to: string, percent: number | null) =>
+        (by === 'any' ? `Nuo paskutinės treniruotės praėjo ${days} d. (daugiau nei 14)` : `Šio pratimo nedarėte ${days} d. (daugiau nei 28)`) +
+        (percent === null ? `, svoris ${from} kg paliktas, nes jo pakeisti pagal žingsnį negalima.` : `: svoris −${String(percent).replace('.', ',')} % (${from} → ${to} kg).`),
       belowRange: (weight: string, percent: number | null, to: string) =>
         percent === null ? `Dvi treniruotės iš eilės su ${weight} kg, bent viena serija žemiau ribos; svoris paliktas, nes žingsnis per didelis.` : `Dvi treniruotės iš eilės su ${weight} kg, bent viena serija žemiau ribos: svoris −${String(percent).replace('.', ',')} % (${to} kg).`,
       missingRpe: 'Ne visose serijose įrašytas RPE, todėl svoris nekeičiamas. Įrašykite RPE.',

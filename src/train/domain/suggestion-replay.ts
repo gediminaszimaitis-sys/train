@@ -23,8 +23,11 @@ export type ReplayRow = {
 
 const SET_TYPES = new Set<string>(['normal', 'warmup', 'drop', 'failure']);
 
-/** `exercise name -> its sessions`, oldest first, from the CSV export. Cardio rows and rows that are not sets are skipped. */
-export function sessionsFromExportCsv(text: string): { sessions: Map<string, SuggestionSession[]> } | { error: string } {
+/**
+ * `exercise name -> its sessions`, oldest first, from the CSV export; and the dates of ALL workouts (strength sets and cardio
+ * records, any exercise), which the break rule needs. Rows that are not sets are skipped for the sessions.
+ */
+export function sessionsFromExportCsv(text: string): { sessions: Map<string, SuggestionSession[]>; allDates: string[] } | { error: string } {
   const parsed = parseCsv(text.replace(/^\uFEFF/, ''));
   if ('error' in parsed) return { error: parsed.error };
   const [header, ...rows] = parsed.rows;
@@ -38,7 +41,9 @@ export function sessionsFromExportCsv(text: string): { sessions: Map<string, Sug
 
   type Acc = { key: string; localDate: string; sets: { no: number; set: SuggestionSet }[]; pain: boolean };
   const byExercise = new Map<string, Map<string, Acc>>();
+  const dates = new Set<string>();
   for (const r of rows) {
+    if ((r[cKind] === 'serija' || r[cKind] === 'kardio') && r[cDate] !== '') dates.add(r[cDate]);
     if (r[cKind] !== 'serija' || r[cName] === '') continue;
     const type = r[cType];
     if (!SET_TYPES.has(type)) continue;
@@ -56,7 +61,7 @@ export function sessionsFromExportCsv(text: string): { sessions: Map<string, Sug
     const list = [...perEx.values()].sort((a, b) => a.key.localeCompare(b.key));
     sessions.set(name, list.map((a) => ({ localDate: a.localDate, pain: a.pain, sets: a.sets.sort((x, y) => x.no - y.no).map((x) => x.set) })));
   }
-  return { sessions };
+  return { sessions, allDates: [...dates].sort() };
 }
 
 const topOf = (s: SuggestionSession, weighted: boolean): { weight: number | null; reps: number[]; rpe: (number | null)[] } => {
@@ -73,13 +78,17 @@ const topOf = (s: SuggestionSession, weighted: boolean): { weight: number | null
  * For each workout of the exercise: the suggestion after it (using only that workout and the ones before it, so the rule never
  * sees the future) and whether the next workout followed it. The last row is the suggestion for "now" (`today`).
  */
-export function replayExercise(ex: ReplayExercise, oldestFirst: SuggestionSession[], today: string, opt: { repMin?: number | null; repMax?: number | null; targetRpe?: number | null } = {}): ReplayRow[] {
+export function replayExercise(ex: ReplayExercise, oldestFirst: SuggestionSession[], allDates: string[], today: string, opt: { repMin?: number | null; repMax?: number | null; targetRpe?: number | null } = {}): ReplayRow[] {
   const weighted = ex.loadKind === 'external' || ex.loadKind === 'per_hand';
   const out: ReplayRow[] = [];
   for (let i = 0; i < oldestFirst.length; i++) {
     const nextSession = oldestFirst[i + 1];
     const sessions = oldestFirst.slice(0, i + 1).reverse();
-    const suggestion = suggest({ kind: ex.kind, loadKind: ex.loadKind, sessions, today: nextSession ? nextSession.localDate : today, stepKg: ex.stepKg, ...opt });
+    const asOf = nextSession ? nextSession.localDate : today;
+    // the latest workout of any kind BEFORE the next workout of this exercise (for "now": up to today)
+    const before = allDates.filter((d) => (nextSession ? d < asOf : d <= asOf));
+    const lastAnyDate = before.length > 0 ? before[before.length - 1] : oldestFirst[i].localDate;
+    const suggestion = suggest({ kind: ex.kind, loadKind: ex.loadKind, sessions, today: asOf, lastAnyDate, stepKg: ex.stepKg, ...opt });
     const next = nextSession ? topOf(nextSession, weighted) : null;
     let followed: boolean | null = null;
     if (next && suggestion.reps.length > 0) {

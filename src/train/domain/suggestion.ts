@@ -14,12 +14,16 @@ export const SUGGESTION_RULES = {
   repMin: 10,
   repMax: 12,
   maxRpe: 9,
-  /** Longer break than this many days: the weight goes down. */
-  breakDays: 14,
+  /**
+   * A break (the weight goes down) is EITHER no workout of any kind for more than `breakAnyDays` days, OR this exercise not done
+   * for more than `breakExerciseDays` days. An exercise that merely rotates out for a while is not a break.
+   */
+  breakAnyDays: 14,
+  breakExerciseDays: 28,
   breakCut: 0.1,
   /** Two workouts in a row at the same weight with a set below the range: the weight goes down. */
   belowCut: 0.05,
-  /** No weight cut is deeper than this share of the weight. */
+  /** The "below the range" cut is never deeper than this share of the weight (a break has no such limit: it takes the nearest step). */
   maxCut: 0.1,
   /** If one equipment step is more than this share of the weight, reps are added first instead. */
   bigStepShare: 0.1,
@@ -42,6 +46,8 @@ export type SuggestionInput = {
   sessions: SuggestionSession[];
   /** Today's local date (YYYY-MM-DD). */
   today: string;
+  /** The date (YYYY-MM-DD) of the owner's latest workout of ANY kind (strength or cardio, any exercise) up to `today`; never earlier than the exercise's own last workout. */
+  lastAnyDate: string;
   /** The exercise's own settings; `null` = the default. */
   repMin?: number | null;
   repMax?: number | null;
@@ -77,7 +83,11 @@ export type Suggestion = {
   /** Facts the reason text is made of (the words are in `trainLt.suggest`). */
   facts: {
     lastDate: string | null;
+    /** Days since this exercise was last done, and since any workout. */
     daysSince: number | null;
+    daysSinceAny: number | null;
+    /** Which limit made it a break. */
+    breakBy: 'any' | 'exercise' | null;
     lastWeight: number | null;
     lastReps: number[];
     lastRpe: (number | null)[];
@@ -101,8 +111,8 @@ export function daysBetween(a: string, b: string): number {
 const nearestStep = (x: number, step: number): number => roundTo(Math.round(x / step + 1e-9) * step, 3);
 
 /**
- * The weight after a cut of about `share`, rounded to the equipment step. If rounding gives the same weight, one step less;
- * never a cut deeper than `maxCut`. `null` = no such weight (one step is already a deeper cut).
+ * The weight after a "below the range" cut of about `share`, rounded to the nearest equipment step. If rounding gives the same
+ * weight, one step less; never a cut deeper than `maxCut`. `null` = no such weight (one step is already a deeper cut).
  */
 export function cutWeight(weight: number, stepKg: number, share: number): number | null {
   let w = nearestStep(weight * (1 - share), stepKg);
@@ -110,6 +120,13 @@ export function cutWeight(weight: number, stepKg: number, share: number): number
   if ((weight - w) / weight > SUGGESTION_RULES.maxCut + 1e-9) w = roundTo(w + stepKg, 3);
   if (w >= weight || w <= 0) return null;
   return w;
+}
+
+/** The weight after a break: about -10 %, the NEAREST equipment step; if that is the same weight, one step less. No depth limit (22.5 kg, step 2.5 -> 20). `null` = nothing is left to lift. */
+export function breakWeight(weight: number, stepKg: number): number | null {
+  let w = nearestStep(weight * (1 - SUGGESTION_RULES.breakCut), stepKg);
+  if (w >= weight) w = roundTo(weight - stepKg, 3);
+  return w > 0 ? w : null;
 }
 
 type Top = { weight: number | null; sets: SuggestionSet[] };
@@ -134,7 +151,7 @@ export function suggest(input: SuggestionInput): Suggestion {
   const maxRpe = input.targetRpe ?? R.maxRpe;
   const base = (code: SuggestionCode, over: Partial<Suggestion> = {}): Suggestion => ({
     ruleVersion: R.version, code, weight: null, reps: [], weightKept: null, askForRpe: false, adviseSpecialist: false,
-    facts: { lastDate: null, daysSince: null, lastWeight: null, lastReps: [], lastRpe: [], repMin: lo, repMax: hi, maxRpe, stepKg: input.stepKg, cutPercent: null },
+    facts: { lastDate: null, daysSince: null, daysSinceAny: null, breakBy: null, lastWeight: null, lastReps: [], lastRpe: [], repMin: lo, repMax: hi, maxRpe, stepKg: input.stepKg, cutPercent: null },
     ...over,
   });
   if (input.kind !== 'strength') return base('unsupported');
@@ -146,7 +163,9 @@ export function suggest(input: SuggestionInput): Suggestion {
 
   const lastReps = top.sets.map((s) => s.reps as number);
   const daysSince = daysBetween(last.localDate, input.today);
-  const facts = { ...base('no_data').facts, lastDate: last.localDate, daysSince, lastWeight: top.weight, lastReps, lastRpe: top.sets.map((s) => s.rpe) };
+  const lastAny = input.lastAnyDate > last.localDate ? input.lastAnyDate : last.localDate;
+  const daysSinceAny = daysBetween(lastAny, input.today);
+  const facts = { ...base('no_data').facts, lastDate: last.localDate, daysSince, daysSinceAny, lastWeight: top.weight, lastReps, lastRpe: top.sets.map((s) => s.rpe) };
   type Over = Omit<Partial<Suggestion>, 'facts'> & { facts?: Partial<Suggestion['facts']> };
   const make = (code: SuggestionCode, weight: number | null, reps: number[], over: Over = {}): Suggestion => {
     const { facts: more, ...rest } = over;
@@ -162,10 +181,11 @@ export function suggest(input: SuggestionInput): Suggestion {
   const change = (to: number | null, why: 'no_step' | 'step_too_big'): { weight: number | null; kept: Suggestion['weightKept'] } =>
     step === null ? { weight: W, kept: 'no_step' } : to === null ? { weight: W, kept: why } : { weight: to, kept: null };
 
-  // 2. A long break (only for an exercise with a weight).
-  if (weighted && W !== null && daysSince > R.breakDays) {
-    const c = change(step === null ? null : cutWeight(W, step, R.breakCut), 'step_too_big');
-    return make('break', c.weight, lastReps, { weightKept: c.kept, facts: { cutPercent: c.weight !== null && c.weight < W ? roundTo(((W - c.weight) / W) * 100, 1) : null } });
+  // 2. A break (only for an exercise with a weight): no workout at all for > 14 days, or this exercise not done for > 28 days.
+  const breakBy: 'any' | 'exercise' | null = daysSinceAny > R.breakAnyDays ? 'any' : daysSince > R.breakExerciseDays ? 'exercise' : null;
+  if (weighted && W !== null && breakBy !== null) {
+    const c = change(step === null ? null : breakWeight(W, step), 'step_too_big');
+    return make('break', c.weight, lastReps, { weightKept: c.kept, facts: { breakBy, cutPercent: c.weight !== null && c.weight < W ? roundTo(((W - c.weight) / W) * 100, 1) : null } });
   }
 
   // 3. Two workouts in a row at the same heaviest weight, at least one top set below the range in each.

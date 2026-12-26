@@ -11,7 +11,7 @@ export function reasonText(s: Suggestion): string {
   const noStep = s.weightKept === 'no_step' ? ' ' + r.noStep : '';
   switch (s.code) {
     case 'pain': return r.pain(f.lastDate ?? '');
-    case 'break': return r.break(f.daysSince ?? 0, kg(f.lastWeight), kg(s.weight), f.cutPercent) + noStep;
+    case 'break': return r.break(f.breakBy ?? 'any', (f.breakBy === 'exercise' ? f.daysSince : f.daysSinceAny) ?? 0, kg(f.lastWeight), kg(s.weight), f.cutPercent) + noStep;
     case 'below_range': return r.belowRange(kg(f.lastWeight), f.cutPercent, kg(s.weight)) + noStep;
     case 'missing_rpe': return r.missingRpe;
     case 'step_up': return r.stepUp(kg(f.lastWeight), kg(s.weight), f.repMax);

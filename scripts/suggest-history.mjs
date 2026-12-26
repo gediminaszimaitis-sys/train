@@ -40,7 +40,7 @@ let compared = 0;
 for (const [name, sessions] of [...read.sessions].sort((a, b) => a[0].localeCompare(b[0], 'lt'))) {
   if (only && !name.toLowerCase().includes(only)) continue;
   const c = catalogue.get(name) ?? { kind: 'strength', loadKind: 'external', stepKg: null };
-  const rowsOut = replayExercise({ name, ...c }, sessions, today, { repMin: num(opt('rep-min')), repMax: num(opt('rep-max')) });
+  const rowsOut = replayExercise({ name, ...c }, sessions, read.allDates, today, { repMin: num(opt('rep-min')), repMax: num(opt('rep-max')) });
   for (const r of rowsOut) {
     counts.set(r.suggestion.code, (counts.get(r.suggestion.code) ?? 0) + 1);
     if (r.followed !== null) { compared++; if (r.followed) followed++; }

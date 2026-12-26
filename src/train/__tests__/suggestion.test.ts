@@ -1,4 +1,4 @@
-import { cutWeight, daysBetween, suggest, SUGGESTION_RULES, type SuggestionInput, type SuggestionSession } from '../domain/suggestion';
+import { breakWeight, cutWeight, daysBetween, suggest, SUGGESTION_RULES, type SuggestionInput, type SuggestionSession } from '../domain/suggestion';
 import { reasonText } from '../domain/suggestion-text';
 
 // Every expected number below was worked out by hand from the SPEC table ("Svorio siūlymas"), not copied from the code.
@@ -8,8 +8,9 @@ const sess = (localDate: string, sets: [number | null, number | null, number | n
   localDate, pain: opt.pain ?? false,
   sets: sets.map(([weight, reps, rpe], i) => ({ type: opt.types?.[i] ?? 'normal', weight, reps, rpe })),
 });
+/** `lastAnyDate` defaults to the exercise's own last workout (no other workout in between), as in a plain history of one exercise. */
 const input = (sessions: SuggestionSession[], over: Partial<SuggestionInput> = {}): SuggestionInput => ({
-  kind: 'strength', loadKind: 'external', sessions, today: '2026-10-10', stepKg: 2.5, ...over,
+  kind: 'strength', loadKind: 'external', sessions, today: '2026-10-10', lastAnyDate: sessions[0]?.localDate ?? '2000-01-01', stepKg: 2.5, ...over,
 });
 
 describe('suggest: the rule table, in its order', () => {
@@ -43,16 +44,43 @@ describe('suggest: the rule table, in its order', () => {
     expect(suggest(input(fine, { today: '2026-10-11' })).code).toBe('break'); // 15 days
   });
 
-  test('2c. a break where the nearest step is too deep: 65 kg -> 58.5 -> 57.5 is -11.5 %, so 60 (-7.7 %)', () => {
+  test('2c. a break takes the NEAREST step with no depth limit: 65 kg -> 58.5 -> 57.5 (-11.5 %)', () => {
     const s = suggest(input([sess('2026-09-01', [[65, 10, 9]])], { today: '2026-10-10' }));
-    expect(s.weight).toBe(60);
+    expect(s.weight).toBe(57.5);
+    expect(s.facts.cutPercent).toBeCloseTo(11.5, 1);
   });
 
-  test('2d. a break with a step that is a big part of the weight: the weight is kept and it says why', () => {
-    const s = suggest(input([sess('2026-09-01', [[20, 10, 9]])], { today: '2026-10-10', stepKg: 2.5 })); // 18 -> 17.5 = -12.5 %; one step less is 20 (the same)
+  test('2d. a break with a small weight still lowers it: 22.5 kg, step 2.5 -> 20 kg', () => {
+    const s = suggest(input([sess('2026-09-01', [[22.5, 10, 9]])], { today: '2026-10-10' }));
     expect(s.code).toBe('break');
     expect(s.weight).toBe(20);
-    expect(s.weightKept).toBe('step_too_big');
+    expect(s.weightKept).toBeNull();
+  });
+
+  test('2e. when the nearest step is the same weight, one step less: 8 kg, step 2 -> 7.2 -> 8 -> 6 kg; 20 kg, step 2.5 -> 17.5', () => {
+    expect(suggest(input([sess('2026-09-01', [[8, 10, 9]])], { stepKg: 2 })).weight).toBe(6);
+    expect(suggest(input([sess('2026-09-01', [[20, 10, 9]])])).weight).toBe(17.5);
+  });
+
+  test('2f. a rotating exercise is not a break: done 20 days ago, but another workout 3 days ago', () => {
+    const s = suggest(input([sess('2026-09-20', [[60, 12, 9], [60, 12, 9]])], { today: '2026-10-10', lastAnyDate: '2026-10-07' }));
+    expect(s.code).toBe('step_up');
+  });
+
+  test('2g. the exercise not done for more than 28 days is a break even if the owner trained 3 days ago: 29 days yes, 28 days no', () => {
+    const sessions = [sess('2026-09-11', [[60, 12, 9], [60, 12, 9]])];
+    const yes = suggest(input(sessions, { today: '2026-10-10', lastAnyDate: '2026-10-07' })); // 29 days
+    expect(yes.code).toBe('break');
+    expect(yes.weight).toBe(55); // 54 -> 55 (nearest 2.5: 21.6 -> 22 -> 55)
+    expect(yes.facts.breakBy).toBe('exercise');
+    expect(reasonText(yes)).toContain('Šio pratimo nedarėte 29 d. (daugiau nei 28)');
+    expect(suggest(input(sessions, { today: '2026-10-09', lastAnyDate: '2026-10-07' })).code).toBe('step_up'); // 28 days
+  });
+
+  test('2h. no workout of any kind for more than 14 days is a break (the reason says so)', () => {
+    const s = suggest(input([sess('2026-09-19', [[80, 10, 8]])], { today: '2026-10-10' }));
+    expect(s.facts.breakBy).toBe('any');
+    expect(reasonText(s)).toContain('Nuo paskutinės treniruotės praėjo 21 d. (daugiau nei 14)');
   });
 
   test('3. two workouts in a row at the same weight, a set below the range in each: -5 %: 80 -> 76 -> 75', () => {
@@ -255,6 +283,14 @@ describe('helpers', () => {
     expect(cutWeight(50, 5, 0.05)).toBe(45);
     expect(cutWeight(20, 2.5, 0.05)).toBeNull();
     expect(cutWeight(100, 5, 0.1)).toBe(90);
+  });
+
+  test('breakWeight: nearest step, the same weight means one step less, no depth limit', () => {
+    expect(breakWeight(22.5, 2.5)).toBe(20);
+    expect(breakWeight(8, 2)).toBe(6);
+    expect(breakWeight(80, 2.5)).toBe(72.5);
+    expect(breakWeight(100, 5)).toBe(90);
+    expect(breakWeight(5, 5)).toBeNull(); // nothing would be left
   });
 
   test('the reason texts are written for every code', () => {
