@@ -174,7 +174,10 @@ export function suggest(input: SuggestionInput): Suggestion {
   };
   const step = input.stepKg !== null && input.stepKg > 0 ? input.stepKg : null;
   const W = top.weight;
-  // A reps target is never above the top of the range (only "one step is too big" goes to the top + 3).
+  // One equipment step is a big jump (> 10 % of the weight): then reps are built up to the top + 3 first, and that is this exercise's top.
+  const bigStep = weighted && W !== null && step !== null && step / W > R.bigStepShare + 1e-9;
+  // A reps target is never above the top of the range; the only exception is the "step too big" row (top + 3), below.
+  const topReps = hi + (bigStep ? R.bigStepExtraReps : 0);
   const capped = lastReps.map((r) => Math.min(r, hi));
 
   // 1. Pain marked in the last workout: the weight is not raised (and not lowered by a rule either).
@@ -209,7 +212,8 @@ export function suggest(input: SuggestionInput): Suggestion {
   const rpeOk = top.sets.every((s) => (s.rpe as number) <= maxRpe);
   const allAtTop = top.sets.length >= R.minTopSets && top.sets.every((s) => (s.reps as number) >= hi);
   if (allAtTop && rpeOk && weighted && W !== null && step !== null) {
-    if (step / W > R.bigStepShare + 1e-9) return make('step_up_reps', W, lastReps.map(() => hi + R.bigStepExtraReps));
+    // a big step: first reps up to the top + 3; when every set is already there, the step up is allowed all the same
+    if (bigStep && !top.sets.every((s) => (s.reps as number) >= topReps)) return make('step_up_reps', W, lastReps.map(() => topReps));
     return make('step_up', roundTo(W + step, 3), lastReps.map(() => lo));
   }
 

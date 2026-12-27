@@ -166,11 +166,25 @@ describe('suggest: the rule table, in its order', () => {
     expect(s.reps).toEqual([12]);
   });
 
-  test('5e3. a big step with one set: 15 kg x 15 at RPE 9 (step 2.5 is 16.7 %) -> reps up to the top + 3 = 15, not 16', () => {
-    const s = suggest(input([sess('2026-10-08', [[15, 15, 9]])]));
-    expect(s.code).toBe('step_up_reps');
-    expect(s.weight).toBe(15);
-    expect(s.reps).toEqual([15]);
+  test('5e3. a big step (15 kg, step 2.5 = 16.7 %): 15 x 14 at RPE 8.5 -> reps up to the top + 3 = 15 first; 15 x 15 at RPE 8.5 -> the step up all the same: 17.5 x 10', () => {
+    const first = suggest(input([sess('2026-10-08', [[15, 14, 8.5]])]));
+    expect(first.code).toBe('step_up_reps');
+    expect(first.weight).toBe(15);
+    expect(first.reps).toEqual([15]);
+    const then = suggest(input([sess('2026-10-08', [[15, 15, 8.5]])]));
+    expect(then.code).toBe('step_up');
+    expect(then.weight).toBe(17.5);
+    expect(then.reps).toEqual([10]);
+    expect(reasonText(then)).toContain('15 pakartojimų');
+  });
+
+  test('5e4. a big step and ALL sets must have reached the top + 3: 20 kg 15/14 -> reps 15/15; 15/15 -> step up', () => {
+    expect(suggest(input([sess('2026-10-08', [[20, 15, 9], [20, 14, 9]])])).code).toBe('step_up_reps');
+    expect(suggest(input([sess('2026-10-08', [[20, 15, 9], [20, 15, 9]])])).weight).toBe(22.5);
+  });
+
+  test('5e5. a big step and RPE above 9: consolidate at the top of the range (the exception "top + 3" is only for the step-up row): 15 x 15 at RPE 9.5 -> 15 x 12', () => {
+    expect(suggest(input([sess('2026-10-08', [[15, 15, 9.5]])]))).toMatchObject({ code: 'consolidate', weight: 15, reps: [12] });
   });
 
   test('5f. one top set below the top of the range (12, 12, 11): no step up; only the weakest set gets one more rep, the others as last time', () => {
