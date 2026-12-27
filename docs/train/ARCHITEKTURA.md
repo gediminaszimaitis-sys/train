@@ -71,7 +71,7 @@ EAT – atskira programa; iki sujungimo ryšio nėra
 
 ## Duomenų modelis
 
-Lentelės pagal migraciją `supabase/migrations/20261219100000_train_data_model.sql` (TR-1.1). `train_suggestions`, `train_week_plan` ir `train_notes` bus kuriamos savo užduotyse. Nežinoma reikšmė visur yra `null`, ne 0.
+Lentelės pagal migraciją `supabase/migrations/20261219100000_train_data_model.sql` (TR-1.1). `train_week_plan` ir `train_notes` bus kuriamos savo užduotyse; `train_suggestions` sukurta TR-2.2 PR 2 (`20261227100000_train_suggestions.sql`). Nežinoma reikšmė visur yra `null`, ne 0.
 
 Bendra: `id uuid`, `user_id uuid`, `created_at`, `updated_at`. Darbo lentelės (`train_workouts`, `train_workout_exercises`, `train_sets`, `train_cardio`) ID sukuriami telefone. Vaikinės lentelės turi `user_id`, o išorinis raktas yra sudėtinis (`user_id`, `parent_id`), kad nebūtų galima prisijungti prie svetimo įrašo.
 
@@ -89,9 +89,17 @@ Bendra: `id uuid`, `user_id uuid`, `created_at`, `updated_at`. Darbo lentelės (
 | `train_sets` | `workout_exercise_id`, `position`, `set_type` (warmup, normal, drop, failure), `weight_kg`, `reps`, `duration_s`, `rpe`, `completed_at`, `deleted_at` |
 | `train_cardio` | `workout_id` (gali būti tuščias), `exercise_id`, `type` (easy, tempo, interval, long), `started_at`, `local_date`, `duration_s`, `distance_m`, `avg_hr`, `max_hr`, `rpe`, `source`, `external_key`, `import_id`, `revision`, `last_change_id`, `deleted_at`, `deleted_by` |
 | `train_imports` | `source`, `file_hash`, `counts`, `undone_at` |
-| `train_suggestions`, `train_week_plan`, `train_notes` | Dar nesukurtos (P2, P3) |
+| `train_suggestions` | `exercise_id`, `based_on_workout_id` (savininko treniruotė, iš kurios padarytas siūlymas; sudėtinis raktas), `rule_version` (pvz. `dp-1`), `rule_code` (pain, break, below_range, missing_rpe, step_up, step_up_reps, more_reps, consolidate), `suggested_weight_kg` (`null` – pratimas be svorio kg), `suggested_reps` (sąrašas), `facts` (ką taisyklė matė, kad priežastį būtų galima pasakyti iš naujo), `advise_specialist`, `status` (proposed, accepted, edited, rejected, superseded), `final_weight_kg`, `final_reps`, `decided_at`, `revision`, `last_change_id` |
+| `train_week_plan`, `train_notes` | Dar nesukurtos (P3) |
 
 Ribos bazėje: svoris 0–1000, pakartojimai 0–1000, RPE 1–10 kas 0,5 (arba `null`), `ended_at ≥ started_at`, baigta treniruotė turi pabaigą, `local_date` skaičiuoja serveris pagal Europe/Vilnius.
+
+### Siūlymai (`train_suggestions`)
+- Siūlymą skaičiuoja telefonas (`src/train/domain/suggestion.ts`), serveris jį tik saugo. Įsigalioja tik savininkui patvirtinus: `train_decide_suggestion` – `accept` (galutiniai skaičiai = siūlyti), `edit` (savininko skaičiai) arba `reject`.
+- Rašoma tik funkcijomis `train_save_suggestion` ir `train_decide_suggestion` (tiesioginis įrašymas ir keitimas atmetami; trynimo teisės nėra). Pats siūlymas po įrašymo nekeičiamas niekam, net `service_role`; keičiasi tik sprendimas.
+- Vienas atviras (`proposed`) siūlymas pratimui: naujesnis pažymi seną `superseded`. Siūlymas iš senesnės treniruotės nei jau esantis atsakomas `stale`. Ta pati taisyklės versija apie tą pačią treniruotę antrą kartą neklausia (atmestas negrįžta): `conflict`.
+- Sprendimas su `base_revision` ir `change_id` kaip rutinoms: pakartojimas – `duplicate`; jau nuspręstas (kitame telefone) ar pakeistas – `conflict`, nieko neperrašoma, savininkas sprendžia iš naujo.
+- Siūlymas gali rodyti tik savininko treniruotę ir bendrą ar savo pratimą (ne kardio).
 
 ### Bendri ir savi pratimai
 - Pratimas su tuščiu `user_id` yra bendras: jį mato visi prisijungę, keičia tik migracija. Programa negali sukurti, pakeisti, archyvuoti ar ištrinti bendro pratimo, jo raumenų ar bendro pavadinimo.
