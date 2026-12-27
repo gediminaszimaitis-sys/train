@@ -147,6 +147,7 @@ _Būsena: planas ir PR dalijimas patvirtinti. PR 1 (skaičiavimai ir duomenys, #
 - **Baigta, kai:** skaičiai sutampa su ranka suskaičiuotu pavyzdžiu testuose.
 
 ### [ ] TR-2.2 Svorio siūlymai (S1, S2)
+_Būsena: planas patvirtintas (2026-12-26). PR 1 (domenas, testai, skriptas „ką taisyklė būtų siūliusi“) padarytas, laukia savininko patvirtinimo. Toliau: PR 2 (migracija `train_suggestions`), PR 3 (siūlymas treniruotės ekrane), PR 4 (S2 sustojimas)._
 - Kiekvienai SPEC lentelės eilutei – testas. Taisyklė paleidžiama per visą istoriją ir savininkui parodoma, ką ji būtų siūliusi.
 - **Baigta, kai:** savininkas peržiūri 10 siūlymų ir sutinka su taisykle arba pakeičia ribas.
 
