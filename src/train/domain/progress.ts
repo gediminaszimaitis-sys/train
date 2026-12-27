@@ -33,7 +33,7 @@ export const PROGRESS_RULES = {
 } as const;
 
 export type ProgressSet = { type: SetType; weight: number | null; reps: number | null; durationS: number | null; rpe: number | null };
-export type ProgressExercise = { exerciseId: string; kind: 'strength' | 'time'; loadKind: string; sets: ProgressSet[] };
+export type ProgressExercise = { exerciseId: string; kind: 'strength' | 'time'; loadKind: string; sets: ProgressSet[]; /** Pain was marked for this exercise in that workout. Only the suggestion reads can say so; elsewhere it is left out. */ pain?: boolean };
 /** One finished workout as the progress sees it. `localDate` is the Europe/Vilnius day; the week of a workout is the week of its start. */
 export type ProgressWorkout = { id: string; localDate: string; startedAt: string; exercises: ProgressExercise[] };
 
@@ -256,7 +256,7 @@ export function overlayProgress(server: ProgressWorkout[], unsent: StoredWorkout
     for (const e of w.exercises) {
       const done = doneSetsOf(e);
       if (done.length === 0) continue;
-      exercises.push({ exerciseId: e.exerciseId, kind: e.kind, loadKind: e.loadKind, sets: done.map((s) => ({ type: s.type, weight: s.weight, reps: s.reps, durationS: s.durationS, rpe: s.rpe })) });
+      exercises.push({ exerciseId: e.exerciseId, kind: e.kind, loadKind: e.loadKind, pain: e.pain, sets: done.map((s) => ({ type: s.type, weight: s.weight, reps: s.reps, durationS: s.durationS, rpe: s.rpe })) });
     }
     if (exercises.length === 0) continue;
     out.push({ id: w.id, localDate: localDateOf(w.startedAt), startedAt: w.startedAt, exercises });

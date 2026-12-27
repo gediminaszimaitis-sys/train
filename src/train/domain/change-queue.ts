@@ -16,8 +16,9 @@ import type { CardioRecord } from './cardio';
 import type { SettingsPayload, SettingsRow } from './exercise-settings';
 import type { Routine, SavePayload } from './routines';
 import type { SaveResult } from './save-flow';
+import type { SuggestionRecord } from './suggestion-flow';
 
-export type EntryKind = 'routine' | 'archive' | 'settings' | 'wdelete' | 'cdelete' | 'cardio';
+export type EntryKind = 'routine' | 'archive' | 'settings' | 'wdelete' | 'cdelete' | 'cardio' | 'suggest' | 'decide';
 export type EntryState =
   /** Not sent yet: the server has never seen it. */
   | 'unsent'
@@ -33,7 +34,13 @@ export type ArchivePayload = { id: string; change_id: string; base_revision: num
 export type DeletePayload = { id: string; change_id: string; base_revision: number; deleted: boolean };
 /** Cardio on its own, new or changed (`train_save_cardio`). */
 export type CardioPayload = { change_id: string; base_revision: number | null; cardio: CardioRecord };
-export type Payload = SavePayload | SettingsPayload | ArchivePayload | DeletePayload | CardioPayload;
+/** A new weight suggestion (`train_save_suggestion`), written when the owner decides about it. */
+export type SuggestPayload = { change_id: string; base_revision: null; suggestion: SuggestionRecord };
+/** The owner's decision about a suggestion (`train_decide_suggestion`). `final_*` only with `edit`. */
+export type DecidePayload = { id: string; change_id: string; base_revision: number; decision: 'accept' | 'edit' | 'reject'; final_weight_kg?: number | null; final_reps?: number[] };
+export type Payload = SavePayload | SettingsPayload | ArchivePayload | DeletePayload | CardioPayload | SuggestPayload | DecidePayload;
+
+export const isSuggestionKind = (k: EntryKind): boolean => k === 'suggest' || k === 'decide';
 
 export type Entry = {
   /** The change_id of the payload. */
@@ -66,6 +73,8 @@ export const routineChain = (routineId: string): string => `r:${routineId}`;
 export const settingsChain = (exerciseId: string): string => `s:${exerciseId}`;
 export const workoutChain = (workoutId: string): string => `w:${workoutId}`;
 export const cardioChain = (cardioId: string): string => `c:${cardioId}`;
+/** One chain per suggestion: first it is written (`suggest`), then the owner's decision (`decide`) follows it. */
+export const suggestionChain = (suggestionId: string): string => `g:${suggestionId}`;
 
 export const isDeleteKind = (k: EntryKind): boolean => k === 'wdelete' || k === 'cdelete';
 
@@ -97,7 +106,7 @@ export function baseForNew(q: QueueDoc, chain: string, serverRevision: number | 
 export function replacesLast(q: QueueDoc, chain: string, kind: EntryKind): boolean {
   const waiting = chainOf(q.entries, chain);
   const last = waiting[waiting.length - 1];
-  return !!last && last.kind === kind && kind !== 'archive' && !isDeleteKind(kind) && (last.state === 'unsent' || last.state === 'failed');
+  return !!last && last.kind === kind && kind !== 'archive' && !isDeleteKind(kind) && !isSuggestionKind(kind) && (last.state === 'unsent' || last.state === 'failed');
 }
 
 /** A chain whose last change is waiting for the owner's choice: new changes to it are not taken (the choice comes first). */

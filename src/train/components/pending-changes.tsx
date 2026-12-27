@@ -17,7 +17,7 @@ export function PendingChanges({ scope, describe }: { scope: 'routines' | 'setti
   const { colors } = useTheme();
   const q = useChangeQueue();
   const isDel = (e: Entry) => e.kind === 'wdelete' || e.kind === 'cdelete';
-  const mine = q.doc.entries.filter((e) => (scope === 'settings' ? e.kind === 'settings' : scope === 'history' ? isDel(e) : scope === 'cardio' ? e.kind === 'cardio' : e.kind !== 'settings' && !isDel(e) && e.kind !== 'cardio'));
+  const mine = q.doc.entries.filter((e) => (scope === 'settings' ? e.kind === 'settings' : scope === 'history' ? isDel(e) : scope === 'cardio' ? e.kind === 'cardio' : e.kind !== 'settings' && !isDel(e) && e.kind !== 'cardio' && e.kind !== 'suggest' && e.kind !== 'decide'));
   const conflicts = mine.filter((e) => e.state === 'conflict');
   const failed = mine.filter((e) => e.state === 'failed');
   const waiting = mine.filter((e) => e.state === 'unsent' || e.state === 'sent');

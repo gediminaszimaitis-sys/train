@@ -5,7 +5,7 @@
  *  - changes made to the draft after that are sent next, on top of the revision the server answered;
  *  - a real conflict (someone else changed it) is never written over silently.
  */
-export type SaveResult = { result: 'saved' | 'duplicate' | 'conflict' | 'archived' | 'not_found'; revision: number | null; last_change_id: string | null };
+export type SaveResult = { result: 'saved' | 'duplicate' | 'conflict' | 'archived' | 'not_found' | 'stale'; revision: number | null; last_change_id: string | null };
 
 /** How an editor closed: written on the phone (`replaced`: it took the place of one not sent yet), `reread` (the server may have changed: read the list again), or nothing changed. */
 export type CloseOutcome = 'saved' | 'replaced' | 'reread' | 'none';
