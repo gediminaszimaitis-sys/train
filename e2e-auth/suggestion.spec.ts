@@ -198,6 +198,29 @@ test('pain: "the weight is not raised" and advice to see a specialist; the numbe
   }
 });
 
+test('the suggestion arrives late (slow server): no set row moves under the finger, and nothing is ticked by it', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const u = await makeUser();
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
+  const page = await context.newPage();
+  try {
+    await signIn(page, u);
+    await page.route('**/rest/v1/train_workout_exercises_live*', async (route) => {
+      await new Promise((r) => setTimeout(r, 3500));
+      await route.continue();
+    });
+    await startWorkout(page);
+    const ys = async () => Promise.all(['1', '2', '3'].map(async (n) => (await tickBox(setRow(card(page, BENCH_NAME), n), n).boundingBox())!.y));
+    await expect(page.getByText(lt.suggestBar.loading)).toBeVisible({ timeout: 10_000 });
+    const before = await ys();
+    await expect(suggestionBox(page)).toBeVisible({ timeout: 20_000 });
+    expect(await ys()).toEqual(before);
+    await page.unroute('**/rest/v1/train_workout_exercises_live*');
+  } finally {
+    await context.close();
+  }
+});
+
 async function reopen(context: BrowserContext, old: Page): Promise<Page> {
   await old.close();
   const page = await context.newPage();
