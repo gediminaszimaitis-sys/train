@@ -243,6 +243,38 @@ isOneToOne: false
       referencedColumns: ["user_id","id"]
     }
                   ]
+                },"train_suggestions": {
+                  Row: {
+                    "advise_specialist": boolean,"based_on_workout_id": string,"created_at": string,"decided_at": string | null,"exercise_id": string,"facts": NonNullable<Json>,"final_reps": (number)[] | null,"final_weight_kg": number | null,"id": string,"last_change_id": string | null,"revision": number,"rule_code": string,"rule_version": string,"status": string,"suggested_reps": (number)[],"suggested_weight_kg": number | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "advise_specialist"?: boolean,"based_on_workout_id": string,"created_at"?: string,"decided_at"?: string | null,"exercise_id": string,"facts"?: NonNullable<Json>,"final_reps"?: (number)[] | null,"final_weight_kg"?: number | null,"id": string,"last_change_id"?: string | null,"revision"?: number,"rule_code": string,"rule_version": string,"status"?: string,"suggested_reps": (number)[],"suggested_weight_kg"?: number | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "advise_specialist"?: boolean,"based_on_workout_id"?: string,"created_at"?: string,"decided_at"?: string | null,"exercise_id"?: string,"facts"?: NonNullable<Json>,"final_reps"?: (number)[] | null,"final_weight_kg"?: number | null,"id"?: string,"last_change_id"?: string | null,"revision"?: number,"rule_code"?: string,"rule_version"?: string,"status"?: string,"suggested_reps"?: (number)[],"suggested_weight_kg"?: number | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "train_suggestions_exercise_id_fkey"
+      columns: ["exercise_id"]
+isOneToOne: false
+      referencedRelation: "train_exercises"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "train_suggestions_user_id_based_on_workout_id_fkey"
+      columns: ["user_id","based_on_workout_id"]
+isOneToOne: false
+      referencedRelation: "train_workouts"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "train_suggestions_user_id_based_on_workout_id_fkey"
+      columns: ["user_id","based_on_workout_id"]
+isOneToOne: false
+      referencedRelation: "train_workouts_live"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
                 },"train_workout_exercises": {
                   Row: {
                     "created_at": string,"deleted_at": string | null,"exercise_id": string,"id": string,"note": string | null,"pain": boolean,"position": number,"superset_group": number | null,"updated_at": string,"user_id": string,"workout_id": string
@@ -434,6 +466,9 @@ isOneToOne: false
             "train_data_counts":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"train_decide_suggestion":
+{ Args: { "p": Json }; Returns: Json
+                           },
 "train_hevy_summary":
 { Args: { "p_keys": (string)[] }; Returns: Json
                            },
@@ -448,6 +483,9 @@ isOneToOne: false
 "train_num":
 { Args: { "j": Json,"k": string }; Returns: number
                            },
+"train_reps_ok":
+{ Args: { "r": (number)[] }; Returns: boolean
+                           },
 "train_save_cardio":
 { Args: { "p": Json }; Returns: Json
                            },
@@ -455,6 +493,9 @@ isOneToOne: false
 { Args: { "p": Json }; Returns: Json
                            },
 "train_save_routine":
+{ Args: { "p": Json }; Returns: Json
+                           },
+"train_save_suggestion":
 { Args: { "p": Json }; Returns: Json
                            },
 "train_save_workout":
