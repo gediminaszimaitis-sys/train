@@ -29,8 +29,8 @@ export const SUGGESTION_RULES = {
   bigStepShare: 0.1,
   /** ... up to the top of the range plus this many reps. */
   bigStepExtraReps: 3,
-  /** "Top of the range in ALL top sets" counts only with at least this many sets at the heaviest weight. */
-  minTopSets: 2,
+  /** "Top of the range in ALL top sets" counts with at least this many sets at the heaviest weight (one is enough: a single heavy set is a working set too). */
+  minTopSets: 1,
 } as const;
 
 export type SuggestionSet = { type: SetType; weight: number | null; reps: number | null; rpe: number | null };
@@ -64,7 +64,8 @@ export type SuggestionCode =
   | 'missing_rpe' // a top set has no RPE: same weight, please write the RPE
   | 'step_up' // more weight, reps from the bottom of the range
   | 'step_up_reps' // one step would be a big jump: more reps first
-  | 'more_reps' // same weight, one more rep in the weakest set
+  | 'more_reps' // same weight, one more rep in the weakest set (never above the top of the range)
+  | 'consolidate' // every top set is at the top of the range, but a step up is not allowed yet (RPE too high, no step, nothing to raise): same weight, reps at the top
   | 'no_data' // nothing to base it on
   | 'unsupported'; // time and cardio exercises
 
@@ -173,9 +174,11 @@ export function suggest(input: SuggestionInput): Suggestion {
   };
   const step = input.stepKg !== null && input.stepKg > 0 ? input.stepKg : null;
   const W = top.weight;
+  // A reps target is never above the top of the range (only "one step is too big" goes to the top + 3).
+  const capped = lastReps.map((r) => Math.min(r, hi));
 
   // 1. Pain marked in the last workout: the weight is not raised (and not lowered by a rule either).
-  if (last.pain) return make('pain', W, lastReps, { adviseSpecialist: true });
+  if (last.pain) return make('pain', W, capped, { adviseSpecialist: true });
 
   // Changing the weight: `to` is the wanted weight or null when no change is possible; says why the weight was kept.
   const change = (to: number | null, why: 'no_step' | 'step_too_big'): { weight: number | null; kept: Suggestion['weightKept'] } =>
@@ -185,7 +188,7 @@ export function suggest(input: SuggestionInput): Suggestion {
   const breakBy: 'any' | 'exercise' | null = daysSinceAny > R.breakAnyDays ? 'any' : daysSince > R.breakExerciseDays ? 'exercise' : null;
   if (weighted && W !== null && breakBy !== null) {
     const c = change(step === null ? null : breakWeight(W, step), 'step_too_big');
-    return make('break', c.weight, lastReps, { weightKept: c.kept, facts: { breakBy, cutPercent: c.weight !== null && c.weight < W ? roundTo(((W - c.weight) / W) * 100, 1) : null } });
+    return make('break', c.weight, capped, { weightKept: c.kept, facts: { breakBy, cutPercent: c.weight !== null && c.weight < W ? roundTo(((W - c.weight) / W) * 100, 1) : null } });
   }
 
   // 3. Two workouts in a row at the same heaviest weight, at least one top set below the range in each.
@@ -195,27 +198,27 @@ export function suggest(input: SuggestionInput): Suggestion {
     const below = (t: Top) => t.sets.some((s) => (s.reps as number) < lo);
     if (prevTop && prevTop.weight === W && below(top) && below(prevTop)) {
       const c = change(step === null ? null : cutWeight(W, step, R.belowCut), 'step_too_big');
-      return make('below_range', c.weight, lastReps, { weightKept: c.kept, facts: { cutPercent: c.weight !== null && c.weight < W ? roundTo(((W - c.weight) / W) * 100, 1) : null } });
+      return make('below_range', c.weight, capped, { weightKept: c.kept, facts: { cutPercent: c.weight !== null && c.weight < W ? roundTo(((W - c.weight) / W) * 100, 1) : null } });
     }
   }
 
   // 4. A top set with no RPE: the same weight and a request to write the RPE.
-  if (top.sets.some((s) => s.rpe === null)) return make('missing_rpe', W, lastReps, { askForRpe: true });
+  if (top.sets.some((s) => s.rpe === null)) return make('missing_rpe', W, capped, { askForRpe: true });
 
-  // 5. At least 2 top sets, ALL at the top of the range, RPE written everywhere and not above the limit.
-  const allTop = top.sets.length >= R.minTopSets && top.sets.every((s) => (s.reps as number) >= hi && (s.rpe as number) <= maxRpe);
-  if (allTop) {
-    if (weighted && W !== null) {
-      if (step === null) return make('more_reps', W, lastReps.map((r, i) => (i === weakest(lastReps) ? r + 1 : r)), { weightKept: 'no_step' });
-      if (step / W > R.bigStepShare + 1e-9) return make('step_up_reps', W, lastReps.map(() => hi + R.bigStepExtraReps));
-      return make('step_up', roundTo(W + step, 3), lastReps.map(() => lo));
-    }
-    // no weight in kg: nothing to raise; one more rep in the weakest set, like the last rule
+  // 5. ALL working sets at the heaviest weight (at least one) at the top of the range, RPE written everywhere and not above the limit.
+  const rpeOk = top.sets.every((s) => (s.rpe as number) <= maxRpe);
+  const allAtTop = top.sets.length >= R.minTopSets && top.sets.every((s) => (s.reps as number) >= hi);
+  if (allAtTop && rpeOk && weighted && W !== null && step !== null) {
+    if (step / W > R.bigStepShare + 1e-9) return make('step_up_reps', W, lastReps.map(() => hi + R.bigStepExtraReps));
+    return make('step_up', roundTo(W + step, 3), lastReps.map(() => lo));
   }
 
-  // 6. All other cases: the same weight, one more rep in the weakest set, the other sets as last time.
+  // 6. Every top set is already at the top of the range, but no step up (RPE too high, no equipment step, no weight in kg): consolidate.
+  if (allAtTop) return make('consolidate', W, capped, { weightKept: allAtTop && rpeOk && weighted && step === null ? 'no_step' : null });
+
+  // 7. All other cases: the same weight, one more rep in the weakest set (below the top of the range, so never above it), the other sets as last time.
   const w = weakest(lastReps);
-  return make('more_reps', W, lastReps.map((r, i) => (i === w ? r + 1 : r)));
+  return make('more_reps', W, capped.map((r, i) => (i === w ? Math.min(r + 1, hi) : r)));
 }
 
 /** The weakest set: the fewest reps; the first one when equal. */

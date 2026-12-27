@@ -418,6 +418,9 @@ export const trainLt = {
       stepUpReps: (weight: string, step: string, reps: number) => `Visos serijos su ${weight} kg pasiekė viršutinę ribą, bet vienas žingsnis (${step} kg) per didelis šuolis: pirma pakartojimai iki ${reps}.`,
       moreRepsNoWeight: (weakest: number) => `Svorio šiam pratimui nesiūlome; vienu pakartojimu daugiau silpniausioje serijoje (${weakest} → ${weakest + 1}).`,
       moreReps: (weight: string, weakest: number) => `Tas pats svoris ${weight} kg, vienu pakartojimu daugiau silpniausioje serijoje (${weakest} → ${weakest + 1}).`,
+      consolidate: (weight: string | null, repMax: number, maxRpe: number, rpeHigh: boolean) =>
+        `Visos serijos${weight === null ? '' : ` su ${weight} kg`} jau ties viršutine riba (${repMax})` +
+        (rpeHigh ? `, bet RPE didesnis nei ${String(maxRpe).replace('.', ',')}: tas pats svoris ir pakartojimai – įtvirtinkite.` : ': tas pats svoris ir pakartojimai – įtvirtinkite.'),
       noStep: 'Šiam pratimui nežinomas įrangos žingsnis, todėl svoris nekeičiamas.',
       noData: 'Dar nėra duomenų, kuriais galima remtis.',
       unsupported: 'Šiam pratimui svorio ir pakartojimų siūlymas neskaičiuojamas.',

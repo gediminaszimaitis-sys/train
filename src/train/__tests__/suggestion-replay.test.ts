@@ -35,7 +35,7 @@ describe('replaying the rule over a made-up history (worked out by hand)', () =>
 
   test('the rule only sees the past of each workout, one row per workout', () => {
     expect(rows).toHaveLength(8);
-    expect(rows.map((r) => r.suggestion.code)).toEqual(['step_up', 'more_reps', 'more_reps', 'more_reps', 'more_reps', 'step_up', 'pain', 'missing_rpe']);
+    expect(rows.map((r) => r.suggestion.code)).toEqual(['step_up', 'more_reps', 'more_reps', 'more_reps', 'consolidate', 'step_up', 'pain', 'missing_rpe']);
   });
 
   test('09-01: 60 x 12/12/12 at RPE 8.5/9/9 -> 62.5 x 10/10/10; the next workout did that', () => {
@@ -44,12 +44,12 @@ describe('replaying the rule over a made-up history (worked out by hand)', () =>
     expect(rows[0].followed).toBe(true);
   });
 
-  test('09-08..09-29: one more rep in the weakest set each time; RPE 9.5 once stopped the step up and the owner did not add the rep', () => {
+  test('09-08..09-29: one more rep in the weakest set each time; 12/12/12 with RPE 9.5 once is consolidated, not raised to 13', () => {
     expect(rows[1].suggestion.reps).toEqual([11, 10, 10]);
     expect(rows[2].suggestion.reps).toEqual([11, 11, 10]);
     expect(rows[3].suggestion.reps).toEqual([12, 12, 12]);
-    expect(rows[4].suggestion.reps).toEqual([13, 12, 12]); // 12/12/12 with RPE 9.5 in the last set
-    expect(rows.slice(1, 5).map((r) => r.followed)).toEqual([true, true, true, false]);
+    expect(rows[4].suggestion).toMatchObject({ code: 'consolidate', weight: 62.5, reps: [12, 12, 12] }); // 12/12/12 with RPE 9.5 in the last set
+    expect(rows.slice(1, 5).map((r) => r.followed)).toEqual([true, true, true, true]);
   });
 
   test('10-06: all 12 at RPE 9 -> 65; the next time (10, 10, 9) was not the suggestion', () => {

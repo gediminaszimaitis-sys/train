@@ -142,17 +142,35 @@ describe('suggest: the rule table, in its order', () => {
     expect(s.reps).toEqual([15, 15]);
   });
 
-  test('5d. one set with RPE 9.5 stops the step up (RPE must be <= 9 everywhere); the weakest set gets one more rep (the first of equal ones)', () => {
-    const s = suggest(input([sess('2026-10-08', [[60, 12, 9], [60, 12, 9], [60, 12, 9.5]])]));
-    expect(s.code).toBe('more_reps');
-    expect(s.weight).toBe(60);
-    expect(s.reps).toEqual([13, 12, 12]);
+  test('5d. 20 kg x 12/12/13 at RPE 9/9/9.5: every top set is at the top, but one RPE is above 9 -> same weight, reps at the top (12/12/12), "consolidate"', () => {
+    const s = suggest(input([sess('2026-10-08', [[20, 12, 9], [20, 12, 9], [20, 13, 9.5]])]));
+    expect(s.code).toBe('consolidate');
+    expect(s.weight).toBe(20);
+    expect(s.reps).toEqual([12, 12, 12]);
+    expect(s.weightKept).toBeNull();
+    expect(reasonText(s)).toContain('RPE didesnis nei 9');
   });
 
-  test('5e. only ONE set at the heaviest weight is not enough for a step up, even at 12 reps and RPE 8.5', () => {
-    const s = suggest(input([sess('2026-10-08', [[60, 12, 8.5]])]));
-    expect(s.code).toBe('more_reps');
-    expect(s.reps).toEqual([13]);
+  test('5e. ONE working set at the heaviest weight is enough for a step up: 100 kg x 13 at RPE 9, step 2.5 -> 102.5 x 10', () => {
+    const s = suggest(input([sess('2026-10-08', [[100, 13, 9]])]));
+    expect(s.code).toBe('step_up');
+    expect(s.weight).toBe(102.5);
+    expect(s.reps).toEqual([10]);
+    expect(suggest(input([sess('2026-10-08', [[60, 12, 8.5]])])).weight).toBe(62.5);
+  });
+
+  test('5e2. the same single set with RPE 9.5: no step up, the same weight and the reps at the top (not 14)', () => {
+    const s = suggest(input([sess('2026-10-08', [[100, 13, 9.5]])]));
+    expect(s.code).toBe('consolidate');
+    expect(s.weight).toBe(100);
+    expect(s.reps).toEqual([12]);
+  });
+
+  test('5e3. a big step with one set: 15 kg x 15 at RPE 9 (step 2.5 is 16.7 %) -> reps up to the top + 3 = 15, not 16', () => {
+    const s = suggest(input([sess('2026-10-08', [[15, 15, 9]])]));
+    expect(s.code).toBe('step_up_reps');
+    expect(s.weight).toBe(15);
+    expect(s.reps).toEqual([15]);
   });
 
   test('5f. one top set below the top of the range (12, 12, 11): no step up; only the weakest set gets one more rep, the others as last time', () => {
@@ -161,12 +179,40 @@ describe('suggest: the rule table, in its order', () => {
     expect(s.reps).toEqual([12, 12, 12]);
   });
 
-  test('6. all other cases: the same weight, one more rep in the weakest set only (10, 11, 10 -> 10, 11, 11? no: the FIRST weakest -> 11, 11, 10)', () => {
+  test('6. below the top: the same weight, one more rep in the weakest set only, the first of equal ones (10, 11, 10 -> 11, 11, 10)', () => {
     const s = suggest(input([sess('2026-10-08', [[60, 10, 8.5], [60, 11, 9], [60, 10, 9]])]));
     expect(s.code).toBe('more_reps');
     expect(s.weight).toBe(60);
     expect(s.reps).toEqual([11, 11, 10]);
   });
+
+describe('suggest: the reps target never goes above the top of the range', () => {
+  test('a weakest set below the top gets one more rep, the other sets are capped at the top: 12/9/13 -> 12/10/12', () => {
+    const s = suggest(input([sess('2026-10-08', [[60, 12, 8.5], [60, 9, 9], [60, 13, 9]])]));
+    expect(s.code).toBe('more_reps');
+    expect(s.reps).toEqual([12, 10, 12]);
+  });
+
+  test('the weakest set is just below the top: 11 -> 12 and not further', () => {
+    const s = suggest(input([sess('2026-10-08', [[60, 12, 9], [60, 11, 9]])]));
+    expect(s.reps).toEqual([12, 12]);
+  });
+
+  test('also with the exercise\'s own range 6-8: 8/8 at RPE 9.5 -> consolidate 8/8; 7/8 -> 8/8', () => {
+    expect(suggest(input([sess('2026-10-08', [[60, 8, 9.5], [60, 8, 9.5]])], { repMin: 6, repMax: 8 })).reps).toEqual([8, 8]);
+    expect(suggest(input([sess('2026-10-08', [[60, 7, 9], [60, 8, 9]])], { repMin: 6, repMax: 8 })).reps).toEqual([8, 8]);
+  });
+
+  test('the other rules cap too (pain, missing RPE, break, below the range): last time 13 -> 12', () => {
+    expect(suggest(input([sess('2026-10-08', [[60, 13, 9]], { pain: true })])).reps).toEqual([12]);
+    expect(suggest(input([sess('2026-10-08', [[60, 13, null]])])).reps).toEqual([12]);
+    expect(suggest(input([sess('2026-09-01', [[60, 13, 9]])])).reps).toEqual([12]); // break
+  });
+
+  test('only "the step is too big" goes above the top: the top + 3', () => {
+    expect(suggest(input([sess('2026-10-08', [[20, 12, 9], [20, 12, 9]])])).reps).toEqual([15, 15]);
+  });
+});
 });
 
 describe('suggest: what counts', () => {
@@ -206,7 +252,7 @@ describe('suggest: what counts', () => {
     const up = suggest(input(sessions, { repMin: 8, repMax: 10, targetRpe: 8 }));
     expect(up.code).toBe('step_up');
     expect(up.reps).toEqual([8, 8]);
-    expect(suggest(input([sess('2026-10-08', [[60, 10, 8.5], [60, 10, 8]])], { repMin: 8, repMax: 10, targetRpe: 8 })).code).toBe('more_reps');
+    expect(suggest(input([sess('2026-10-08', [[60, 10, 8.5], [60, 10, 8]])], { repMin: 8, repMax: 10, targetRpe: 8 })).code).toBe('consolidate');
   });
 
   test('a nonsense range (min above max) falls back to the default 10-12', () => {
@@ -248,14 +294,16 @@ describe('suggest: not enough data, and exercises without a weight', () => {
 
   test('a bodyweight exercise: reps only', () => {
     const s = suggest(input([sess('2026-10-08', [[null, 12, 8.5], [null, 12, 9]])], { loadKind: 'bodyweight', stepKg: 2.5 }));
+    expect(s.code).toBe('consolidate');
     expect(s.weight).toBeNull();
-    expect(s.reps).toEqual([13, 12]);
+    expect(s.reps).toEqual([12, 12]);
   });
 
   test('no equipment step known: the weight is never changed, and it says so', () => {
     const up = suggest(input([sess('2026-10-08', [[60, 12, 9], [60, 12, 9]])], { stepKg: null }));
-    expect(up.code).toBe('more_reps');
+    expect(up.code).toBe('consolidate');
     expect(up.weight).toBe(60);
+    expect(up.reps).toEqual([12, 12]);
     expect(up.weightKept).toBe('no_step');
     const brk = suggest(input([sess('2026-09-01', [[60, 12, 9]])], { stepKg: null }));
     expect(brk.code).toBe('break');
@@ -295,7 +343,7 @@ describe('helpers', () => {
 
   test('the reason texts are written for every code', () => {
     const base = suggest(input([sess('2026-10-08', [[60, 12, 9], [60, 12, 9]])]));
-    for (const code of ['pain', 'break', 'below_range', 'missing_rpe', 'step_up', 'step_up_reps', 'more_reps', 'no_data', 'unsupported'] as const) {
+    for (const code of ['pain', 'break', 'below_range', 'missing_rpe', 'step_up', 'step_up_reps', 'more_reps', 'consolidate', 'no_data', 'unsupported'] as const) {
       expect(reasonText({ ...base, code }).length).toBeGreaterThan(10);
     }
   });

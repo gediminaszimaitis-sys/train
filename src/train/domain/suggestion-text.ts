@@ -17,6 +17,7 @@ export function reasonText(s: Suggestion): string {
     case 'step_up': return r.stepUp(kg(f.lastWeight), kg(s.weight), f.repMax);
     case 'step_up_reps': return r.stepUpReps(kg(f.lastWeight), kg(f.stepKg), s.reps[0] ?? f.repMax);
     case 'more_reps': return (s.weight === null ? r.moreRepsNoWeight(Math.min(...f.lastReps)) : r.moreReps(kg(s.weight), Math.min(...f.lastReps))) + noStep;
+    case 'consolidate': return r.consolidate(s.weight === null ? null : kg(s.weight), f.repMax, f.maxRpe, f.lastRpe.some((x) => x !== null && x > f.maxRpe)) + noStep;
     case 'no_data': return r.noData;
     case 'unsupported': return r.unsupported;
   }
