@@ -146,8 +146,8 @@ Abu praėjo perleidus tik nepraėjusį CI darbą; kodo dėl jų nekeista, laiko 
 _Būsena: planas ir PR dalijimas patvirtinti. PR 1 (skaičiavimai ir duomenys, #41) ir PR 2 (pratimo pažangos ekranas, #42) sujungti. PR 3 (savaitės raumenų lentelė) – kodas ir testai padaryti, laukia savininko patvirtinimo; bandymo žingsniai: `TR-2.1-PR2-telefono-bandymas.md` (pratimai) ir `TR-2.1-PR3-telefono-bandymas.md` (savaitės). Langelis `[x]` pažymimas, kai savininkas patvirtina bandymus telefone._
 - **Baigta, kai:** skaičiai sutampa su ranka suskaičiuotu pavyzdžiu testuose.
 
-### [ ] TR-2.2 Svorio siūlymai (S1, S2)
-_Būsena: planas patvirtintas (2026-12-26). PR 1 (domenas, testai, skriptas „ką taisyklė būtų siūliusi“) sujungtas (#49). PR 2 (migracija `train_suggestions`, DB testai) sujungtas (#50), migracija pritaikyta. PR 3 (siūlymas treniruotės ekrane) sujungtas (#51). PR 4 (S2 sustojimo įspėjimas) padarytas, laukia savininko patvirtinimo ir bandymo telefone; senas tekstas: PR 3 (siūlymas treniruotės ekrane), PR 4 (S2 sustojimas)._
+### [~] TR-2.2 Svorio siūlymai (S1, S2)
+_Būsena: **kodas baigtas, laukia savininko bandymo telefone** (2026-12-28). Sujungta: PR 1 domenas ir skriptas (#49), PR 2 migracija `train_suggestions` (#50, pritaikyta), PR 3 siūlymas treniruotės ekrane (#51), PR 4 sustojimo įspėjimas S2 (#52). Savininkas patikrino taisykles su tikra istorija. Liko: bandymas telefone (Priimti / Keisti / Atmesti, skausmas, be ryšio; „Supratau“ ir žyma Pažangoje) ir iPhone klaviatūra lange „Keisti“._
 - Kiekvienai SPEC lentelės eilutei – testas. Taisyklė paleidžiama per visą istoriją ir savininkui parodoma, ką ji būtų siūliusi.
 - **Baigta, kai:** savininkas peržiūri 10 siūlymų ir sutinka su taisykle arba pakeičia ribas.
 
