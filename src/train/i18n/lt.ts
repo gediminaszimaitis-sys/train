@@ -456,6 +456,16 @@ export const trainLt = {
       unsupported: 'Šiam pratimui svorio ir pakartojimų siūlymas neskaičiuojamas.',
     },
   },
+  stall: {
+    title: (n: number) => `Paskutinės ${n} treniruotės be geresnio e1RM`,
+    body: (bestRecent: string, before: string, date: string) => `Geriausias jų e1RM ${bestRecent} kg neviršijo ankstesnės treniruotės (${date}) ${before} kg.`,
+    hint: 'Galite patikrinti poilsį, krūvį, mitybą arba pakeisti pratimą. Priežasties programa nežino.',
+    rule: (v: string) => `Taisyklė ${v}.`,
+    dismiss: 'Supratau',
+    dismissLabel: (name: string) => `Supratau: ${name}`,
+    region: (name: string) => `Sustojimo įspėjimas: ${name}`,
+    rowMark: '3 treniruotės be geresnio e1RM',
+  },
   progress: {
     exerciseTitle: 'Pratimo pažanga',
     listLabel: 'Pratimo paieška',

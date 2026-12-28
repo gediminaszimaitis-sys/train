@@ -24,6 +24,8 @@ import type { ExerciseName } from '../domain/history';
 import { overlaySettings, emptyQueue } from '../domain/change-queue';
 import { useChangeQueueOptional } from '../data/change-queue';
 import { useSuggestions } from '../data/use-suggestions';
+import { useStalls } from '../data/use-stalls';
+import { StallNotice } from './stall-notice';
 import { fillPlan, openRowFor, recordOf, type SuggestionSettings } from '../domain/suggestion-flow';
 import { localDateOf } from '../domain/vilnius-time';
 import { newId } from '../domain/ids';
@@ -173,6 +175,7 @@ function Running() {
   );
   const today = w ? localDateOf(w.startedAt) : '';
   const suggest = useSuggestions(suggestExercises, today, suggestSettings, defaultSteps);
+  const stalls = useStalls(today);
   const queue = useChangeQueueOptional();
   const [decidedNow, setDecidedNow] = useState<Set<string>>(new Set());
   const [suggestNotes, setSuggestNotes] = useState<Map<string, string>>(new Map());
@@ -282,7 +285,11 @@ function Running() {
           suggestion={(() => {
             const o = suggest.offers.get(e.id) ?? null;
             const shown = o && !decidedNow.has(o.key) ? o : null;
+            const stall = stalls.get(e.exerciseId);
+            const shownName = nameById.has(e.exerciseId) ? displayNames(nameById.get(e.exerciseId)!, nameLang).main : e.name ?? lt.hist.unknownExercise;
             return (
+              <>
+              {stall && e.kind === 'strength' ? <StallNotice stall={stall} name={shownName} /> : null}
               <SuggestionBar
                 exercise={e}
                 name={nameById.has(e.exerciseId) ? displayNames(nameById.get(e.exerciseId)!, nameLang).main : e.name ?? lt.hist.unknownExercise}
@@ -292,6 +299,7 @@ function Running() {
                 note={suggestNotes.get(e.id) ?? null}
                 onDecide={(d) => void decide(e, d)}
               />
+              </>
             );
           })()}
           shownName={nameById.has(e.exerciseId) ? displayNames(nameById.get(e.exerciseId)!, nameLang) : undefined}
