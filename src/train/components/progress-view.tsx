@@ -7,10 +7,13 @@ import { useTheme } from '@/theme/use-theme';
 import { loadExerciseNames } from '../data/history-client';
 import { useCachedResource } from '../data/use-cached-resource';
 import { useProgress } from '../data/use-progress';
+import { useStalls } from '../data/use-stalls';
+import { StallNotice } from './stall-notice';
 import { formatVilniusDateTime, type ExerciseName } from '../domain/history';
 import { formatDecimal } from '../domain/numbers';
 import { exerciseProgress, type ExerciseProgress, type Metric, type SessionPoint } from '../domain/progress';
 import { formatValue, heaviestOf, inRange, RANGES, setText, unitOf, type Range } from '../domain/progress-view';
+import type { Stall } from '../domain/stall';
 import { localDateOf } from '../domain/vilnius-time';
 import { trainLt as lt } from '../i18n/lt';
 import { ExerciseSearch } from './exercise-search';
@@ -38,6 +41,7 @@ export function ProgressView() {
   const [tab, setTab] = useState<'exercises' | 'weeks'>('exercises');
   const progress = useMemo(() => (res.workouts ? exerciseProgress(res.workouts) : null), [res.workouts]);
   const names = useMemo(() => new Map((exercises.data ?? []).map((e) => [e.id, e])), [exercises.data]);
+  const stalls = useStalls(localDateOf(new Date().toISOString()), { recentOnly: true });
   const items = useMemo(() => (exercises.data ?? []).filter((e) => progress?.has(e.id)), [exercises.data, progress]);
 
   if (res.phase === 'loading' && !res.workouts) return <ScreenState kind="loading" />;
@@ -65,7 +69,7 @@ export function ProgressView() {
       ) : progress.size === 0 ? (
         <ScreenState kind="empty" title={lt.progress.emptyTitle} hint={lt.progress.emptyHint} />
       ) : chosen ? (
-        <Detail p={chosen} info={names.get(chosen.exerciseId)} onBack={() => setSelected(null)} />
+        <Detail p={chosen} info={names.get(chosen.exerciseId)} stall={stalls.get(chosen.exerciseId)} onBack={() => setSelected(null)} />
       ) : (
         <ExerciseSearch
           items={items}
@@ -85,6 +89,7 @@ export function ProgressView() {
                 {n.sub ? <Muted>{n.sub}</Muted> : null}
                 <Text style={{ color: colors.text }}>{rowLine(p)}</Text>
                 <Muted>{lt.progress.rowCount(p.points.length)}</Muted>
+                {stalls.has(e.id) ? <Text style={{ color: colors.text, fontWeight: '700' }}>{'⚠ ' + lt.stall.rowMark}</Text> : null}
               </Pressable>
             );
           }}
@@ -94,7 +99,7 @@ export function ProgressView() {
   );
 }
 
-function Detail({ p, info, onBack }: { p: ExerciseProgress; info: ExerciseName | undefined; onBack: () => void }) {
+function Detail({ p, info, stall, onBack }: { p: ExerciseProgress; info: ExerciseName | undefined; stall: Stall | undefined; onBack: () => void }) {
   const { colors } = useTheme();
   const [range, setRange] = useState<Range>('all');
   const today = localDateOf(new Date().toISOString());
@@ -110,6 +115,8 @@ function Detail({ p, info, onBack }: { p: ExerciseProgress; info: ExerciseName |
     <View style={styles.gap}>
       <Btn label={lt.progress.back} icon="chevron-back" onPress={onBack} style={styles.back} />
       <Text accessibilityRole="header" style={[styles.h1, { color: colors.text }]}>{name}</Text>
+
+      {stall ? <StallNotice stall={stall} name={name} /> : null}
 
       <Card label={lt.progress.bestSet}>
         <SectionTitle>{p.metric === 'e1rm' ? lt.progress.bestSet : p.metric === 'reps' ? lt.progress.mostReps : p.metric === 'assist' ? lt.progress.leastAssist : lt.progress.longest}</SectionTitle>
