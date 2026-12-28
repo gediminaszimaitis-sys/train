@@ -13,6 +13,7 @@ import { PROGRESS_RULES, weeklyMuscles, type MuscleRow, type ProgressWorkout } f
 import { localDateOf } from '../domain/vilnius-time';
 import { trainLt as lt } from '../i18n/lt';
 import { Card, Muted } from './ui';
+import { WeeklyFigure } from './weekly-figure';
 
 const shareWords = (share: number): string => (share === 0.5 ? lt.progress.shareHalf : `${Math.round(share * 100)} %`);
 
@@ -94,6 +95,7 @@ export function WeeklyMusclesView({ workouts }: { workouts: ProgressWorkout[] })
     <View style={styles.gap}>
       <Text style={{ color: colors.text, fontSize: 15 }}>{lt.progress.weekLead(PROGRESS_RULES.laggingBaselineWeeks, shareWords(PROGRESS_RULES.laggingBelowShare))}</Text>
       <How guessed={anyGuessed} />
+      {rows.length > 0 ? <Card label={lt.progress.figTitle}><WeeklyFigure rows={rows} /></Card> : null}
       {empty ? <ScreenState kind="empty" title={lt.progress.weekEmptyTitle} hint={lt.progress.weekEmptyHint} /> : null}
       {rows.map((r) => {
         const name = muscleName(r.muscle);

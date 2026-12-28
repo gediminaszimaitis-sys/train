@@ -6,6 +6,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { uuidV5 } from '../src/train/domain/uuid-v5';
 import { trainLt as lt } from '../src/train/i18n/lt';
 import { assertFits, SHOT_DIR } from '../e2e/helpers';
+import { WEEK_COLORS } from '../src/train/domain/muscle-figure';
 
 // TR-2.1 PR 2 (T1): the exercise progress screen against LOCAL Supabase, in a real browser at 360 px, with fictional data only.
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL!;
@@ -324,5 +325,89 @@ test('weeks: dark theme fits 360 px', async ({ browser }) => {
     await shot(page, 'savaites', 'dark');
   } finally {
     await context.close();
+  }
+});
+
+// TR-1.8 PR 2: the weekly figure above the muscle cards (last full week / this week so far).
+for (const scheme of ['light', 'dark'] as const) {
+  test(`weeks figure: bands in words, "atsilieka" as a dashed outline AND text, this week is not judged, fits 360 px (${scheme})`, async ({ browser }) => {
+    test.setTimeout(90_000);
+    const c = WEEK_COLORS[scheme];
+    const context = await browser.newContext({ viewport: { width: 360, height: 740 }, colorScheme: scheme });
+    const page = await context.newPage();
+    try {
+      await signIn(page, weekly.email);
+      await openWeeks(page);
+      const fig = page.getByTestId('weekly-figure');
+      await expect(fig).toBeVisible({ timeout: 20_000 });
+      // last full week: chest 2 sets (low), triceps and front deltoids 1 (low); the chest lagged (2 < half of 6)
+      await expect(fig.getByText(lt.progress.figLagging('Krūtinė'))).toBeVisible();
+      await expect(fig.getByText(lt.progress.legendLine(lt.progress.levelHigh, lt.progress.rangeHigh))).toBeVisible();
+      await expect(fig.getByRole('img', { name: new RegExp(`praėjusi savaitė\\. ${lt.progress.levelLow}: .*Krūtinė.*${lt.progress.figLagging('Krūtinė')}`) })).toBeVisible();
+      const count = (sel: string, side: 'front' | 'back') => page.evaluate(([s, sd]) => document.querySelectorAll(`[data-testid="muscle-figure-${sd}"] ${s}`).length, [sel, side] as const);
+      await expect.poll(() => count('path[stroke-dasharray]', 'front')).toBeGreaterThan(0); // the chest, outlined with dashes
+      expect(await count('path[stroke-dasharray]', 'back')).toBe(0);
+      const low = await page.evaluate((fill) => Array.from(document.querySelectorAll('[data-testid="muscle-figure-front"] path')).filter((p) => (p.getAttribute('fill') ?? '').toLowerCase() === fill.toLowerCase()).length, c.low);
+      expect(low).toBeGreaterThan(0);
+      await assertFits(page, 44);
+      const box = await page.getByRole('img', { name: /Raumenų schema/ }).first().boundingBox();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(360);
+
+      // this week so far: the dashes go, and it says why
+      await btn(page, lt.progress.figPickNow).click();
+      await expect(fig.getByText(lt.progress.figNowNotJudged)).toBeVisible();
+      await expect(fig.getByText(lt.progress.figLagging('Krūtinė'))).toHaveCount(0);
+      expect(await count('path[stroke-dasharray]', 'front')).toBe(0);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+test('weeks figure: works from the phone without a connection', async ({ browser }) => {
+  const { context, page } = await installOffline(browser, weekly.email);
+  try {
+    await openWeeks(page);
+    await expect(page.getByTestId('weekly-figure')).toBeVisible({ timeout: 20_000 });
+    await page.waitForTimeout(1500);
+    await context.setOffline(true);
+    await page.goto('/train');
+    await openWeeks(page);
+    await expect(page.getByTestId('weekly-figure').getByText(lt.progress.figLagging('Krūtinė'))).toBeVisible({ timeout: 15_000 });
+  } finally {
+    await context.close();
+  }
+});
+
+test('weeks figure: all four bands are painted (none / 1-4 / 5-9 / 10+), the chest lags and is dashed', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const u = await newUser('schema');
+  const ROW = uuidV5('exercise:Dumbbell Row', NS);
+  for (const back of [5, 4, 3, 2]) await saveAt(u.client, `Krūtinė ${back}`, inWeek(back), BENCH, normal(20));
+  await saveAt(u.client, 'Krūtinė 1', inWeek(1), BENCH, normal(8)); // chest 8 = 5-9, but under half of 20: lagging
+  await saveAt(u.client, 'Kojos 1', inWeek(1), SQUAT, normal(12)); // quads 12 = 10+
+  await saveAt(u.client, 'Nugara 1', inWeek(1), ROW, normal(2)); // back 2 = 1-4
+  for (const scheme of ['light', 'dark'] as const) {
+    const c = WEEK_COLORS[scheme];
+    const context = await browser.newContext({ viewport: { width: 360, height: 740 }, colorScheme: scheme });
+    const page = await context.newPage();
+    try {
+      await signIn(page, u.email);
+      await openWeeks(page);
+      const fig = page.getByTestId('weekly-figure');
+      // the chest (8 of a usual 20) and the muscles that help it (half of that) all lagged
+      await expect(fig.getByText(/^⚠ Atsilieka: .*Krūtinė/)).toBeVisible({ timeout: 20_000 });
+      const painted = (fill: string, side: 'front' | 'back') => page.evaluate(([f, sd]) => Array.from(document.querySelectorAll(`[data-testid="muscle-figure-${sd}"] path`)).filter((p) => (p.getAttribute('fill') ?? '').toLowerCase() === f.toLowerCase()).length, [fill, side] as const);
+      expect(await painted(c.high, 'front')).toBeGreaterThan(0); // quads
+      expect(await painted(c.mid, 'front')).toBeGreaterThan(0); // chest
+      expect(await painted(c.low, 'back')).toBeGreaterThan(0); // the back muscles (rows) and the helping ones
+      await expect(fig.getByRole('img', { name: new RegExp(`${lt.progress.levelHigh}: .*Keturgalvis`) })).toBeVisible();
+      await fig.scrollIntoViewIfNeeded();
+      await page.setViewportSize({ width: 360, height: 1500 });
+      await page.screenshot({ path: `${SHOT_DIR}/tr-1.8-savaites-schema-${scheme}.png`, fullPage: false });
+    } finally {
+      await context.close();
+    }
   }
 });

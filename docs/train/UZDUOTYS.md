@@ -142,7 +142,7 @@ Abu praėjo perleidus tik nepraėjusį CI darbą; kodo dėl jų nekeista, laiko 
 ## 2 etapas. Patarėjas
 
 ### [~] TR-1.8 Raumenų schema (K8, vietoj nuotraukų)
-_Būsena: planas patvirtintas (2026-12-28). PR 1 (biblioteka, atitikmenys, pratimo kortelė, licencijos pastaba) padarytas, laukia savininko patvirtinimo. PR 2 (Pažanga → Savaitės schema) nepradėtas._
+_Būsena: **kodas baigtas, laukia savininko bandymo telefone** (2026-12-28). Sujungta: PR 1 biblioteka, atitikmenys ir pratimo kortelė (#54); PR 2 Pažanga → Savaitės schema (#55). Liko: bandymas telefone abiejose temose (kortelė, Savaitės schema, be ryšio) ir iPhone._
 - PR 1: `react-native-body-highlighter` 3.2.0, `src/train/domain/muscle-figure.ts`, `MuscleFigure`, kortelė, pastaba nustatymuose.
 - PR 2: schema virš savaitės raumenų sąrašo: praėjusi / ši savaitė; skalė 0 / 1–4 / 5–9 / 10+ serijų; „atsilieka“ – ne vien spalva.
 - **Baigta, kai:** savininkas telefone mato schemą kortelėje ir Savaitėse ir ja patenkintas.

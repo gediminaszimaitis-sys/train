@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { render, screen } from '@testing-library/react-native';
 
 import { MuscleFigure } from '../components/muscle-figure';
-import { ALL_REGIONS, contrast, FIGURE_COLORS, figureFor, MUSCLE_REGIONS } from '../domain/muscle-figure';
+import { ALL_REGIONS, contrast, FIGURE_COLORS, figureFor, MUSCLE_REGIONS, WEEK_COLORS, weekFigureFor, weekLevel } from '../domain/muscle-figure';
 import { trainLt as lt } from '../i18n/lt';
 
 /** The muscle codes the database accepts: the last `check (muscle in (...))` among the migrations. */
@@ -88,4 +88,46 @@ describe('MuscleFigure', () => {
     expect(screen.getByText(lt.card.figureFront, { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByText(lt.card.figureBack, { includeHiddenElements: true })).toBeTruthy();
   });
+});
+
+describe('weekly figure: levels', () => {
+  it('0 / 1-4 / 5-9 / 10+ sets, the boundaries and the fractions (helping muscles count half)', () => {
+    const cases: [number, string][] = [[0, 'none'], [0.5, 'low'], [1, 'low'], [4, 'low'], [4.5, 'low'], [5, 'mid'], [9, 'mid'], [9.5, 'mid'], [10, 'high'], [24, 'high']];
+    for (const [sets, level] of cases) expect([sets, weekLevel(sets)]).toEqual([sets, level]);
+  });
+
+  it('the higher level wins where muscles share a region, and "lagging" follows any of them', () => {
+    const f = weekFigureFor([
+      { muscle: 'front_delt', sets: 12, lagging: false },
+      { muscle: 'side_delt', sets: 3, lagging: true },
+      { muscle: 'rear_delt', sets: 6, lagging: false },
+    ]);
+    expect(f.front).toEqual([{ slug: 'deltoids', level: 'high', lagging: true }]); // front + side
+    expect(f.back).toEqual([{ slug: 'deltoids', level: 'mid', lagging: true }]); // side (3, low) + rear (6, mid)
+    expect(f.hasDeltoid).toBe(true);
+  });
+
+  it('a lagging muscle with no sets last week is still marked (level none, dashed)', () => {
+    expect(weekFigureFor([{ muscle: 'chest', sets: 0, lagging: true }]).front).toEqual([{ slug: 'chest', level: 'none', lagging: true }]);
+  });
+
+  it('muscles without a region are listed with their level, not drawn', () => {
+    const f = weekFigureFor([{ muscle: 'hip_flexors', sets: 7, lagging: false }, { muscle: 'abductors', sets: 0, lagging: false }]);
+    expect(f.noRegion).toEqual([{ muscle: 'hip_flexors', level: 'mid', sets: 7 }, { muscle: 'abductors', level: 'none', sets: 0 }]);
+    expect(f.front).toEqual([]);
+  });
+});
+
+describe('weekly figure colours', () => {
+  for (const theme of ['light', 'dark'] as const) {
+    it(`${theme}: the three levels are each at least 3:1 against the card, differ from each other, and have outlines 1 / 2 / 3 wide`, () => {
+      const w = WEEK_COLORS[theme];
+      const bg = FIGURE_COLORS[theme].surface;
+      for (const c of [w.low, w.mid, w.high]) expect(contrast(c, bg)).toBeGreaterThanOrEqual(3);
+      expect(contrast(w.low, w.mid)).toBeGreaterThanOrEqual(1.5);
+      expect(contrast(w.mid, w.high)).toBeGreaterThanOrEqual(1.5);
+      expect([w.lowWidth, w.midWidth, w.highWidth]).toEqual([1, 2, 3]);
+      expect(contrast(w.lagging, FIGURE_COLORS[theme].empty)).toBeGreaterThanOrEqual(3); // the dashed outline against a region that is not marked
+    });
+  }
 });
