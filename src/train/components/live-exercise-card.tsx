@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useTheme } from '@/theme/use-theme';
@@ -40,6 +40,8 @@ type Props = {
   disabled?: boolean;
   /** A finished workout is being edited: no "last time" line and no rest. */
   edit?: boolean;
+  /** The suggestion for this exercise (its own loading, offline and decided states), shown BELOW the sets: it arrives late and must not move a set row. */
+  suggestion?: ReactNode;
   /** The names to show, by the language chosen in Settings (the stored name is Lithuanian). */
   shownName?: { main: string; sub: string | null };
 };
@@ -139,6 +141,9 @@ export function LiveExerciseCard(p: Props) {
           onRpeOpen={(open) => setRpeFor(open ? s.id : rpeFor === s.id ? null : rpeFor)}
         />
       ))}
+
+      {/* below the sets, so that when it arrives (or changes) no set row under a finger moves */}
+      {p.suggestion ?? null}
 
       <Btn label={lt.live.addSet} accessibilityLabel={lt.live.addSetLabel(name)} onPress={p.onAddSet} disabled={p.disabled} />
     </Card>

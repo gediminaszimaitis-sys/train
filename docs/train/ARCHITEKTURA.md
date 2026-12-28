@@ -99,6 +99,7 @@ Ribos bazėje: svoris 0–1000, pakartojimai 0–1000, RPE 1–10 kas 0,5 (arba 
 - Rašoma tik funkcijomis `train_save_suggestion` ir `train_decide_suggestion` (tiesioginis įrašymas ir keitimas atmetami; trynimo teisės nėra). Pats siūlymas po įrašymo nekeičiamas niekam, net `service_role`; keičiasi tik sprendimas.
 - Vienas atviras (`proposed`) siūlymas pratimui: naujesnis pažymi seną `superseded`. Siūlymas iš senesnės treniruotės nei jau esantis atsakomas `stale`. Ta pati taisyklės versija apie tą pačią treniruotę antrą kartą neklausia (atmestas negrįžta): `conflict`.
 - Sprendimas su `base_revision` ir `change_id` kaip rutinoms: pakartojimas – `duplicate`; jau nuspręstas (kitame telefone) ar pakeistas – `conflict`, nieko neperrašoma, savininkas sprendžia iš naujo.
+- Telefone: `useSuggestions` (kopija `suggest-history` + `suggestions`, plius laukiančios treniruotės ir eilė), `SuggestionBar`, eilės žingsniai `suggest` → `decide` (`change-queue.ts`).
 - Siūlymas gali rodyti tik savininko treniruotę ir bendrą ar savo pratimą (ne kardio).
 
 ### Bendri ir savi pratimai

@@ -23,6 +23,12 @@ import { displayNames } from '../domain/exercise-names';
 import type { ExerciseName } from '../domain/history';
 import { overlaySettings, emptyQueue } from '../domain/change-queue';
 import { useChangeQueueOptional } from '../data/change-queue';
+import { useSuggestions } from '../data/use-suggestions';
+import { fillPlan, openRowFor, recordOf, type SuggestionSettings } from '../domain/suggestion-flow';
+import { localDateOf } from '../domain/vilnius-time';
+import { newId } from '../domain/ids';
+import { SuggestionBar, type SuggestionDecision } from './suggestion-bar';
+import { SuggestionQueueNotes } from './suggestion-queue-notes';
 import { loadSettingsData, type SettingsData } from '../data/routines-client';
 import { useRest } from '../data/rest-timer';
 import { DEFAULT_REST_S, formatClock } from '../domain/rest-timer';
@@ -154,7 +160,45 @@ function Running() {
   useEffect(() => {
     if (provisionalEx !== null && settingsReadDone && settledS !== null) settleRest(settledS);
   }, [provisionalEx, settingsReadDone, settledS, settleRest]);
+  // suggestions: the settings the rule reads, and what was decided in this window (so a decided one does not come back while the lists catch up)
+  const suggestSettings = useMemo(
+    () => new Map<string, SuggestionSettings>(settingRows.map((r) => [r.exercise_id, { repMin: r.rep_min, repMax: r.rep_max, targetRpe: r.target_rpe, stepKg: r.step_kg }])),
+    [settingRows],
+  );
+  const defaultSteps = useMemo(() => new Map((nameRes.data ?? []).map((n) => [n.id, n.stepKg])), [nameRes.data]);
+  const exKey = (w?.exercises ?? []).map((e) => `${e.id}:${e.exerciseId}:${e.kind}:${e.loadKind}`).join(',');
+  const suggestExercises = useMemo(
+    () => (w?.exercises ?? []).map((e) => ({ id: e.id, exerciseId: e.exerciseId, kind: e.kind, loadKind: e.loadKind })),
+    [exKey], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const today = w ? localDateOf(w.startedAt) : '';
+  const suggest = useSuggestions(suggestExercises, today, suggestSettings, defaultSteps);
+  const queue = useChangeQueueOptional();
+  const [decidedNow, setDecidedNow] = useState<Set<string>>(new Set());
+  const [suggestNotes, setSuggestNotes] = useState<Map<string, string>>(new Map());
   if (!w || !stored) return null;
+
+  const decide = async (e: (typeof w.exercises)[number], d: SuggestionDecision) => {
+    const offer = suggest.offers.get(e.id);
+    if (!offer) return;
+    const note = (text: string) => setSuggestNotes((m) => new Map(m).set(e.id, text));
+    // 1. on the phone: the numbers go into the sets that are not ticked (nothing is ticked), 2. the decision goes into the queue
+    const fills = d.decision === 'reject' ? [] : fillPlan(e, d.weight, d.reps);
+    if (fills.length > 0) {
+      apply((x) => fills.reduce((acc, f) => patchSet(acc, e.id, f.setId, { ...(f.weight !== undefined ? { weight: f.weight } : {}), ...(f.reps !== undefined ? { reps: f.reps } : {}) }), x));
+    }
+    const open = openRowFor(suggest.rows, offer.key);
+    const record = recordOf(open?.id ?? newId(), e.exerciseId, offer);
+    const r = queue
+      ? await queue.enqueueSuggestionDecision({
+        record, open: open ? { revision: open.revision } : null, decision: d.decision, label: e.name ?? '',
+        ...(d.decision === 'edit' ? { finalWeightKg: d.weight, finalReps: d.reps } : {}),
+      })
+      : 'storageFailed';
+    if (r === 'storageFailed' || r === 'blocked') return note(lt.suggestBar.saveFailed);
+    setDecidedNow((cur) => new Set(cur).add(offer.key));
+    note(d.decision === 'reject' ? lt.suggestBar.doneRejected : d.decision === 'edit' ? lt.suggestBar.doneEdited(fills.length) : lt.suggestBar.doneAccepted(fills.length));
+  };
 
   const lastState = live.lastPhase === 'loading' ? 'loading' : live.lastPhase === 'ready' ? 'ready' : 'missing';
   const apply = (fn: (x: StoredWorkout) => StoredWorkout) => void session.apply(fn);
@@ -228,12 +272,28 @@ function Running() {
         {live.persist === 'denied' ? <Muted>{'⚠ ' + lt.live.persistDenied}</Muted> : null}
       </View>
 
+      <SuggestionQueueNotes />
       {w.exercises.length === 0 ? <Muted>{lt.live.routineEmpty}</Muted> : null}
       {namesWaiting ? <Muted>{lt.live.namesLoading}</Muted> : null}
       {namesWaiting ? [] : w.exercises.map((e, idx) => (
         <LiveExerciseCard
           key={e.id}
           exercise={e}
+          suggestion={(() => {
+            const o = suggest.offers.get(e.id) ?? null;
+            const shown = o && !decidedNow.has(o.key) ? o : null;
+            return (
+              <SuggestionBar
+                exercise={e}
+                name={nameById.has(e.exerciseId) ? displayNames(nameById.get(e.exerciseId)!, nameLang).main : e.name ?? lt.hist.unknownExercise}
+                phase={suggest.phase}
+                offer={shown}
+                fromPhone={suggest.fromPhone}
+                note={suggestNotes.get(e.id) ?? null}
+                onDecide={(d) => void decide(e, d)}
+              />
+            );
+          })()}
           shownName={nameById.has(e.exerciseId) ? displayNames(nameById.get(e.exerciseId)!, nameLang) : undefined}
           stored={stored.exercises.find((x) => x.id === e.id) ?? null}
           last={live.last.get(e.exerciseId)}

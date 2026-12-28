@@ -5,9 +5,10 @@ import { isOnline, onOnline } from '@/platform/network';
 
 import {
   applyAnswer, dropChain, emptyQueue, enqueue, keepMine as keepMineIn, markFailed, markSent, retryFailed, routineChain, sendable, settingsChain,
-  cardioChain, workoutChain, type ArchivePayload, type CardioPayload, type DeletePayload, type Entry, type QueueDoc,
+  cardioChain, suggestionChain, workoutChain, type ArchivePayload, type CardioPayload, type DeletePayload, type Entry, type QueueDoc, type DecidePayload, type SuggestPayload,
 } from '../domain/change-queue';
 import type { CardioRecord } from '../domain/cardio';
+import type { SuggestionRecord } from '../domain/suggestion-flow';
 import { toPayload as settingsPayload, type SettingsDraft } from '../domain/exercise-settings';
 import { describeError } from '../domain/db-error';
 import { newId } from '../domain/ids';
@@ -17,6 +18,7 @@ import { mayBeAuthRefusal } from '../domain/workout-record';
 import { createQueueRepo, type QueueRepo } from './change-queue-store';
 import { notifyChanged, type Topic } from './data-changed';
 import { DataError } from './hevy-import-client';
+import { decideSuggestion, saveSuggestion } from './suggestion-client';
 import { saveCardio, saveRoutine, saveSettings, setCardioDeleted, setRoutineArchived, setWorkoutDeleted } from './routines-client';
 import { withSaveLimit } from './save-limit';
 import { getSupabase } from './supabase';
@@ -38,6 +40,11 @@ export type ChangeQueueState = {
   enqueueCardio: (record: CardioRecord, serverRevision: number | null, label: string) => Promise<Enqueued>;
   /** Delete (`deleted: true`) or restore a finished workout or a cardio record. `label`: name and date, shown while it waits. */
   enqueueDelete: (kind: 'workout' | 'cardio', id: string, deleted: boolean, serverRevision: number, label: string) => Promise<Enqueued>;
+  /**
+   * The owner's decision about a weight suggestion, written on the phone first. A suggestion that the server does not have yet is
+   * written (`open: null`) and then decided; one that it has but nobody decided (`open`: its revision) is only decided.
+   */
+  enqueueSuggestionDecision: (input: { record: SuggestionRecord; open: { revision: number } | null; decision: 'accept' | 'edit' | 'reject'; finalWeightKg?: number | null; finalReps?: number[]; label: string }) => Promise<Enqueued>;
   flush: () => Promise<void>;
   /** The owner's choices in a conflict or after a refusal. */
   keepMine: (id: string) => Promise<void>;
@@ -46,9 +53,11 @@ export type ChangeQueueState = {
 };
 
 const Ctx = createContext<ChangeQueueState | null>(null);
-const topicOf = (e: Entry): Topic => (e.kind === 'settings' ? 'settings' : e.kind === 'wdelete' || e.kind === 'cdelete' || e.kind === 'cardio' ? 'history' : 'routines');
+const topicOf = (e: Entry): Topic => (e.kind === 'suggest' || e.kind === 'decide' ? 'suggestions' : e.kind === 'settings' ? 'settings' : e.kind === 'wdelete' || e.kind === 'cdelete' || e.kind === 'cardio' ? 'history' : 'routines');
 
 async function sendEntry(sb: NonNullable<ReturnType<typeof getSupabase>>, e: Entry): Promise<SaveResult> {
+  if (e.kind === 'suggest') return saveSuggestion(sb, e.payload);
+  if (e.kind === 'decide') return decideSuggestion(sb, e.payload);
   if (e.kind === 'settings') return saveSettings(sb, e.payload as Parameters<typeof saveSettings>[1]);
   if (e.kind === 'cardio') return saveCardio(sb, e.payload);
   if (e.kind === 'wdelete' || e.kind === 'cdelete') {
@@ -200,6 +209,20 @@ export function ChangeQueueProvider({ children, userIdOverride }: { children: Re
     add({ kind: 'settings', chain: settingsChain(d.exerciseId), target: d.exerciseId, serverRevision,
       make: (base, changeId) => settingsPayload({ ...d, baseRevision: base, changeId, pending: null }) }), [add]);
 
+  const enqueueSuggestionDecision = useCallback<ChangeQueueState['enqueueSuggestionDecision']>(async ({ record, open, decision, finalWeightKg, finalReps, label }) => {
+    const chain = suggestionChain(record.id);
+    if (!open) {
+      const first = await add({ kind: 'suggest', chain, target: record.id, label, serverRevision: null,
+        make: (_base, changeId): SuggestPayload => ({ change_id: changeId, base_revision: null, suggestion: record }) });
+      if (first !== 'queued') return first;
+    }
+    return add({ kind: 'decide', chain, target: record.id, label, serverRevision: open ? open.revision : 1,
+      make: (base, changeId): DecidePayload => ({
+        id: record.id, change_id: changeId, base_revision: base as number, decision,
+        ...(decision === 'edit' ? { final_weight_kg: finalWeightKg ?? null, final_reps: finalReps ?? [] } : {}),
+      }) });
+  }, [add]);
+
   const keepMine = useCallback(async (id: string) => {
     await mutate((cur) => keepMineIn(cur, id, newId));
     await flush();
@@ -219,8 +242,8 @@ export function ChangeQueueProvider({ children, userIdOverride }: { children: Re
   }, [mutate, flush]);
 
   const value = useMemo<ChangeQueueState>(
-    () => ({ ready, doc, sending, durable: workoutStoreIsDurable, enqueueRoutine, enqueueArchive, enqueueSettings, enqueueCardio, enqueueDelete, flush, keepMine, keepTheirs, retry }),
-    [ready, doc, sending, enqueueRoutine, enqueueArchive, enqueueSettings, enqueueCardio, enqueueDelete, flush, keepMine, keepTheirs, retry],
+    () => ({ ready, doc, sending, durable: workoutStoreIsDurable, enqueueRoutine, enqueueArchive, enqueueSettings, enqueueCardio, enqueueDelete, enqueueSuggestionDecision, flush, keepMine, keepTheirs, retry }),
+    [ready, doc, sending, enqueueRoutine, enqueueArchive, enqueueSettings, enqueueCardio, enqueueDelete, enqueueSuggestionDecision, flush, keepMine, keepTheirs, retry],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
