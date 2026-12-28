@@ -100,3 +100,60 @@ export function contrast(a: string, b: string): number {
   const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 }
+
+// ---- the weekly figure (Progress -> Weeks) --------------------------------------------------------------------------------
+
+export type WeekLevel = 'none' | 'low' | 'mid' | 'high';
+/** Sets per week for one muscle (a helping muscle counts half a set, so the number may be fractional). */
+export const WEEK_BANDS = { lowFrom: 0, midFrom: 5, highFrom: 10 } as const;
+
+/** 0: none; under 5: low (1-4); under 10: mid (5-9); 10 or more: high. A fraction stays in the lower band: 4.5 is still "1-4", 9.5 still "5-9". */
+export function weekLevel(sets: number): WeekLevel {
+  if (!(sets > 0)) return 'none';
+  if (sets < WEEK_BANDS.midFrom) return 'low';
+  if (sets < WEEK_BANDS.highFrom) return 'mid';
+  return 'high';
+}
+const RANK: Record<WeekLevel, number> = { none: 0, low: 1, mid: 2, high: 3 };
+
+export type WeekMuscle = { muscle: string; sets: number; lagging: boolean };
+export type WeekPart = { slug: FigureSlug; level: WeekLevel; lagging: boolean };
+export type WeekFigure = {
+  front: WeekPart[];
+  back: WeekPart[];
+  /** Muscles that are not on the drawing (no region): told in words with their level. */
+  noRegion: { muscle: string; level: WeekLevel; sets: number }[];
+  hasDeltoid: boolean;
+};
+
+/** Where two muscles use one region the higher level is drawn, and the region is "lagging" if any of them is. */
+export function weekFigureFor(muscles: WeekMuscle[]): WeekFigure {
+  const out: WeekFigure = { front: [], back: [], noRegion: [], hasDeltoid: false };
+  for (const m of muscles) {
+    const level = weekLevel(m.sets);
+    if (DELT_CODES.includes(m.muscle)) out.hasDeltoid = true;
+    const r = MUSCLE_REGIONS[m.muscle];
+    if (!r) {
+      out.noRegion.push({ muscle: m.muscle, level, sets: m.sets });
+      continue;
+    }
+    for (const side of ['front', 'back'] as const) {
+      for (const slug of r[side] ?? []) {
+        const have = out[side].find((p) => p.slug === slug);
+        if (!have) out[side].push({ slug, level, lagging: m.lagging });
+        else {
+          if (RANK[level] > RANK[have.level]) have.level = level;
+          if (m.lagging) have.lagging = true;
+        }
+      }
+    }
+  }
+  return out;
+}
+
+export type WeekColors = { low: string; mid: string; high: string; lagging: string; lowWidth: number; midWidth: number; highWidth: number };
+/** Three steps of one hue, each at least 3:1 against the card in its theme, with outlines 1 / 2 / 3 wide as a second cue. Lagging: a dashed outline in the theme's danger colour. */
+export const WEEK_COLORS: Record<ThemeName, WeekColors> = {
+  light: { low: '#42A06F', mid: '#266F47', high: '#0F3D22', lagging: '#B42318', lowWidth: 1, midWidth: 2, highWidth: 3 },
+  dark: { low: '#3F8F63', mid: '#62BE8A', high: '#A8EAC6', lagging: '#F97066', lowWidth: 1, midWidth: 2, highWidth: 3 },
+};
