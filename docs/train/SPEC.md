@@ -165,7 +165,7 @@ Pakartojimų tikslas niekada nėra virš viršutinės ribos (kitų serijų tiksl
 **Sustojimas:** trys treniruotės iš eilės tuo pačiu pratimu be geresnio e1RM. Siūloma patikrinti poilsį, krūvį, mitybą arba pakeisti pratimą. Programa priežasties neteigia.
 
 **Siūlymas treniruotės ekrane.** Po kiekvieno jėgos pratimo (ne laiko, ne kardio) serijomis (kad atsiradusi juosta nepastumtų serijų eilučių) rodoma juosta: siūlomi skaičiai, priežastis, taisyklės versija ir trys mygtukai (≥ 48 px): **Priimti**, **Keisti**, **Atmesti**. Siūlymas įsigalioja tik savininkui pasirinkus.
-- **Priimti** tik užpildo planuojamas reikšmes (svorį ir pakartojimus) serijose, kurios dar nepažymėtos; apšilimo ir pažymėtų serijų nekeičia ir nieko nepažymi. Daugiau serijų, nei siūlomų pakartojimų sąrašas, gauna tik svorį; serijų nepridedama.
+- **Priimti** tik užpildo planuojamas reikšmes (svorį ir pakartojimus) įprastose ir „iki nesėkmės“ serijose, kurios dar nepažymėtos; apšilimo, drop ir pažymėtų serijų nekeičia ir nieko nepažymi. Daugiau serijų, nei siūlomų pakartojimų sąrašas, gauna tik svorį; serijų nepridedama.
 - **Keisti** leidžia įrašyti savo svorį ir pakartojimus (kablelis ar taškas); jie užpildomi taip pat ir įrašomi kaip „pakeista“.
 - **Atmesti** nieko nekeičia. Kiekvienas sprendimas įrašomas į `train_suggestions`; to paties pratimo ta pati taisyklė apie tą pačią treniruotę antrą kartą neklausia.
 - Skausmas: juosta sako „Svoris nedidinamas“ ir pataria kreiptis į specialistą; siūlomi paskutinės treniruotės skaičiai.

@@ -4,6 +4,7 @@
  * The numbers come from `suggest` (suggestion.ts). Here: which finished workouts it is given, what a suggestion is saved as
  * on the server, which sets an accepted suggestion fills in (never ticks), and how to tell that the owner has decided already.
  */
+import type { SetType } from './metrics';
 import type { ProgressWorkout } from './progress';
 import { suggest, SUGGESTION_RULES, type Suggestion, type SuggestionSession } from './suggestion';
 import type { StoredExercise } from './workout-record';
@@ -95,22 +96,25 @@ export function recordOf(id: string, exerciseId: string, o: SuggestionOffer): Su
   };
 }
 
+/** Only these sets get the suggested numbers: a drop set is lighter by design and a warm-up is not a working set, so both stay as they are. */
+const FILLED_TYPES: SetType[] = ['normal', 'failure'];
+
 /** One set to fill in: only the numbers that the suggestion has. */
 export type Fill = { setId: string; weight?: number; reps?: number };
 
 /**
- * The sets that an accepted (or edited) suggestion fills in: the working sets that are NOT ticked, in order. The i-th gets the i-th reps;
+ * The sets that an accepted (or edited) suggestion fills in: the normal and failure sets that are NOT ticked, in order. The i-th gets the i-th reps;
  * the weight goes to all of them. Ticked sets, warm-up sets and everything else stay as they are, and nothing is ticked.
  * Sets beyond the suggested reps get only the weight; reps beyond the sets are not added (the owner chose how many sets).
  */
 export function fillPlan(exercise: StoredExercise, weight: number | null, reps: number[]): Fill[] {
   if (exercise.kind !== 'strength') return [];
-  const open = exercise.sets.filter((s) => !s.done && s.type !== 'warmup');
+  const open = exercise.sets.filter((s) => !s.done && FILLED_TYPES.includes(s.type));
   return open.map((s, i) => ({ setId: s.id, ...(weight !== null ? { weight } : {}), ...(i < reps.length ? { reps: reps[i] } : {}) })).filter((f) => f.weight !== undefined || f.reps !== undefined);
 }
 
 /** Is there something to fill in? (All sets ticked, or only warm-ups, means no.) */
-export const canFill = (exercise: StoredExercise): boolean => exercise.kind === 'strength' && exercise.sets.some((s) => !s.done && s.type !== 'warmup');
+export const canFill = (exercise: StoredExercise): boolean => exercise.kind === 'strength' && exercise.sets.some((s) => !s.done && FILLED_TYPES.includes(s.type));
 
 export type Decision = 'accept' | 'edit' | 'reject';
 

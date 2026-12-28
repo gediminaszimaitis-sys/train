@@ -96,6 +96,11 @@ describe('fillPlan: accepting only fills in planned numbers, it never ticks', ()
     const e = sex([sset('a', { type: 'warmup', weight: 20, reps: 10 }), sset('b', { done: true, weight: 60, reps: 10 }), sset('c'), sset('d'), sset('e')]);
     expect(fillPlan(e, 62.5, [10, 9])).toEqual([{ setId: 'c', weight: 62.5, reps: 10 }, { setId: 'd', weight: 62.5, reps: 9 }, { setId: 'e', weight: 62.5 }]);
   });
+  test('a drop set (and any other type) is left alone: only normal and failure sets get the numbers', () => {
+    const e = sex([sset('a'), sset('b', { type: 'failure' }), sset('c', { type: 'drop', weight: 40, reps: 12 }), sset('d', { type: 'warmup' })]);
+    expect(fillPlan(e, 62.5, [10, 9, 8])).toEqual([{ setId: 'a', weight: 62.5, reps: 10 }, { setId: 'b', weight: 62.5, reps: 9 }]);
+    expect(canFill(sex([sset('c', { type: 'drop' })]))).toBe(false);
+  });
   test('fewer sets than suggested reps: no set is added', () => {
     expect(fillPlan(sex([sset('a')]), 60, [10, 10, 10])).toEqual([{ setId: 'a', weight: 60, reps: 10 }]);
   });
