@@ -113,6 +113,7 @@ Ribos bazėje: svoris 0–1000, pakartojimai 0–1000, RPE 1–10 kas 0,5 (arba 
 - Tas pats pratimas (judesys, įranga ir krūvio rūšis sutampa) gauna `source_id`; panašus – atskirą šaltinio pratimą ir `info_from` į pratimą, kurio aprašymą skolinasi.
 - Raumenų sąrašas: 20 reikšmių (papildyta `adductors`, `abductors`, `neck`); `needs_review` žymi mašinos padalytus deltus. Slapyvardžiai turi šaltinį `catalogue` (paieškai); Hevy importas naudoja tik `hevy`.
 - Duomenys ir generatorius: `data/train/katalogas/`, `scripts/make-catalogue-sql.mjs` (kuria migracijas, patikros užklausas ir dokumentus; `npm run check` tikrina, ar jie atitinka duomenis). Dvi migracijos: schema + 62 faktai; 852 nauji pratimai (vykdyti, kai ekranai moka ~900).
+- Raumenų schema (TR-1.8): piešinį duoda biblioteka `react-native-body-highlighter` (tiksli versija 3.2.0, vyriška figūra); `src/train/domain/muscle-figure.ts` sako, kurią sritį kuris mūsų raumuo nuspalvina (testas lygina su duomenų bazės sąrašu), `MuscleFigure` piešia. Duomenys – jau esamos telefono kopijos, naujų lentelių nėra.
 - Vėlesni PR prideda lentelę `train_exercise_info` (instrukcijų tekstai pagal pratimą ir kalbą) ir ekranus; paieškos indeksas laikomas telefone.
 
 ### Šalinimas ir atkūrimas

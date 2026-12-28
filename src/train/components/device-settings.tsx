@@ -28,6 +28,10 @@ export function DeviceSettings() {
         </View>
         <Muted>{lt.settings.nameLangBody}</Muted>
       </Card>
+      <Card label={lt.settings.creditsTitle}>
+        <Muted>{lt.settings.creditsTitle}</Muted>
+        <Muted>{lt.settings.creditsBody}</Muted>
+      </Card>
     </View>
   );
 }

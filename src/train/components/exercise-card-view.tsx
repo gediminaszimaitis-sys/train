@@ -11,6 +11,8 @@ import { trainLt as lt } from '../i18n/lt';
 import { ScreenState } from '@/components/screen-state';
 import { Btn, Card, Muted, SectionTitle } from './ui';
 import { AlternativesList } from './alternatives-list';
+import { MuscleFigure } from './muscle-figure';
+import { figureFor } from '../domain/muscle-figure';
 
 /** The card of one exercise: names, steps (Lithuanian, with a button for English), muscles, equipment and a YouTube search. */
 export function ExerciseCardView({ exerciseId, onClose, onOpenOther, extra }: { exerciseId: string; onClose: () => void; onOpenOther: (id: string) => void; extra?: React.ReactNode }) {
@@ -48,6 +50,8 @@ function CardBody({ card, fromPhone, extra, onOpenOther }: { card: CardData; fro
   const view = chooseSteps(card, english);
   const { main, helping } = splitMuscles(card.muscles);
   const muscleText = (xs: typeof main) => xs.map((m) => lt.muscles[m.muscle as keyof typeof lt.muscles] ?? m.muscle).join(', ');
+  const figure = figureFor(card.muscles);
+  const muscleName = (code: string) => lt.muscles[code as keyof typeof lt.muscles] ?? code;
   const equip = card.equipment ? lt.card.equipmentNames[card.equipment] ?? card.equipment : null;
   return (
     <View style={styles.gap}>
@@ -66,7 +70,16 @@ function CardBody({ card, fromPhone, extra, onOpenOther }: { card: CardData; fro
         {card.muscles.length === 0 ? <Muted>{lt.card.musclesNone}</Muted> : null}
         {main.length > 0 ? <Row label={lt.card.musclesMain} value={muscleText(main)} /> : null}
         {helping.length > 0 ? <Row label={lt.card.musclesHelping} value={muscleText(helping)} /> : null}
-        {card.muscles.some((m) => m.needsReview) ? <Muted>{lt.card.musclesAuto}</Muted> : null}
+        {card.muscles.some((m) => m.needsReview) ? <Muted>{lt.card.figureGuessed + lt.card.musclesAuto}</Muted> : null}
+        {card.muscles.length > 0 ? (
+          <>
+            <MuscleFigure muscles={card.muscles} />
+            {main.length > 0 ? <Text style={{ color: colors.text }}>{lt.card.figureLegendMain}</Text> : null}
+            {helping.length > 0 ? <Text style={{ color: colors.text }}>{lt.card.figureLegendHelping}</Text> : null}
+            {figure.noRegion.length > 0 ? <Text style={{ color: colors.text }}>{lt.card.figureNoRegion(figure.noRegion.map(muscleName).join(', '))}</Text> : null}
+            {figure.hasDeltoid ? <Muted>{lt.card.figureDeltoid}</Muted> : null}
+          </>
+        ) : null}
       </Card>
       <Card label={lt.card.steps}>
         <SectionTitle>{lt.card.steps}</SectionTitle>

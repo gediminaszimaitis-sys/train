@@ -4,7 +4,7 @@ export type SetType = 'normal' | 'warmup' | 'drop' | 'failure';
 export type Muscle =
   | 'chest' | 'back' | 'biceps' | 'triceps' | 'front_delt' | 'side_delt' | 'rear_delt'
   | 'quads' | 'hamstrings' | 'glutes' | 'calves' | 'abs' | 'forearms' | 'lower_back'
-  | 'hip_flexors' | 'obliques' | 'adductors' | 'abductors' | 'neck'; // the same list as the database check (TR-1.7 added the last three)
+  | 'hip_flexors' | 'obliques' | 'adductors' | 'abductors' | 'neck' | 'traps'; // the same list as the database check (TR-1.7 added adductors, abductors and neck)
 
 export type SetResult = { type: SetType; weight: number | null; reps: number | null; rpe: number | null };
 

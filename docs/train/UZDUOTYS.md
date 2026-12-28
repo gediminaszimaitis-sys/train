@@ -141,6 +141,12 @@ Abu praėjo perleidus tik nepraėjusį CI darbą; kodo dėl jų nekeista, laiko 
 
 ## 2 etapas. Patarėjas
 
+### [~] TR-1.8 Raumenų schema (K8, vietoj nuotraukų)
+_Būsena: planas patvirtintas (2026-12-28). PR 1 (biblioteka, atitikmenys, pratimo kortelė, licencijos pastaba) padarytas, laukia savininko patvirtinimo. PR 2 (Pažanga → Savaitės schema) nepradėtas._
+- PR 1: `react-native-body-highlighter` 3.2.0, `src/train/domain/muscle-figure.ts`, `MuscleFigure`, kortelė, pastaba nustatymuose.
+- PR 2: schema virš savaitės raumenų sąrašo: praėjusi / ši savaitė; skalė 0 / 1–4 / 5–9 / 10+ serijų; „atsilieka“ – ne vien spalva.
+- **Baigta, kai:** savininkas telefone mato schemą kortelėje ir Savaitėse ir ja patenkintas.
+
 ### [ ] TR-2.1 Pažanga (T1, T2)
 
 _Būsena: planas ir PR dalijimas patvirtinti. PR 1 (skaičiavimai ir duomenys, #41) ir PR 2 (pratimo pažangos ekranas, #42) sujungti. PR 3 (savaitės raumenų lentelė) – kodas ir testai padaryti, laukia savininko patvirtinimo; bandymo žingsniai: `TR-2.1-PR2-telefono-bandymas.md` (pratimai) ir `TR-2.1-PR3-telefono-bandymas.md` (savaitės). Langelis `[x]` pažymimas, kai savininkas patvirtina bandymus telefone._
