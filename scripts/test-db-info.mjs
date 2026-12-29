@@ -13,7 +13,7 @@ const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 const admin = createClient(status.API_URL, status.SECRET_KEY ?? status.SERVICE_ROLE_KEY, opts);
 const anon = createClient(status.API_URL, status.PUBLISHABLE_KEY ?? status.ANON_KEY, opts);
 const password = 'bandymo-slaptazodis-123';
-const { rows } = outputs();
+const { rows, parts } = outputs();
 let user;
 
 describe('TRAIN exercise step texts (local)', () => {
@@ -30,8 +30,13 @@ describe('TRAIN exercise step texts (local)', () => {
   });
 
   it('holds English and Lithuanian steps for every exercise of batch 1, once each', async () => {
-    const { data, error } = await user.client.from('train_exercise_info').select('exercise_id, lang, steps, review').limit(1000);
-    assert.equal(error, null);
+    const ids = rows.map((r) => r.exId);
+    const data = [];
+    for (let i = 0; i < ids.length; i += 40) {
+      const { data: part, error } = await user.client.from('train_exercise_info').select('exercise_id, lang, steps, review').in('exercise_id', ids.slice(i, i + 40));
+      assert.equal(error, null);
+      data.push(...part);
+    }
     assert.equal(data.length, rows.length * 2);
     for (const r of rows) {
       const en = data.find((x) => x.exercise_id === r.exId && x.lang === 'en');
@@ -40,6 +45,27 @@ describe('TRAIN exercise step texts (local)', () => {
       assert.deepEqual(lt?.steps, r.lt, r.name);
       assert.equal(en.review, 'source');
       assert.equal(lt.review, 'machine');
+    }
+  });
+
+  it('holds English (source) and Lithuanian (machine) steps for every exercise of the text parts, once each', async () => {
+    assert.ok(parts.length > 0, 'at least one text part');
+    for (const { n, rows: list } of parts) {
+      const ids = list.map((r) => r.exId);
+      const data = [];
+      for (let i = 0; i < ids.length; i += 40) {
+        const { data: chunk, error } = await user.client.from('train_exercise_info').select('exercise_id, lang, steps, review').in('exercise_id', ids.slice(i, i + 40));
+        assert.equal(error, null);
+        data.push(...chunk);
+      }
+      assert.equal(data.length, list.length * 2, `part ${n}`);
+      const by = new Map(data.map((x) => [`${x.exercise_id}:${x.lang}`, x]));
+      for (const r of list) {
+        assert.deepEqual(by.get(`${r.exId}:en`)?.steps, r.en, r.name);
+        assert.deepEqual(by.get(`${r.exId}:lt`)?.steps, r.lt, r.name);
+        assert.equal(by.get(`${r.exId}:en`).review, 'source');
+        assert.equal(by.get(`${r.exId}:lt`).review, 'machine');
+      }
     }
   });
 

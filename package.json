@@ -13,7 +13,7 @@
     "build:web": "expo export --platform web && node scripts/postbuild-web.mjs",
     "test:e2e": "playwright test",
     "db:seed:check": "node scripts/make-exercise-seed.mjs --check",
-    "db:catalogue:check": "node scripts/make-catalogue-sql.mjs --check && node scripts/make-info-sql.mjs --check",
+    "db:catalogue:check": "node scripts/make-catalogue-sql.mjs --check && node scripts/make-info-sql.mjs --check && node --test scripts/test-info-texts.mjs",
     "backup:check": "node scripts/backup-tool.mjs check",
     "backup:sql": "node scripts/backup-tool.mjs sql",
     "db:types": "node scripts/db-types.mjs",
