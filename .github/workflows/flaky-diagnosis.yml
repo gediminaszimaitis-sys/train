@@ -14,7 +14,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        load: [none, cpu]
+        include:
+          - { load: none, sw: allow, events: '' }
+          - { load: none, sw: block, events: '' }
+          - { load: cpu, sw: allow, events: '' }
+          - { load: cpu, sw: block, events: '' }
+          - { load: none, sw: allow, events: '1' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,23 +32,15 @@ jobs:
       - name: Load the machine (all cores busy)
         if: matrix.load == 'cpu'
         run: for i in $(seq 1 $(nproc)); do (yes > /dev/null &); done
-      - name: Nr. 6 instrumented copy, 80 times
+      - name: Nr. 6 instrumented copy, 200 times
         run: npm run test:e2e:auth -- e2e-auth/diag-nr6.spec.ts --project=main --repeat-each=200 --reporter=list,json || true
         env:
           CI: 'true'
+          DIAG_SW: ${{ matrix.sw }}
+          PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS: ${{ matrix.events }}
           PLAYWRIGHT_JSON_OUTPUT_NAME: diag-report.json
-      - name: Print the diagnosis of every failure
-        if: always()
-        run: echo "see the DIAG6 lines above"
-      - name: Nr. 6 the real test, 80 times
-        run: npm run test:e2e:auth -- e2e-auth/workout-live.spec.ts --project=main -g "finished with no connection" --repeat-each=80 --reporter=list,json || true
-        env:
-          CI: 'true'
-          PLAYWRIGHT_JSON_OUTPUT_NAME: real-report.json
       - name: Summary
         if: always()
-        run: |
-          node scripts/flaky-summary.mjs diag-report.json "Nr. 6 instrumented copy, load ${{ matrix.load }}" | tee -a "$GITHUB_STEP_SUMMARY"
-          node scripts/flaky-summary.mjs real-report.json "Nr. 6 real test, load ${{ matrix.load }}" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: node scripts/flaky-summary.mjs diag-report.json "Nr. 6 instrumented copy, load ${{ matrix.load }}, service worker ${{ matrix.sw }}, sw events ${{ matrix.events }}" | tee -a "$GITHUB_STEP_SUMMARY"
       - run: npx supabase stop
         if: always()

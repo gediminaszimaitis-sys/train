@@ -163,7 +163,19 @@ test('DIAG Nr. 6: finished with no connection (same steps as the real test; a fa
   test.setTimeout(180_000);
   const u = await makeUser();
   await seedRoutine(u);
-  const { context, page } = await openSignedIn(browser, u);
+  // DIAG_SW=block: the browser's service worker is not allowed at all (to find out whether it is what lets the save past the abort)
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 }, ...(process.env.DIAG_SW === 'block' ? { serviceWorkers: 'block' as const } : {}) });
+  await context.addInitScript(() => {
+    const w = window as unknown as { __ctl: string[] };
+    w.__ctl = [];
+    const note = (what: string) => w.__ctl.push(`${Math.round(performance.now())}ms ${what}`);
+    if (navigator.serviceWorker) {
+      note(`start controlled=${!!navigator.serviceWorker.controller}`);
+      navigator.serviceWorker.addEventListener('controllerchange', () => note('CONTROLLER CHANGED'));
+    }
+  });
+  const page = await context.newPage();
+  await signIn(page, u);
   const T = Date.now();
   const at = () => `${Date.now() - T}ms/${new Date().toISOString().slice(17, 23)}`;
   const events: string[] = []; // everything that happens to the save and to the page, from the start of the workout
@@ -206,7 +218,8 @@ test('DIAG Nr. 6: finished with no connection (same steps as the real test; a fa
     expect(await serverWorkouts(u)).toHaveLength(0);
   } catch (e) {
     const snap = await snapshot(page, log, T, u);
-    const out = { failedAt: step, error: String(e).split('\n')[0].slice(0, 160), events, ...snap };
+    const ctl = await page.evaluate(() => (window as unknown as { __ctl?: string[] }).__ctl ?? null).catch(() => null);
+    const out = { failedAt: step, error: String(e).split('\n')[0].slice(0, 160), sw: process.env.DIAG_SW ?? 'allow', ctl, events, ...snap };
     console.log('DIAG6 ' + JSON.stringify(out));
     test.info().annotations.push({ type: 'diag', description: JSON.stringify({ slow: true, atMs: 0, class: 'failed at: ' + step, events: events.slice(-12) }) });
     throw e;
