@@ -7,7 +7,7 @@ import { createWorkoutRepo, cancelWorkout, finishWorkout, restoreWorkout } from 
 import { retryRejected, sendAll, sendOne, type SendFn } from '../data/workout-sync';
 import { nextId } from '../domain/workout-draft';
 import {
-  canFinish, canTick, cancelledExpired, countDone, countUndone, newExercise, newWorkout, readRecord, RECORD_FORMAT, recordText, suggestedEnd,
+  canFinish, canTick, cancelledExpired, countDone, countUndone, newExercise, newWorkout, readRecord, MAX_FORMAT, RECORD_FORMAT, recordText, suggestedEnd,
   toWorkoutPayload, type StoredWorkout,
 } from '../domain/workout-record';
 import fixtureV1 from './fixtures/workout-record-v1.json';
@@ -99,7 +99,7 @@ describe('rules', () => {
     expect(r.kind).toBe('ok');
     if (r.kind === 'ok') expect(toWorkoutPayload(r.record).exercises[0].sets).toHaveLength(1);
     expect(RECORD_FORMAT).toBeGreaterThanOrEqual(1);
-    expect(readRecord({ ...fixtureV1, format: RECORD_FORMAT + 1 })).toEqual({ kind: 'newer', format: RECORD_FORMAT + 1 });
+    expect(readRecord({ ...fixtureV1, format: MAX_FORMAT + 1 })).toEqual({ kind: 'newer', format: MAX_FORMAT + 1 });
     expect(readRecord({ nothing: true }).kind).toBe('broken');
     expect(readRecord(null).kind).toBe('broken');
   });
@@ -190,7 +190,7 @@ describe('the phone storage', () => {
 
   it('a record from a newer version is listed and left exactly as it is', async () => {
     const store = createMemoryStore();
-    await store.set('w.u1.new', { ...fixtureV1, userId: 'u1', format: RECORD_FORMAT + 1, mystery: true });
+    await store.set('w.u1.new', { ...fixtureV1, userId: 'u1', format: MAX_FORMAT + 1, mystery: true });
     const repo = createWorkoutRepo(store, 'u1');
     expect((await repo.list()).map((l) => l.kind)).toEqual(['newer']);
     expect(await repo.unsent()).toEqual([]);

@@ -8,14 +8,14 @@ import { formatVilniusDateTime } from '../domain/history';
 import { formatDecimal } from '../domain/numbers';
 import { DEFAULT_WEIGHT_STEP_KG } from '../domain/weight-step';
 import {
-  addExercise, addNewExercise, addSet, canMove, DEFAULT_NEW_SETS, endsSupersetRound, exerciseFromInfo, joinSuperset, moveExercise, patchSet, removeExercise,
+  addCardioCard, addExercise, addNewExercise, addSet, canMove, patchCardioCard, removeCardioCard, tickCardioCard, unrecordedCards, untickCardioCard, DEFAULT_NEW_SETS, endsSupersetRound, exerciseFromInfo, joinSuperset, moveExercise, patchSet, removeExercise,
   removeSet, replaceExercise, setExerciseNote, setPain, setSessionNote, setSessionRpe, setsLikeLast, splitSuperset, tickSet, untickSet, withNewExercise,
   type ExerciseInfo,
 } from '../domain/workout-edit';
 import { CopyWorkoutText } from './copy-text';
 import { workoutText } from '../domain/workout-text';
 import { textFromRecord } from '../domain/workout-text-adapt';
-import { canFinish, countUndone, suggestedEnd, IDLE_END_MIN, type StoredWorkout } from '../domain/workout-record';
+import { canFinish, countDone, countUndone, suggestedEnd, IDLE_END_MIN, type StoredWorkout } from '../domain/workout-record';
 import { useLive } from '../data/live-workout';
 import { loadExerciseNames } from '../data/history-client';
 import { usePrefs } from '../data/prefs';
@@ -39,6 +39,7 @@ import { useSession } from '../data/use-session-store';
 import { useWorkouts } from '../data/workouts';
 import { trainLt as lt } from '../i18n/lt';
 import { LiveExerciseCard } from './live-exercise-card';
+import { LiveCardioCard } from './live-cardio-card';
 import { LivePicker } from './live-picker';
 import type { BarField } from './live-set-row';
 import { CancelledList, StartProblem, useSlow, useStarter } from './live-start';
@@ -205,7 +206,7 @@ function Running() {
 
   const lastState = live.lastPhase === 'loading' ? 'loading' : live.lastPhase === 'ready' ? 'ready' : 'missing';
   const apply = (fn: (x: StoredWorkout) => StoredWorkout) => void session.apply(fn);
-  const doneCount = stored.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0);
+  const doneCount = countDone(stored);
   const status = statusText(view.status);
   const namesWaiting = nameRes.phase === 'loading' && !namesWaitOver && w.exercises.length > 0;
 
@@ -217,6 +218,7 @@ function Running() {
     return (
       <LivePicker
         res={nameRes}
+        withCardio={picker.mode === 'add'}
         alternativesFor={picker.mode === 'replace' ? stored.exercises.find((x) => x.id === picker.exId)?.exerciseId : undefined}
         extra={extra}
         title={picker.mode === 'replace' ? lt.live.changeTitle : lt.workout.pickerAddTitle}
@@ -226,6 +228,7 @@ function Running() {
           const def = extra.find((x) => x.id === info.id);
           const prep = (x: StoredWorkout) => (def ? withNewExercise(x, def) : x);
           if (picker.mode === 'replace') apply((x) => replaceExercise(prep(x), picker.exId, info, setsFor(info.id)));
+          else if (info.kind === 'cardio') apply((x) => addCardioCard(x, info.id, info.name));
           else apply((x) => addExercise(prep(x), exerciseFromInfo(info, setsFor(info.id))));
           finish();
         }}
@@ -276,7 +279,7 @@ function Running() {
       </View>
 
       <SuggestionQueueNotes />
-      {w.exercises.length === 0 ? <Muted>{lt.live.routineEmpty}</Muted> : null}
+      {w.exercises.length === 0 && (w.cardioCards ?? []).length === 0 ? <Muted>{lt.live.routineEmpty}</Muted> : null}
       {namesWaiting ? <Muted>{lt.live.namesLoading}</Muted> : null}
       {namesWaiting ? [] : w.exercises.map((e, idx) => (
         <LiveExerciseCard
@@ -333,6 +336,20 @@ function Running() {
           onSplit={() => apply((x) => splitSuperset(x, e.id))}
         />
       ))}
+      {(w.cardioCards ?? []).map((c) => {
+        const shown = nameById.has(c.exerciseId) ? displayNames(nameById.get(c.exerciseId)!, nameLang).main : c.name ?? lt.hist.unknownExercise;
+        return (
+          <LiveCardioCard
+            key={c.id}
+            card={c}
+            shownName={shown}
+            onPatch={(patch) => apply((x) => patchCardioCard(x, c.id, patch))}
+            onTick={() => apply((x) => tickCardioCard(x, c.id, new Date()))}
+            onUntick={() => apply((x) => untickCardioCard(x, c.id))}
+            onRemove={() => apply((x) => removeCardioCard(x, c.id))}
+          />
+        );
+      })}
       <Btn label={lt.live.addExercise} onPress={() => setPicker({ mode: 'add' })} />
       <Btn label={lt.live.finish} variant="primary" onPress={() => setFinishing(true)} />
       <Btn label={lt.live.cancel} variant="plain" onPress={() => setCancelAsk(true)} />
@@ -357,6 +374,10 @@ function Finish({ onBack }: { onBack: () => void }) {
   const [busy, setBusy] = useState(false);
   const undone = countUndone(stored);
   const ok = canFinish(stored);
+  // cardio cards that are not ticked are not recorded: said here, with the numbers that were typed
+  const leftCards = unrecordedCards(stored);
+  const typedCards = leftCards.filter((c) => c.typed).map((c) => c.name ?? lt.hist.unknownExercise).join(', ');
+  const emptyCards = leftCards.filter((c) => !c.typed).map((c) => c.name ?? lt.hist.unknownExercise).join(', ');
 
   // kept on the phone at once, so going back or closing the app does not lose them
   const pickRpe = (v: number | null) => {
@@ -387,6 +408,8 @@ function Finish({ onBack }: { onBack: () => void }) {
       ) : undone > 0 ? (
         <Card><Text accessibilityRole="alert" style={[styles.warn, { color: colors.text }]}>{'⚠ ' + lt.live.finishUndone(undone)}</Text></Card>
       ) : null}
+      {typedCards ? <Card><Text accessibilityRole="alert" style={[styles.warn, { color: colors.text }]}>{lt.live.finishCardioTyped(typedCards)}</Text></Card> : null}
+      {emptyCards ? <Card><Text style={[styles.warn, { color: colors.text }]}>{'ℹ ' + lt.live.finishCardioEmpty(emptyCards)}</Text></Card> : null}
       {suggestion ? (
         <Card label={lt.live.endTitle}>
           <Text style={[styles.h2, { color: colors.text }]}>{lt.live.endTitle}</Text>

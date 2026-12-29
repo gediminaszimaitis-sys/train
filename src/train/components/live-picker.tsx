@@ -14,7 +14,7 @@ import { ExerciseSearch } from './exercise-search';
 import { AlternativesList } from './alternatives-list';
 
 /** The exercise list (the phone's copy at once, the server read at the same time) for adding an exercise to the workout. */
-export function LivePicker({ res, onPick, onCustom, onBack, extra = [], title = lt.workout.pickerAddTitle, hint, alternativesFor }: {
+export function LivePicker({ res, onPick, onCustom, onBack, extra = [], title = lt.workout.pickerAddTitle, hint, alternativesFor, withCardio = false }: {
   /** The exercise list, read by the workout screen (one read, not one more when the list opens). */
   res: Resource<ExerciseName[]>;
   onPick: (e: ExerciseInfo) => void;
@@ -27,6 +27,8 @@ export function LivePicker({ res, onPick, onCustom, onBack, extra = [], title = 
   hint?: string;
   /** "Change exercise": the catalogue id of the exercise being replaced, to offer close ones first. */
   alternativesFor?: string;
+  /** Adding to the workout: cardio exercises are offered too (a "Kardio" filter); they become cardio cards. */
+  withCardio?: boolean;
 }) {
   const { colors } = useTheme();
   const [customOpen, setCustomOpen] = useState(false);
@@ -38,7 +40,7 @@ export function LivePicker({ res, onPick, onCustom, onBack, extra = [], title = 
     const pending = extra.filter((x) => !known.has(x.id)).map((x) => ({ id: x.id, name: x.name, kind: x.kind, loadKind: x.loadKind, stepKg: null, aliases: [] as string[] }));
     return [...(res.data ?? []), ...pending];
   }, [res.data, extra]);
-  const items = useMemo(() => all.filter((e) => isSetExercise(e.kind)), [all]);
+  const items = useMemo(() => all.filter((e) => isSetExercise(e.kind) || (withCardio && e.kind === 'cardio')), [all, withCardio]);
   const addCustom = () => {
     const p = nameProblem(name, all.map((e) => e.name));
     setProblem(p);
@@ -90,6 +92,7 @@ export function LivePicker({ res, onPick, onCustom, onBack, extra = [], title = 
       {res.phase === 'ready' ? (
         <ExerciseSearch
           items={items}
+          cardioFilter={withCardio}
           label={lt.workout.pickerSearch}
           hint={lt.workout.pickerSearchHint}
           noneText={lt.workout.pickerEmpty + '. ' + lt.workout.pickerEmptyHint}

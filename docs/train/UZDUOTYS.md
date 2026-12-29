@@ -81,6 +81,7 @@ Sukurti:
 - Paskutinių serijų skaičiai: `train_last_sets` atsisiunčiami iš anksto visiems savininko pratimams (veikia be ryšio ir pakeitus pratimą); dar neišsiųsta vietinė treniruotė laikoma naujesne už serverio.
 - Bandymai: saugyklos ir dviejų langų bandymai vykdomi Chromium ir WebKit (WebKit – tik GitHub CI); privalomas bandymas „programa uždaroma iškart po varnelės – serija išlieka“.
 - **Žinoma smulkmena (neištirta, tik užrašyta):** retai (apie 5 iš ~2400 bandymo bėgimų, daugiausia apkrautoje mašinoje) paspaudus „Į šiandien“ po treniruotės ekranas jau rodo „Šiandien“ su neišsiųstų sąrašu, bet naršyklės adresas dar 5 s lieka `/train/treniruote`. Duomenys saugūs. Nežinoma, ar tai Expo Router adreso atnaujinimo vėlavimas, ar programos klaida; prieš taisant reikia bandymo, kuris tai atkartotų (`workout-live.spec.ts` „finished with no connection“, eilutė su `toHaveURL(/\/train$/)`).
+- **Žinoma smulkmena (neištirta, tik užrašyta, 2026-12-30):** `e2e-auth/unsent-session.spec.ts` pirmas testas („server refuses the saved session“) retkarčiais (apie 1 iš 8 vietoje, taip pat ir `main` šakoje be TR-1.9 pakeitimų) žlunga eilutėje `page.reload()` su `net::ERR_ABORTED; maybe frame was detached?`. Tai naršyklės persikrovimo lenktynės, ne kardio ar kitos programos klaida. Netirta.
 - **Baigta, kai:** visa treniruotė atlikta tik TRAIN, o programą uždarius įpusėjus viskas išlieka.
 
 ### [ ] TR-1.5 Darbas be interneto ir sinchronizavimas (L7) — kodas ir testai baigti, **laukia savininko bandymo telefone** (`TR-1.5-telefono-bandymas.md`, A ir B dalys)
@@ -142,8 +143,8 @@ Abu praėjo perleidus tik nepraėjusį CI darbą; kodo dėl jų nekeista, laiko 
 **Sprendimo taškas – perėjimas.** Dvi savaites Hevy laikomas tik atsargai. Pereinama, kai bent 6 treniruotės iš eilės užregistruotos TRAIN be prarastos serijos. Tada paskutinį kartą importuojamas Hevy failas.
 
 ### [~] TR-1.9 Kardio rutinose ir vykstančioje treniruotėje (savininko sprendimas 2026-12-16 „kardio registruojamas kartu su jėga“)
-- **PR 1 (kodas ir testai baigti, laukia sujungimo ir migracijos):** rutinoje leidžiamas kardio pratimas (be serijų skaičiaus, žyma „Kardio“, pasirinkime atskira žyma „Kardio“); „Sukurti rutiną iš treniruotės“ perkelia ir kardio; migracija `20261229160000_train_routine_cardio` (jums: `.dashboard.sql` ir `.check.sql`); tekstas po rutinos išsaugojimo pagal tikrą būseną (be ryšio / siunčiama / išsiųsta); testai: taisant baigtą treniruotę su kardio (Hevy ir TRAIN) kardio neprarandamas ir nedubliuojamas.
-- **PR 2 (dar nepradėta):** kardio kortelė vykstančioje treniruotėje, siunčiama kartu su treniruote; rutinos kardio sukuria kortelę; įspėjimas pabaigoje. Iki PR 2 rutina su kardio pradeda treniruotę be kardio kortelės.
+- **PR 1: baigta** (sujungta #61, migracija pritaikyta, `viskas_gerai = true`): kardio rutinoje, „iš treniruotės“ perkelia ir kardio, tekstas po išsaugojimo pagal tikrą būseną, taisymo su kardio testai.
+- **PR 2 (kodas ir testai baigti, laukia sujungimo ir bandymo telefone):** kardio kortelė vykstančioje treniruotėje (trukmė, atstumas, pulsas vid./maks., RPE, rūšis; taisyklės kaip C1 formoje), rutinos kardio pradeda treniruotę su kortele, kardio galima pridėti ir į tuščią treniruotę (žyma „Kardio“); baigiant įspėjama apie nepažymėtą kardio. Migracijos nereikia.
 
 ## 2 etapas. Patarėjas
 
