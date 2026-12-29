@@ -1,0 +1,46 @@
+# TEMPORARY (Nr. 6): repeats the workout-live test "finished with no connection" many times, with and without a loaded machine, and when the
+# unsent list does not show, writes down what the screen, the phone's storage, the page and the network looked like. Runs only for pushes to this
+# branch; never merged. No secrets are used: the database is a throw-away local Supabase on the runner and all data are made up.
+name: flaky-diagnosis
+
+on:
+  push:
+    branches: [claude/flaky-diagnosis-6]
+
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        load: [none, cpu]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx supabase start
+      - run: npx playwright install --with-deps chromium
+      - name: Load the machine (all cores busy)
+        if: matrix.load == 'cpu'
+        run: for i in $(seq 1 $(nproc)); do (yes > /dev/null &); done
+      - name: Nr. 6 instrumented copy, 80 times
+        run: npm run test:e2e:auth -- e2e-auth/diag-nr6.spec.ts --project=main --repeat-each=80 --reporter=list,json || true
+        env:
+          CI: 'true'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: diag-report.json
+      - name: Nr. 6 the real test, 80 times
+        run: npm run test:e2e:auth -- e2e-auth/workout-live.spec.ts --project=main -g "finished with no connection" --repeat-each=80 --reporter=list,json || true
+        env:
+          CI: 'true'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: real-report.json
+      - name: Summary
+        if: always()
+        run: |
+          node scripts/flaky-summary.mjs diag-report.json "Nr. 6 instrumented copy, load ${{ matrix.load }}" | tee -a "$GITHUB_STEP_SUMMARY"
+          node scripts/flaky-summary.mjs real-report.json "Nr. 6 real test, load ${{ matrix.load }}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: npx supabase stop
+        if: always()
