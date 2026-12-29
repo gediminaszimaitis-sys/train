@@ -28,10 +28,13 @@ jobs:
         if: matrix.load == 'cpu'
         run: for i in $(seq 1 $(nproc)); do (yes > /dev/null &); done
       - name: Nr. 6 instrumented copy, 80 times
-        run: npm run test:e2e:auth -- e2e-auth/diag-nr6.spec.ts --project=main --repeat-each=150 --reporter=list,json || true
+        run: npm run test:e2e:auth -- e2e-auth/diag-nr6.spec.ts --project=main --repeat-each=200 --reporter=list,json || true
         env:
           CI: 'true'
           PLAYWRIGHT_JSON_OUTPUT_NAME: diag-report.json
+      - name: Print the diagnosis of every failure
+        if: always()
+        run: echo "see the DIAG6 lines above"
       - name: Nr. 6 the real test, 80 times
         run: npm run test:e2e:auth -- e2e-auth/workout-live.spec.ts --project=main -g "finished with no connection" --repeat-each=80 --reporter=list,json || true
         env:

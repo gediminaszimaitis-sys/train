@@ -140,7 +140,7 @@ const idbKeys = (page: Page) => page.evaluate(() => new Promise<unknown>((resolv
   };
 }));
 
-async function snapshot(page: Page, log: string[], t0: number) {
+async function snapshot(page: Page, log: string[], t0: number, u?: (typeof users)[number]) {
   const t = Date.now();
   const pong = await Promise.race([
     page.evaluate(() => performance.now()).then(() => Date.now() - t),
@@ -154,61 +154,62 @@ async function snapshot(page: Page, log: string[], t0: number) {
     screen: body.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 14),
     storage: await Promise.race([idbKeys(page), new Promise((r) => setTimeout(() => r('(storage did not answer in 3 s)'), 3000))]).catch((e) => String(e)),
     requestsSinceDone: log.slice(-25),
+    serverRows: u ? ((await admin.from('train_workouts').select('id,created_at,updated_at,status').eq('user_id', u.id)).data ?? []) : null,
+    serverNow: new Date().toISOString(),
   };
 }
 
-test('DIAG Nr. 6: finished with no connection: what the screen and the phone say when the unsent list is not shown', async ({ browser }) => {
+test('DIAG Nr. 6: finished with no connection (same steps as the real test; a failure prints what happened)', async ({ browser }) => {
   test.setTimeout(180_000);
   const u = await makeUser();
   await seedRoutine(u);
   const { context, page } = await openSignedIn(browser, u);
-  const log: string[] = [];
-  const saves: string[] = []; // every try to send the workout, from the start, with who made it (the page or the service worker) and how it ended
   const T = Date.now();
-  const sinceStart = () => `${Date.now() - T}ms`;
-  const isSave = (x: string) => x.includes('/rpc/train_save_workout');
-  context.on('request', (r) => { if (isSave(r.url())) saves.push(`${sinceStart()} request by ${r.serviceWorker() ? 'SERVICE WORKER' : 'page'}`); });
-  context.on('requestfailed', (r) => { if (isSave(r.url())) saves.push(`${sinceStart()} failed ${r.failure()?.errorText}`); });
-  context.on('response', (r) => { if (isSave(r.url())) saves.push(`${sinceStart()} answered ${r.status()}`); });
-  const controlled = () => page.evaluate(() => !!navigator.serviceWorker?.controller).catch(() => null);
-  let t0 = 0;
-  const rel = () => `${Date.now() - t0}ms`;
-  page.on('request', (r) => { if (t0) log.push(`${rel()} > ${r.method()} ${r.url().replace(/^https?:\/\/[^/]+/, '').slice(0, 70)}`); });
-  page.on('requestfailed', (r) => { if (t0) log.push(`${rel()} x ${r.url().replace(/^https?:\/\/[^/]+/, '').slice(0, 60)} ${r.failure()?.errorText}`); });
-  page.on('response', (r) => { if (t0) log.push(`${rel()} < ${r.status()} ${r.url().replace(/^https?:\/\/[^/]+/, '').slice(0, 60)}`); });
-  page.on('console', (m) => { if (t0 && (m.type() === 'error' || m.type() === 'warning')) log.push(`${rel()} console.${m.type()} ${m.text().slice(0, 100)}`); });
-  page.on('pageerror', (e) => { if (t0) log.push(`${rel()} pageerror ${String(e).slice(0, 100)}`); });
+  const at = () => `${Date.now() - T}ms/${new Date().toISOString().slice(17, 23)}`;
+  const events: string[] = []; // everything that happens to the save and to the page, from the start of the workout
+  const isSave = (x: string) => x.includes('train_save_workout');
+  context.on('request', (r) => { if (isSave(r.url())) events.push(`${at()} request ${r.method()} by ${r.serviceWorker() ? 'SERVICE WORKER' : 'page'} ${r.url().replace(/^https?:\/\/[^/]+/, '')}`); });
+  context.on('requestfailed', (r) => { if (isSave(r.url())) events.push(`${at()} failed ${r.failure()?.errorText}`); });
+  context.on('response', (r) => { if (isSave(r.url())) events.push(`${at()} answered ${r.status()}`); });
+  page.on('framenavigated', (f) => { if (f === page.mainFrame()) events.push(`${at()} navigated ${f.url().replace(/^https?:\/\/[^/]+/, '')}`); });
+  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') events.push(`${at()} console.${m.type()} ${m.text().slice(0, 120)}`); });
+  page.on('pageerror', (e) => events.push(`${at()} pageerror ${String(e).slice(0, 120)}`));
+  const log: string[] = [];
+  const mark = (what: string) => events.push(`${at()} -- ${what}`);
+  let step = 'start';
   try {
     await startRoutine(page);
-    const controlledAtRoute = await controlled();
-    await page.route('**/rest/v1/rpc/train_save_workout', (route) => route.abort('connectionreset'));
+    mark('workout started');
+    step = 'route';
+    await page.route('**/rest/v1/rpc/train_save_workout', (route) => { events.push(`${at()} route: aborting`); return route.abort('connectionreset'); });
+    mark('abort route set');
     const s1 = setRow(card(page, BENCH_NAME), '1');
     await typeNumber(s1, lt.workout.repsLabel, '5');
     await tickBox(s1, '1').click();
     await expect(tickBox(s1, '1')).toHaveAttribute('aria-checked', 'true');
+    step = 'finish';
     await btn(page, lt.live.finish).click();
     await btn(page, lt.live.finishConfirm).click();
+    mark('finish confirmed');
     await expect(page.getByText(lt.live.doneTitle)).toBeVisible();
-    t0 = Date.now();
-    const controlledAtDone = await controlled();
-    const serverAtDone = (await serverWorkouts(u)).length;
+    mark('done screen shown');
+    step = 'doneToday';
     await btn(page, lt.live.doneToday).click();
+    mark('"Į šiandien" pressed');
+    step = 'url';
     await expect(page).toHaveURL(/\/train$/);
-    const urlAt = Date.now() - t0;
-    const title = page.getByText(lt.work.unsentTitle);
-    const visible = await title.waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false);
-    const visibleAt = Date.now() - t0;
-    if (!visible) {
-      const first = await snapshot(page, log, t0);
-      const late = await title.waitFor({ state: 'visible', timeout: 40_000 }).then(() => true, () => false);
-      const second = await snapshot(page, log, t0);
-      test.info().annotations.push({ type: 'diag', description: JSON.stringify({ slow: true, atMs: visibleAt, class: late ? 'appears later (slow)' : (saves.some((x) => x.includes('answered 20')) ? 'never appears: the save got through (answered 2xx)' : 'never appears: no save got through'), controlledAtRoute, controlledAtDone, serverAtDone, saves, first, lateVisible: late, second }).slice(0, 5400) });
-      if (!late) throw new Error('unsent list never appeared within 45 s');
-    } else {
-      test.info().annotations.push({ type: 'diag', description: JSON.stringify({ atMs: visibleAt, urlAt, controlledAtRoute, controlledAtDone, serverAtDone, saves: saves.join(' | '), storage: await idbKeys(page) }) });
-    }
-    test.info().annotations.push({ type: 'diag', description: JSON.stringify({ atMs: 0, final: true, saves, serverNow: (await serverWorkouts(u)).length }) });
+    mark('url is /train');
+    step = 'unsent list (5 s)';
+    await expect(page.getByText(lt.work.unsentTitle)).toBeVisible();
+    mark('unsent list shown');
+    step = 'server has none';
     expect(await serverWorkouts(u)).toHaveLength(0);
+  } catch (e) {
+    const snap = await snapshot(page, log, T, u);
+    const out = { failedAt: step, error: String(e).split('\n')[0].slice(0, 160), events, ...snap };
+    console.log('DIAG6 ' + JSON.stringify(out));
+    test.info().annotations.push({ type: 'diag', description: JSON.stringify({ slow: true, atMs: 0, class: 'failed at: ' + step, events: events.slice(-12) }) });
+    throw e;
   } finally {
     await context.close();
   }
