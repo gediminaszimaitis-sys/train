@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import { build, loadData } from './make-catalogue-sql.mjs';
-import { batch1, batch2, outputs, PART_COUNT, PART_SIZE, PART_VERSIONS, partName } from './make-info-sql.mjs';
+import { batch1, batch2, outputs, PART_COUNT, PART_SIZES, PART_VERSIONS, partName } from './make-info-sql.mjs';
 
 const data = loadData();
 const b = build(data);
@@ -27,10 +27,10 @@ const word = (w) => new RegExp(`(?<![\\p{L}])${w.replace(/[.*+?^${}()|[\]\\]/g, 
 const ENGLISH_LEFTOVER = ['the', 'and', 'your', 'with', 'until', 'then', 'from', 'that', 'this', 'you', 'hold', 'keep', 'arms', 'legs', 'bar', 'back', 'slowly', 'repeat'].map(word);
 
 describe('the parts', () => {
-  it('cover all other catalogue exercises with steps, once, in parts of at most PART_SIZE', () => {
+  it('cover all other catalogue exercises with steps, once, in the fixed PART_SIZES', () => {
     const flat = parts.flat();
     assert.equal(parts.length, PART_COUNT);
-    for (const p of parts) assert.ok(p.length <= PART_SIZE);
+    assert.deepEqual(parts.map((p) => p.length), PART_SIZES);
     assert.equal(new Set(flat.map((e) => e.exId)).size, flat.length);
     assert.equal(new Set(flat.map((e) => e.name)).size, flat.length);
     const have = new Set(b1.map((r) => r.exId));
@@ -97,7 +97,7 @@ describe('the part migrations', () => {
       assert.doesNotMatch(code.replace(/^--.*$/gm, ''), /\b(update|delete|drop|alter|truncate)\b/i);
       assert.equal((sql.match(/md5\('info:'/g) ?? []).length, rows.length * 2);
       for (const id of batch1Ids) assert.ok(!sql.includes(id), `part ${n} holds a batch 1 exercise`);
-      assert.ok(sql.length < 400_000, `part ${n} is ${sql.length} characters`);
+      assert.ok(sql.length < 245_000, `part ${n} is ${sql.length} characters`);
     }
   });
 

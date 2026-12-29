@@ -87,8 +87,10 @@ create policy train_exercise_info_select on public.train_exercise_info for selec
 
 `;
 
-export const PART_COUNT = 6;
-export const PART_SIZE = 141; // 842 exercises in 6 parts (~250 KB of SQL each, the size already pasted into the SQL Editor)
+// 842 exercises in 6 parts of at most ~240 KB of SQL (the owner pasted 233 KB and 254 KB scripts into the SQL Editor without trouble).
+// Part 1 is applied; the sizes are fixed (not computed from the texts) so that no part changes when a text is corrected.
+export const PART_SIZES = [141, 144, 145, 131, 181, 100];
+export const PART_COUNT = PART_SIZES.length;
 export const PART_VERSIONS = ['20261229100000', '20261229110000', '20261229120000', '20261229130000', '20261229140000', '20261229150000'];
 export const partName = (n) => `train_exercise_info_part${n}`;
 export const POOL_FILE = 'data/train/katalogas/aprasymai-lt-2.txt';
@@ -110,8 +112,10 @@ export function batch2(data, b) {
     return i;
   };
   all.sort((x, y) => rank(x.category) - rank(y.category) || (x.name < y.name ? -1 : x.name > y.name ? 1 : 0));
-  if (all.length > PART_COUNT * PART_SIZE) throw new Error(`${all.length} exercises do not fit ${PART_COUNT} parts of ${PART_SIZE}`);
-  return Array.from({ length: PART_COUNT }, (_, i) => all.slice(i * PART_SIZE, (i + 1) * PART_SIZE));
+  const total = PART_SIZES.reduce((a, b) => a + b, 0);
+  if (all.length !== total) throw new Error(`${all.length} exercises, but the parts hold ${total}`);
+  let from = 0;
+  return PART_SIZES.map((n) => all.slice(from, (from += n)));
 }
 
 /** The Lithuanian texts written so far (one file for all parts: English name | steps separated by ¶), by English name. */
