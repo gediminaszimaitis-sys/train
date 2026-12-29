@@ -6,6 +6,11 @@ import { expect, test, type Page } from '@playwright/test';
 import { trainLt as lt } from '../src/train/i18n/lt';
 import { uuidV5 } from '../src/train/domain/uuid-v5';
 
+// The "no connection" of these tests is `page.route(...abort)`. Playwright's routes do not see the requests of a page that the service worker has
+// taken over (found with test Nr. 6), so the service worker is not allowed here unless a test needs it (offline start): those contexts say
+// `serviceWorkers: 'allow'` and first wait until the service worker has settled.
+test.use({ serviceWorkers: 'block' });
+
 // Finished workouts that are only on the phone, sent to LOCAL Supabase; fictional data only.
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL!;
 const admin = createClient(url, process.env.TRAIN_TEST_SUPABASE_SECRET_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });

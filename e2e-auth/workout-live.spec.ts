@@ -7,6 +7,11 @@ import { trainLt as lt } from '../src/train/i18n/lt';
 import { uuidV5 } from '../src/train/domain/uuid-v5';
 import { assertFits, SHOT_DIR } from '../e2e/helpers';
 
+// The "no connection" of these tests is `page.route(...abort)`. Playwright's routes do not see the requests of a page that the service worker has
+// taken over (found with test Nr. 6), so the service worker is not allowed here unless a test needs it (offline start): those contexts say
+// `serviceWorkers: 'allow'` and first wait until the service worker has settled.
+test.use({ serviceWorkers: 'block' });
+
 // TR-1.4 PR 4: the real workout screen, in the built app, against LOCAL Supabase. Fictional data only.
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL!;
 const admin = createClient(url, process.env.TRAIN_TEST_SUPABASE_SECRET_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -181,7 +186,7 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
-async function openSignedIn(browser: Browser, u: (typeof users)[number], options: { serviceWorkers?: 'block' } = {}) {
+async function openSignedIn(browser: Browser, u: (typeof users)[number], options: { serviceWorkers?: 'block' | 'allow' } = {}) {
   const context = await browser.newContext({ viewport: { width: 360, height: 740 }, ...options });
   const page = await context.newPage();
   await signIn(page, u);
@@ -290,8 +295,15 @@ test('a workout still on the phone is "last time" for the next one, even offline
   const u = await makeUser();
   await seedRoutine(u);
   await seedLast(u);
-  const { context, page } = await openSignedIn(browser, u);
+  // This test needs the service worker (the app is opened offline from it), so it must have settled BEFORE the abort route is set:
+  // a route set while the service worker is still taking over the page can let the request through.
+  const { context, page } = await openSignedIn(browser, u, { serviceWorkers: 'allow' });
   try {
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.reload();
+    await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+    await expect.poll(() => page.evaluate(async () => !!(await caches.match('/')))).toBe(true);
+    await expect(btn(page, lt.live.startRoutineLabel(ROUTINE))).toBeVisible({ timeout: 15_000 });
     await page.route('**/rest/v1/rpc/train_save_workout', (route) => route.abort('connectionreset'));
     await startRoutine(page);
     const s1 = setRow(card(page, BENCH_NAME), '1');
@@ -303,8 +315,8 @@ test('a workout still on the phone is "last time" for the next one, even offline
     await btn(page, lt.live.finishConfirm).click();
     await expect(page.getByText(lt.live.doneTitle)).toBeVisible();
     await btn(page, lt.live.doneToday).click();
-    // no connection at all from now on: the numbers come from the phone (wait until the app itself is kept for offline use)
-    await page.evaluate(async () => { await navigator.serviceWorker?.ready; });
+    expect(await serverWorkouts(u)).toHaveLength(0); // proof that the save really was cut off: the server does not have it
+    // no connection at all from now on: the numbers come from the phone (the app is already kept for offline use)
     await page.waitForTimeout(1500); // the copies of the routine list and the last numbers are written just after they are shown
     await context.setOffline(true);
     await page.reload();

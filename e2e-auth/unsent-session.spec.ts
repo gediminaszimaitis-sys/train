@@ -7,6 +7,11 @@ import { trainLt as lt } from '../src/train/i18n/lt';
 import { lt as common } from '../src/i18n/lt';
 import { uuidV5 } from '../src/train/domain/uuid-v5';
 
+// The "no connection" of these tests is `page.route(...abort)`. Playwright's routes do not see the requests of a page that the service worker has
+// taken over (found with test Nr. 6), so the service worker is not allowed here unless a test needs it (offline start): those contexts say
+// `serviceWorkers: 'allow'` and first wait until the service worker has settled.
+test.use({ serviceWorkers: 'block' });
+
 // TR-1.4 review fixes, in the built app: a refused session, a busy server, a phone storage that does not answer.
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL!;
 const admin = createClient(url, process.env.TRAIN_TEST_SUPABASE_SECRET_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -95,6 +100,7 @@ test('the server refuses the saved session: workouts stay on screen, recording g
   await page.reload();
   await tab(page, lt.tabs.today);
   await expect(page.getByText('⚠ ' + lt.work.needsSignIn)).toBeVisible({ timeout: 20_000 });
+  expect(await serverWorkouts(ids[0])).toHaveLength(1); // the waiting one never reached the server (only the earlier test's is there)
 
   // sign in again: what waited is sent
   await page.unroute('**/rest/v1/rpc/train_save_workout');
@@ -128,10 +134,12 @@ test('the server refuses the session and the phone has no copy of the history: "
 
 test('another user signing in does not see the earlier user’s workout', async ({ page }) => {
   await signIn(page, emails[0]);
+  const before = (await serverWorkouts(ids[0])).length;
   await page.route('**/rest/v1/rpc/train_save_workout', (route) => route.abort('connectionreset'));
   await recordAndFinish(page);
   await tab(page, lt.tabs.today);
   await expect(page.getByText(lt.work.unsentTitle)).toBeVisible();
+  expect(await serverWorkouts(ids[0])).toHaveLength(before); // really only on the phone
   await tab(page, lt.tabs.settings);
   await btn(page, lt.auth.signOut).click();
   await btn(page, lt.auth.signOutYes).click();

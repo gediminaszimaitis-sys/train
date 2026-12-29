@@ -6,6 +6,11 @@ import { expect, test, type Browser, type BrowserContext, type Locator, type Pag
 import { trainLt as lt } from '../src/train/i18n/lt';
 import { uuidV5 } from '../src/train/domain/uuid-v5';
 
+// The "no connection" of these tests is `page.route(...abort)`. Playwright's routes do not see the requests of a page that the service worker has
+// taken over (found with test Nr. 6), so the service worker is not allowed here unless a test needs it (offline start): those contexts say
+// `serviceWorkers: 'allow'` and first wait until the service worker has settled.
+test.use({ serviceWorkers: 'block' });
+
 // TR-1.5 PR 4 (L7): airplane mode, for real: the whole network is switched off (setOffline), the app is opened cold from
 // the service worker, a workout is recorded and finished, the app is "closed" (a new page) and opened again, and only
 // when the connection returns does the server get it, once. LOCAL Supabase, fictional data only.
@@ -51,7 +56,7 @@ async function makeUser() {
 
 /** Signed in with a connection, the app saved for offline use, the lists read once. This is the phone before the plane. */
 async function beforeTakeoff(browser: Browser, u: { email: string }): Promise<{ context: BrowserContext; page: Page }> {
-  const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 }, serviceWorkers: 'allow' }); // the app is opened cold from the service worker
   const page = await context.newPage();
   await page.goto('/train');
   await page.getByRole('textbox', { name: lt.auth.email, exact: true }).fill(u.email);

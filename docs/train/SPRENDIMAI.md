@@ -422,3 +422,28 @@ Techniniai sprendimai PR 1 (smulkūs, priimti be klausimo):
 - **Kiti testai su tuo pačiu `page.route(... abort)` ir paslaugų darbuotoju** (neliesta, tos pačios rizikos): „a workout still on the phone is last time…“ (pats naudoja paslaugų darbuotoją, todėl jo blokuoti negalima), „the server refuses the session…“ ir kiti.
 - **Likusi, rečiau pasitaikanti problema (neišspręsta, programos klausimas):** apie 5 iš ~2400 bėgimų (daugiausia su apkrova), paspaudus „Į šiandien“, ekranas jau rodo „Šiandien“ su neišsiųstų sąrašu, o naršyklės adresas lieka `/train/treniruote` (5 s). Duomenys saugūs (treniruotė telefone, laukia). Nesuprasta, ar tai Expo Router adreso atnaujinimo vėlavimas, ar programos klaida. Reikia atskiro bandymo, kuris tai atkartotų, prieš ką nors taisant.
 - Diagnostinės šakos (`claude/flaky-diagnosis-6`, `claude/flaky-nr6-fix-proof`) į main nejungiamos; savininkas ištrina jas GitHub.
+
+### Testų auditas: „be ryšio“ imitacija ir paslaugų darbuotojas
+
+Po Nr. 6 radinio (`page.route(... abort)` neapima užklausų, kai puslapį perima paslaugų darbuotojas) peržiūrėti visi `e2e-auth` testai, kurie nutraukia ryšį. Programos kodas nekeistas. Taisyklė dabar: **failuose, kur ryšys nutraukiamas, paslaugų darbuotojas uždraustas** (`test.use({ serviceWorkers: 'block' })`), o testas, kuriam jis reikalingas (programos atidarymas be ryšio), pats pasako `serviceWorkers: 'allow'` ir laukia, kol darbuotojas nusistovės, prieš nutraukdamas ryšį (`setOffline` jis neapeina).
+
+| Failas / testas | Buvo tikrai be ryšio? | Ką pakeičiau |
+|---|---|---|
+| airplane (3) | Taip: tikras `setOffline`; „plane takes off“ testas nusistovėjusiu darbuotoju, `calls >= 2` ir „serveris turi 1“ patvirtina | Likęs su darbuotoju (`allow`, jau laukia `controller`); likę nėra |
+| delete-workout, „no connection“ | Taip (`setOffline`), serveris `deleted_at = null` patikrintas | Darbuotojas **būtinas**: be jo „Ištrintos“ ekranas neatsidaro be ryšio (atskiras kodo gabalas `istrintos-….js` nesikrauna, `net::ERR_INTERNET_DISCONNECTED`), tai ne programos klaida, nes paslaugų darbuotojas laiko visus failus iš anksto. `allow` + laukimas `ready` |
+| delete-workout, „old history copy“ | Ne visada įrodyta (skaitymų nutraukimas) | Darbuotojas uždraustas; pridėta `cut > 0` (maršrutas tikrai nutraukė) |
+| history (2: be ryšio, nepavykęs antras puslapis) | Be ryšio: taip (`setOffline`); antras puslapis: taip (`refreshFailed` matomas) | Be ryšio testai `allow`; kiti uždrausti |
+| import (8) | Taip, kiekvienas pats įrodo (`live()` / pratimų skaičius nutraukimo momentu) | Darbuotojas uždraustas |
+| import-overlap | Ne įrodyta | Uždraustas; pridėta „serveris turi tik 2 savo treniruotes“ |
+| progress-screen (be kopijos, 3 be ryšio) | „be kopijos“: taip (ekranas sako „Be ryšio“); kiti `setOffline` | Be ryšio testai `allow`; „be kopijos“ uždraustas |
+| routines (6 su nutraukimu, 1 be ryšio) | Taip: laukiantis pakeitimas, serveryje 1 įrašas, „duplicate“ | Be ryšio testas `allow`; kiti uždrausti |
+| unsent (2) | Taip (`serveryje 1` prieš ir po) | Uždraustas |
+| unsent-session (3 su nutraukimu) | Pirmas ir trečias: ne įrodyta | Uždraustas; pridėta „serveryje tiek pat“ abiems |
+| workout-conflict | Taip (serverio versija atsiranda, konfliktas rodomas) | Uždraustas |
+| workout-structure (2) | Taip (`serverWorkouts == 0` prieš grąžinant ryšį) | Uždraustas |
+| workout-live, „last time“ | **Ne**: `abort` buvo uždėtas dar nenusistovėjus darbuotojui | `allow`, laukia `ready` + `controller` + talpyklos **prieš** maršrutą; pridėta „serveryje 0“ |
+| workout-live, „finished with no connection“ | Taisyta anksčiau (#59) | – |
+| workout-live, „previous numbers cannot be fetched“ | Taip (ekranas pats sako) | Uždraustas |
+
+Kitų failų (`cardio`, `edit-workout`, `exercise-card`, `muscle-figure`, `stall`, `suggestion`, `early-tick`, `auth`) neliečiau: jie naudoja tik `setOffline`, o ne `abort`.
+Rezultatas: visi 12 failų praeina (94 + 14 testų), jautriausi pakartoti su apkrova (`last time` 30×, `delete-workout` 10×) be nesėkmių. Tikra programos klaida nerasta.

@@ -6,6 +6,11 @@ import { expect, test, type Page } from '@playwright/test';
 import { trainLt as lt } from '../src/train/i18n/lt';
 import { uuidV5 } from '../src/train/domain/uuid-v5';
 
+// The "no connection" of these tests is `page.route(...abort)`. Playwright's routes do not see the requests of a page that the service worker has
+// taken over (found with test Nr. 6), so the service worker is not allowed here unless a test needs it (offline start): those contexts say
+// `serviceWorkers: 'allow'` and first wait until the service worker has settled.
+test.use({ serviceWorkers: 'block' });
+
 // TR-1.6 PR 2: delete and restore, also without a connection. LOCAL Supabase, fictional data only.
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL!;
 const admin = createClient(url, process.env.TRAIN_TEST_SUPABASE_SECRET_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -82,9 +87,12 @@ test('delete asks first, then the workout leaves the history; it is in "Ištrint
 
 test('no connection: delete and restore are written on the phone at once and reach the server later, once', async ({ browser }) => {
   const s = await seed();
-  const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
+  // Offline, the "Ištrintos" screen is a separate piece of the app that is not loaded yet: it comes from the service worker's copy (as on a real
+  // phone). So the service worker is allowed here and has settled before the connection is cut (the cut is `setOffline`, which it cannot get past).
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 }, serviceWorkers: 'allow' });
   const page = await context.newPage();
   await signIn(page, s.email);
+  await page.evaluate(() => navigator.serviceWorker.ready);
   await openRow(page, 'Nauja diena');
   await expect(btn(page, lt.del.delete)).toBeVisible();
   await context.setOffline(true);
@@ -143,9 +151,11 @@ test('edit sent, then deleted at once from an OLD history copy: no conflict with
   await expect(page.getByText(lt.edit.savedTitle).first()).toBeVisible();
   await expect.poll(async () => (await deletedAt(s.newId)).revision, { timeout: 20_000 }).toBe(2);
   // the server cannot be read for the list or the detail: the phone's copy (revision 1) is what the screen has
-  await page.route(/\/rest\/v1\/train_(workouts_live|history_summary)/, (route) => route.abort('connectionreset'));
+  let cut = 0;
+  await page.route(/\/rest\/v1\/train_(workouts_live|history_summary)/, (route) => { cut++; return route.abort('connectionreset'); });
   await page.reload();
   await openRow(page, 'Nauja diena', true);
+  expect(cut).toBeGreaterThan(0); // proof that the server really was cut off: the screen is the phone's copy
   await btn(page, lt.del.delete).click();
   await btn(page, lt.del.confirmYes).click();
   await expect.poll(async () => (await deletedAt(s.newId)).deleted_at, { timeout: 20_000 }).not.toBeNull();
