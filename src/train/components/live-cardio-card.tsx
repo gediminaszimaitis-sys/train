@@ -31,8 +31,10 @@ function errorTexts(card: StoredCardioCard): Err | null {
  * A cardio card of the workout in progress. The numbers are typed as text and written on the phone as they are typed; "Pažymėti
  * kardio atliktu" reads them with the cardio form's rules and, only then, shows the card as done.
  */
-export function LiveCardioCard({ card, shownName, onPatch, onTick, onUntick, onRemove }: {
+export function LiveCardioCard({ card, savedDone, shownName, onPatch, onTick, onUntick, onRemove }: {
   card: StoredCardioCard;
+  /** The phone's own copy says the card is ticked: only then is it shown as done (a tick is drawn after it is written, like a set's). */
+  savedDone: boolean;
   shownName: string;
   onPatch: (patch: CardioPatch) => void;
   onTick: () => void;
@@ -50,7 +52,7 @@ export function LiveCardioCard({ card, shownName, onPatch, onTick, onUntick, onR
     <Card label={shownName}>
       <Text style={[styles.h, { color: colors.text }]}>{shownName}</Text>
       <Muted>{lt.live.cardioTag}</Muted>
-      {card.done && v ? (
+      {card.done && savedDone && v ? (
         <View style={styles.gap}>
           <Text accessibilityLiveRegion="polite" style={[styles.done, { color: colors.text }]}>{lt.live.cardioDone}</Text>
           <Text style={{ color: colors.text }}>
@@ -73,12 +75,12 @@ export function LiveCardioCard({ card, shownName, onPatch, onTick, onUntick, onR
               <Chip key={t} label={lt.cardioTypes[t]} selected={card.type === t} onPress={() => onPatch({ type: t })} minWidth={88} />
             ))}
           </View>
-          <TextField label={lt.cardio.duration} value={card.duration} onChange={(duration) => onPatch({ duration })} placeholder="26:00" error={errors?.duration} />
+          <TextField label={lt.cardio.duration} value={card.duration} onChange={(duration) => onPatch({ duration })} placeholder="26:00" error={errors?.duration} disabled={card.done} />
           {understood ? <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>{lt.cardio.durationUnderstood(understood)}</Text> : null}
-          <TextField label={lt.cardio.distance} value={card.distanceKm} onChange={(distanceKm) => onPatch({ distanceKm })} numeric placeholder="5,2" error={errors?.distance} />
-          <TextField label={lt.cardio.avgHr} value={card.avgHr} onChange={(avgHr) => onPatch({ avgHr })} numeric error={errors?.avgHr} />
-          <TextField label={lt.cardio.maxHr} value={card.maxHr} onChange={(maxHr) => onPatch({ maxHr })} numeric error={errors?.maxHr} />
-          <TextField label={lt.cardio.rpe} value={card.rpe} onChange={(rpe) => onPatch({ rpe })} numeric error={errors?.rpe} />
+          <TextField label={lt.cardio.distance} value={card.distanceKm} onChange={(distanceKm) => onPatch({ distanceKm })} numeric placeholder="5,2" error={errors?.distance} disabled={card.done} />
+          <TextField label={lt.cardio.avgHr} value={card.avgHr} onChange={(avgHr) => onPatch({ avgHr })} numeric error={errors?.avgHr} disabled={card.done} />
+          <TextField label={lt.cardio.maxHr} value={card.maxHr} onChange={(maxHr) => onPatch({ maxHr })} numeric error={errors?.maxHr} disabled={card.done} />
+          <TextField label={lt.cardio.rpe} value={card.rpe} onChange={(rpe) => onPatch({ rpe })} numeric error={errors?.rpe} disabled={card.done} />
           <Muted>{lt.cardio.unknownHint}</Muted>
           <Btn
             label={lt.live.cardioTick}

@@ -342,6 +342,7 @@ function Running() {
           <LiveCardioCard
             key={c.id}
             card={c}
+            savedDone={(stored.cardioCards ?? []).some((x) => x.id === c.id && x.done)}
             shownName={shown}
             onPatch={(patch) => apply((x) => patchCardioCard(x, c.id, patch))}
             onTick={() => apply((x) => tickCardioCard(x, c.id, new Date()))}
