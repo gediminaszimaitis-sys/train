@@ -28,7 +28,7 @@ jobs:
         if: matrix.load == 'cpu'
         run: for i in $(seq 1 $(nproc)); do (yes > /dev/null &); done
       - name: Nr. 6 instrumented copy, 80 times
-        run: npm run test:e2e:auth -- e2e-auth/diag-nr6.spec.ts --project=main --repeat-each=80 --reporter=list,json || true
+        run: npm run test:e2e:auth -- e2e-auth/diag-nr6.spec.ts --project=main --repeat-each=150 --reporter=list,json || true
         env:
           CI: 'true'
           PLAYWRIGHT_JSON_OUTPUT_NAME: diag-report.json

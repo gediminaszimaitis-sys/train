@@ -111,7 +111,8 @@ async function openSignedIn(browser: Browser, u: (typeof users)[number]) {
 // When "Neišsiųstos treniruotės" does not show within 5 s after "Į šiandien", it is waited for up to 40 s and what the screen,
 // the phone's storage, the page and the network looked like is written down. Made-up data only.
 const idbKeys = (page: Page) => page.evaluate(() => new Promise<unknown>((resolve) => {
-  const req = indexedDB.open('train-local', 1);
+  const req = indexedDB.open('train-workouts', 1);
+  req.onupgradeneeded = () => req.result.createObjectStore('kv');
   req.onerror = () => resolve({ error: String(req.error) });
   req.onsuccess = () => {
     const db = req.result;
@@ -119,18 +120,19 @@ const idbKeys = (page: Page) => page.evaluate(() => new Promise<unknown>((resolv
       const store = db.transaction('kv').objectStore('kv');
       const keys = store.getAllKeys();
       keys.onsuccess = () => {
+        const names = (keys.result as string[]).map((k) => String(k).replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, '<id>'));
         const mine = (keys.result as string[]).filter((k) => /^w\./.test(String(k)));
         const out: Record<string, unknown> = {};
         let left = mine.length;
-        if (left === 0) { db.close(); resolve({ keys: keys.result.length, workouts: out }); return; }
+        if (left === 0) { db.close(); resolve({ names, workouts: out }); return; }
         for (const k of mine) {
           const g = db.transaction('kv').objectStore('kv').get(k);
           g.onsuccess = () => {
             const v = g.result as { phase?: string; send?: unknown; version?: number } | null;
-            out[String(k).slice(0, 8) + '…'] = { phase: v?.phase, send: v?.send, version: v?.version };
-            if (--left === 0) { db.close(); resolve({ keys: keys.result.length, workouts: out }); }
+            out[String(k).replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, '<id>')] = { phase: v?.phase, send: v?.send, version: v?.version };
+            if (--left === 0) { db.close(); resolve({ names, workouts: out }); }
           };
-          g.onerror = () => { if (--left === 0) { db.close(); resolve({ keys: keys.result.length, workouts: out, readError: true }); } };
+          g.onerror = () => { if (--left === 0) { db.close(); resolve({ names, workouts: out, readError: true }); } };
         }
       };
       keys.onerror = () => resolve({ error: 'keys' });
@@ -161,6 +163,14 @@ test('DIAG Nr. 6: finished with no connection: what the screen and the phone say
   await seedRoutine(u);
   const { context, page } = await openSignedIn(browser, u);
   const log: string[] = [];
+  const saves: string[] = []; // every try to send the workout, from the start, with who made it (the page or the service worker) and how it ended
+  const T = Date.now();
+  const sinceStart = () => `${Date.now() - T}ms`;
+  const isSave = (x: string) => x.includes('/rpc/train_save_workout');
+  context.on('request', (r) => { if (isSave(r.url())) saves.push(`${sinceStart()} request by ${r.serviceWorker() ? 'SERVICE WORKER' : 'page'}`); });
+  context.on('requestfailed', (r) => { if (isSave(r.url())) saves.push(`${sinceStart()} failed ${r.failure()?.errorText}`); });
+  context.on('response', (r) => { if (isSave(r.url())) saves.push(`${sinceStart()} answered ${r.status()}`); });
+  const controlled = () => page.evaluate(() => !!navigator.serviceWorker?.controller).catch(() => null);
   let t0 = 0;
   const rel = () => `${Date.now() - t0}ms`;
   page.on('request', (r) => { if (t0) log.push(`${rel()} > ${r.method()} ${r.url().replace(/^https?:\/\/[^/]+/, '').slice(0, 70)}`); });
@@ -170,6 +180,7 @@ test('DIAG Nr. 6: finished with no connection: what the screen and the phone say
   page.on('pageerror', (e) => { if (t0) log.push(`${rel()} pageerror ${String(e).slice(0, 100)}`); });
   try {
     await startRoutine(page);
+    const controlledAtRoute = await controlled();
     await page.route('**/rest/v1/rpc/train_save_workout', (route) => route.abort('connectionreset'));
     const s1 = setRow(card(page, BENCH_NAME), '1');
     await typeNumber(s1, lt.workout.repsLabel, '5');
@@ -179,6 +190,8 @@ test('DIAG Nr. 6: finished with no connection: what the screen and the phone say
     await btn(page, lt.live.finishConfirm).click();
     await expect(page.getByText(lt.live.doneTitle)).toBeVisible();
     t0 = Date.now();
+    const controlledAtDone = await controlled();
+    const serverAtDone = (await serverWorkouts(u)).length;
     await btn(page, lt.live.doneToday).click();
     await expect(page).toHaveURL(/\/train$/);
     const urlAt = Date.now() - t0;
@@ -189,11 +202,12 @@ test('DIAG Nr. 6: finished with no connection: what the screen and the phone say
       const first = await snapshot(page, log, t0);
       const late = await title.waitFor({ state: 'visible', timeout: 40_000 }).then(() => true, () => false);
       const second = await snapshot(page, log, t0);
-      test.info().annotations.push({ type: 'diag', description: JSON.stringify({ slow: true, atMs: visibleAt, class: late ? 'appears later (slow)' : 'never appears', urlAt, first, lateVisible: late, second }).slice(0, 5400) });
+      test.info().annotations.push({ type: 'diag', description: JSON.stringify({ slow: true, atMs: visibleAt, class: late ? 'appears later (slow)' : (saves.some((x) => x.includes('answered 20')) ? 'never appears: the save got through (answered 2xx)' : 'never appears: no save got through'), controlledAtRoute, controlledAtDone, serverAtDone, saves, first, lateVisible: late, second }).slice(0, 5400) });
       if (!late) throw new Error('unsent list never appeared within 45 s');
     } else {
-      test.info().annotations.push({ type: 'diag', description: JSON.stringify({ atMs: visibleAt, urlAt }) });
+      test.info().annotations.push({ type: 'diag', description: JSON.stringify({ atMs: visibleAt, urlAt, controlledAtRoute, controlledAtDone, serverAtDone, saves: saves.join(' | '), storage: await idbKeys(page) }) });
     }
+    test.info().annotations.push({ type: 'diag', description: JSON.stringify({ atMs: 0, final: true, saves, serverNow: (await serverWorkouts(u)).length }) });
     expect(await serverWorkouts(u)).toHaveLength(0);
   } finally {
     await context.close();
