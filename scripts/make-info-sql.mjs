@@ -5,7 +5,13 @@
 // Lithuanian steps: data/train/katalogas/aprasymai-lt.txt, our own short wording, review = 'machine' (not yet read by the owner).
 // Batch 1 = the owner's 62: the catalogue entries they are the same as or borrow from. Part 1 goes to the owner's exercises
 // (works as soon as catalogue step 1 is applied); part 2 goes to the 8 new exercises they borrow from (needs catalogue step 2).
-// More batches (the other exercises) are added later as new files; applied migrations are never edited.
+// Batch 2 (TR-1.7 PR 2 continued) = every other catalogue exercise that has steps: PARTS migrations of PART_SIZE exercises each,
+// in a fixed order (category, then name), Lithuanian texts in data/train/katalogas/aprasymai-lt-2.txt. A part whose
+// exercises are not all translated yet is simply not generated. Part inserts use "on conflict do nothing": an existing row (also one the owner has
+// corrected) is never touched, and running a part twice changes nothing. One common check script covers all parts and batch 1.
+// Applied migrations are never edited.
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -81,7 +87,118 @@ create policy train_exercise_info_select on public.train_exercise_info for selec
 
 `;
 
+export const PART_COUNT = 6;
+export const PART_SIZE = 141; // 842 exercises in 6 parts (~250 KB of SQL each, the size already pasted into the SQL Editor)
+export const PART_VERSIONS = ['20261229100000', '20261229110000', '20261229120000', '20261229130000', '20261229140000', '20261229150000'];
+export const partName = (n) => `train_exercise_info_part${n}`;
+export const POOL_FILE = 'data/train/katalogas/aprasymai-lt-2.txt';
+const CATEGORY_ORDER = ['strength', 'powerlifting', 'olympic weightlifting', 'strongman', 'plyometrics', 'stretching', 'cardio'];
+
+/** Every catalogue exercise with steps that batch 1 does not hold, in the fixed order, cut into PART_COUNT parts. */
+export function batch2(data, b) {
+  const have = new Set(batch1(data, b).map((r) => r.name));
+  const all = data.source
+    .filter((e) => e.instructions?.length && !have.has(e.name))
+    .map((e) => {
+      const exId = b.holder.get(e.id);
+      if (!exId) throw new Error(`${e.name}: no exercise holds this source entry`);
+      return { exId, name: e.name, en: e.instructions.filter((x) => x.trim()), category: e.category }; // a blank step in the source is dropped
+    });
+  const rank = (c) => {
+    const i = CATEGORY_ORDER.indexOf(c);
+    if (i < 0) throw new Error(`unknown category ${c}`);
+    return i;
+  };
+  all.sort((x, y) => rank(x.category) - rank(y.category) || (x.name < y.name ? -1 : x.name > y.name ? 1 : 0));
+  if (all.length > PART_COUNT * PART_SIZE) throw new Error(`${all.length} exercises do not fit ${PART_COUNT} parts of ${PART_SIZE}`);
+  return Array.from({ length: PART_COUNT }, (_, i) => all.slice(i * PART_SIZE, (i + 1) * PART_SIZE));
+}
+
+/** The Lithuanian texts written so far (one file for all parts: English name | steps separated by ¶), by English name. */
+export function readPool(read = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : '')) {
+  const lt = new Map();
+  for (const line of read(POOL_FILE).split('\n')) {
+    if (!line.trim()) continue;
+    const i = line.indexOf('|');
+    const name = line.slice(0, i);
+    if (lt.has(name)) throw new Error(`${POOL_FILE}: ${name} repeats`);
+    lt.set(name, line.slice(i + 1).split('¶').map((x) => x.trim()).filter(Boolean));
+  }
+  return lt;
+}
+
+/** The rows of a part, or null while some of its exercises have no Lithuanian text yet (a part is made whole or not at all). */
+export function readPart(exercises, pool) {
+  if (!exercises.every((e) => pool.get(e.name)?.length)) return null;
+  return exercises.map((e) => {
+    const steps = pool.get(e.name);
+    if (steps.length > 40) throw new Error(`${e.name}: over 40 steps`);
+    return { ...e, lt: steps };
+  });
+}
+
+const stepsHash = (steps) => createHash('md5').update(steps.join('¶')).digest('hex');
+
 export function outputs(data = loadData()) {
+  const o = outputsBase(data);
+  const b = build(data);
+  const exercises = batch2(data, b);
+  const pool = readPool();
+  const known = new Set(exercises.flat().map((e) => e.name));
+  for (const name of pool.keys()) if (!known.has(name)) throw new Error(`${POOL_FILE}: ${name} is not an exercise of the parts`);
+  const parts = [];
+  for (let n = 1; n <= PART_COUNT; n++) {
+    const rows = readPart(exercises[n - 1], pool);
+    if (rows) parts.push({ n, rows });
+  }
+  const files = { ...o.files };
+  for (const { n, rows } of parts) {
+    const version = `${PART_VERSIONS[n - 1]}_${partName(n)}`;
+    files[`supabase/migrations/${version}.sql`] = `-- TR-1.7 PR 2 continued: step texts, part ${n} of ${PART_COUNT} (${rows.length} exercises, English = the catalogue's own steps, Lithuanian = our translation, review 'machine').
+-- Needs the catalogue (20261221110000_train_catalogue_exercises) and the table (20261221120000_train_exercise_info).
+-- A text that already exists (also one the owner has corrected) is left as it is, so running this twice changes nothing.
+
+insert into public.train_exercise_info (id, exercise_id, lang, steps, review) values
+${rowsSql(rows)}
+on conflict (exercise_id, lang) do nothing;
+`;
+  }
+  if (parts.length > 0) {
+    const ids = (list) => list.map((r) => `'${r.exId}'`).join(', ');
+    const all = parts.flatMap((p) => p.rows);
+    const old = o.rows.flatMap((r) => [[r.exId, 'en', stepsHash(r.en)], [r.exId, 'lt', stepsHash(r.lt)]]);
+    const cols = [
+      ...parts.map(({ n, rows }) => [`dalis_${n}`, `(select count(*) from public.train_exercise_info where exercise_id in (${ids(rows)}))`, rows.length * 2]),
+      ['en_ir_lt_kiekvienam', `(select count(*) from (select exercise_id from public.train_exercise_info where exercise_id in (${ids(all)}) group by exercise_id having count(distinct lang) = 2) x)`, all.length],
+      ['lt_nepatikrinti', `(select count(*) from public.train_exercise_info where exercise_id in (${ids(all)}) and lang = 'lt' and review = 'machine')`, all.length],
+      ['istorijos_eilutes', `(select count(*) from supabase_migrations.schema_migrations where version in (${parts.map((p) => `'${PART_VERSIONS[p.n - 1]}'`).join(', ')}))`, parts.length],
+      [
+        'seni_53_nepakite',
+        `(select count(*) from (values\n${old.map(([id, lang, h]) => `      ('${id}'::uuid, '${lang}', '${h}')`).join(',\n')}\n    ) as v (id, lang, h)\n    join public.train_exercise_info i on i.exercise_id = v.id and i.lang = v.lang\n    where md5((select string_agg(t.s, '¶' order by t.o) from jsonb_array_elements_text(i.steps) with ordinality as t (s, o))) = v.h)`,
+        old.length,
+      ],
+    ];
+    files['supabase/manual/train_exercise_info_texts.check.sql'] = `-- TRAIN: check of the step texts (parts ${parts.map((p) => p.n).join(', ')} of ${PART_COUNT}). Run in the Supabase SQL Editor after the parts; it returns ONE row.
+-- Everything is fine when "viskas_gerai" is true. It only reads: it changes nothing. (Generated by scripts/make-info-sql.mjs.)
+--   dalis_N                 the rows of each part: English and Lithuanian text for each exercise (2 per exercise)
+--   en_ir_lt_kiekvienam     exercises that have both an English and a Lithuanian text
+--   lt_nepatikrinti         Lithuanian texts still marked "machine" (all of them until you read them)
+--   seni_53_nepakite        the first 53 texts (batch 1), both languages, are exactly as they were made (106 = unchanged).
+--                           If you corrected one of them on purpose, this is lower and viskas_gerai is false: that is expected.
+select r.*,
+  (
+${cols.map(([n, , w]) => `    r.${n} = ${w}`).join('\n    and ')}
+  ) as viskas_gerai
+from (
+  select
+${cols.map(([n, e]) => `  ${e} as ${n}`).join(',\n')}
+) as r;
+`;
+  }
+  return { files, rows: o.rows, parts, exercises, pool };
+}
+
+function outputsBase(data = loadData()) {
   const b = build(data);
   const rows = batch1(data, b);
   const mine = rows.filter((r) => r.ofOurs);
@@ -129,16 +246,22 @@ ${all}
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { files, rows } = outputs();
+  const { files, rows, parts } = outputs();
   if (process.argv[2] === '--check') {
     const bad = Object.entries(files).filter(([p, t]) => !existsSync(p) || readFileSync(p, 'utf8') !== t).map(([p]) => p);
+    for (const { n } of parts) {
+      const d = `supabase/manual/${PART_VERSIONS[n - 1]}_${partName(n)}.dashboard.sql`;
+      const m = `supabase/migrations/${PART_VERSIONS[n - 1]}_${partName(n)}.sql`;
+      if (!existsSync(d) || !readFileSync(d, 'utf8').includes(readFileSync(m, 'utf8').trimEnd())) bad.push(d);
+    }
     if (bad.length) {
       console.error(`These files do not match the data: ${bad.join(', ')}\nRun: node scripts/make-info-sql.mjs (only before the migrations are applied anywhere)`);
       process.exit(1);
     }
-    console.log(`Info files match the data: ${rows.length} exercises, English and Lithuanian`);
+    console.log(`Info files match the data: ${rows.length} exercises in batch 1, ${parts.reduce((a, p) => a + p.rows.length, 0)} in ${parts.length} of ${PART_COUNT} parts, English and Lithuanian`);
   } else {
     for (const [p, t] of Object.entries(files)) writeFileSync(p, t);
+    for (const { n } of parts) execFileSync('node', ['scripts/make-dashboard-sql.mjs', `supabase/migrations/${PART_VERSIONS[n - 1]}_${partName(n)}.sql`], { stdio: 'inherit' });
     console.log(`Written: ${Object.keys(files).join(', ')}`);
   }
 }

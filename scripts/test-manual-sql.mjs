@@ -9,6 +9,8 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { after, before, describe, it } from 'node:test';
 
+import { outputs } from './make-info-sql.mjs';
+
 const status = JSON.parse(execFileSync('npx', ['supabase', 'status', '-o', 'json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
 const container = `supabase_db_${status.PROJECT_ID ?? 'train'}`;
 const scratch = `train_manual_${uuid().slice(0, 8)}`;
@@ -30,7 +32,10 @@ function run(db, sql, flags) {
   }).trim();
 }
 const manual = (name) => readFileSync(`supabase/manual/${name}`, 'utf8');
-const versions = readdirSync('supabase/migrations').filter((f) => /^\d{14}_.+\.sql$/.test(f)).sort().map((f) => f.replace(/\.sql$/, ''));
+const all = readdirSync('supabase/migrations').filter((f) => /^\d{14}_.+\.sql$/.test(f)).sort().map((f) => f.replace(/\.sql$/, ''));
+// The step-text parts only insert rows ("on conflict do nothing"): a second run changes nothing and does not stop; they are tried last.
+const textParts = all.filter((v) => /_train_exercise_info_part\d+$/.test(v));
+const versions = all.filter((v) => !textParts.includes(v));
 const newest = versions.at(-1);
 const checkOf = (name) => psql(scratch, manual(`${name}.check.sql`), ['-x']);
 const good = (out) => /viskas_gerai\s*\|\s*t/.test(out);
@@ -58,7 +63,7 @@ describe('the owner’s SQL Editor scripts, tried on a throw-away database', () 
   });
 
   it('every dashboard script holds the exact text of its migration (nothing drifted after the file was made)', () => {
-    for (const v of versions) {
+    for (const v of all) {
       assert.ok(manual(`${v}.dashboard.sql`).includes(readFileSync(`supabase/migrations/${v}.sql`, 'utf8').trimEnd()), v);
     }
   });
@@ -110,5 +115,28 @@ describe('the owner’s SQL Editor scripts, tried on a throw-away database', () 
     );
     assert.match(guard, /saved\s+DO\s+0$/, guard);
     assert.doesNotMatch(guard, /NOT REFUSED/);
+  });
+
+  it('the step-text parts: the common check says "not yet", then fine; a second run, or a corrected text, is left alone', () => {
+    if (textParts.length === 0) return;
+    const checkFile = 'train_exercise_info_texts.check.sql';
+    const check = () => psql(scratch, manual(checkFile), ['-x']);
+    assert.ok(!good(check()), 'the check must not pass before the parts are there');
+    for (const v of textParts) psql(scratch, manual(`${v}.dashboard.sql`));
+    const out = check();
+    assert.ok(good(out), out);
+    const count = () => psql(scratch, 'select count(*) from public.train_exercise_info');
+    const before = count();
+    // an owner's correction of an old text (batch 1) and of a new one (first part)
+    const { rows, parts } = outputs();
+    const old = rows[0].exId;
+    const fresh = parts[0].rows[0].exId;
+    for (const id of [old, fresh]) psql(scratch, `update public.train_exercise_info set steps = '["Pataisyta."]'::jsonb, review = 'reviewed' where exercise_id = '${id}' and lang = 'lt'`);
+    for (const v of textParts) psql(scratch, manual(`${v}.dashboard.sql`)); // runs again: no error, nothing written
+    assert.equal(count(), before);
+    for (const id of [old, fresh]) assert.equal(psql(scratch, `select steps::text || review from public.train_exercise_info where exercise_id = '${id}' and lang = 'lt'`), '["Pataisyta."]reviewed');
+    assert.equal(psql(scratch, `select count(*) from supabase_migrations.schema_migrations where version = '${textParts[0].slice(0, 14)}'`), '1');
+    assert.ok(!good(check()), 'a corrected old text makes the "53 unchanged" part say so');
+    assert.match(check(), /seni_53_nepakite\s*\|\s*105/);
   });
 });

@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { expect, test, type Page } from '@playwright/test';
 
 import { trainLt as lt } from '../src/train/i18n/lt';
 import { uuidV5 } from '../src/train/domain/uuid-v5';
+import { SHOT_DIR } from '../e2e/helpers';
 
 // TR-1.7 PR 4: the exercise card (steps, English button, borrowed or missing description, muscles, YouTube, offline) and the
 // order of the lists (done first, then routines, then the rest). Local Supabase, fictional user only.
@@ -89,6 +91,23 @@ test('the list starts with what was done (latest first), and the card shows step
   await tab.close();
   await card.getByRole('button', { name: lt.card.close, exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+// TR-1.7 PR 2 continued: an exercise from the text parts (not one of the first 53) has its steps in both languages.
+test('an exercise from the text parts shows its Lithuanian steps (marked as unread), and the English ones on the button', async ({ page }) => {
+  const line = readFileSync('data/train/katalogas/aprasymai-lt-2.txt', 'utf8').split('\n').find((l) => l.startsWith('Alternate Hammer Curl|'))!;
+  const steps = line.slice(line.indexOf('|') + 1).split('¶').map((x) => x.trim());
+  await page.setViewportSize({ width: 360, height: 740 });
+  await openPicker(page);
+  await openCardOf(page, 'Alternate Hammer Curl', 'Alternate Hammer Curl');
+  const card = page.getByRole('dialog');
+  await expect(card.getByText(`1. ${steps[0]}`)).toBeVisible();
+  await expect(card.getByText(`${steps.length}. ${steps.at(-1)}`)).toBeVisible();
+  await expect(card.getByText(lt.card.stepsMachine)).toBeVisible();
+  await page.screenshot({ path: `${SHOT_DIR}/tr-1.7-nauji-tekstai.png`, fullPage: true });
+  await card.getByRole('button', { name: lt.card.english, exact: true }).click();
+  await expect(card.getByText(/^1\. Stand up with your torso upright/)).toBeVisible();
+  await expect(card.getByText(lt.card.stepsMachine)).toHaveCount(0);
 });
 
 test('a borrowed description says where it is from; a missing one says so', async ({ page }) => {

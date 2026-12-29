@@ -1,0 +1,44 @@
+# TRAIN pratimų tekstų terminai. Formatas: angliškas|lietuviškas (vartoti)|nevartoti (kabliataškiu)|pastaba
+# Vertimo failuose (aprasymai-lt*.txt) tekstas rašomas lietuviškai, antruoju asmeniu vienaskaita liepiamąja nuosaka
+# („atsigulk“, „paimk“, „išspausk“), kaip ir pirmuose 53 tekstuose. Šio failo ir tų tekstų suderinamumą tikrina testas.
+barbell|štanga|gryfas;barbelis;barbell|strypas – „štangos grifas“
+dumbbell|hantelis|dumbelis;dumbbell|daugiskaita „hanteliai“
+kettlebell|svarmuo|kettlebell;girios;svaras|kilm. „svarmens“, įnagis „svarmeniu“
+cable|lynas|kabelis;cable|„lyno rankena“, „lynų treniruoklis“, „apatinis / viršutinis blokas“
+machine|treniruoklis|mašina;machine|„Smito treniruoklis“
+bench|suolas|benčas;bench|„plokščias suolas“, „nuožulnus suolas“
+incline|nuožulnus|inklainas;incline|
+decline|nuožulnus žemyn|deklainas;decline|
+rack|stovai|rekas;rack|„štangos stovai“
+pull-up bar|skersinis|turniketas|
+grip|griebimas|gripas;grip|„viršutinis griebimas“ (delnai nuo savęs), „apatinis griebimas“ (delnai į save), „neutralus griebimas“
+palms|delnai||
+repetition|pakartojimas|repeticija|„kartok“ vietoj „atlik pakartojimą“, kai tinka
+set|serija|setas;seto|
+resistance band|guma|rezistencinė juosta;banda;band|„pasipriešinimo guma“
+foam roller|volas|rolas;foam roller|
+medicine ball|medicininis kamuolys|medbolas;medicine ball|
+exercise ball|gimnastikos kamuolys|fitbolas;exercise ball|
+EZ bar|lenkta (EZ) štanga|ezbaras;EZ baras|
+starting position|pradinė padėtis|starto pozicija;starting position|
+squat|pritūpimas|skvotas;squat|
+deadlift|mirties trauka|deadlift;deadliftas|
+lunge|įtūpstas|lungė;lunge|
+push-up|atsispaudimas|push-up;pushapas|
+pull-up|prisitraukimas|pull-up;pullapas|
+crunch|pilvo lenkimas|crunch;krančas|
+plank|lenta|plank;plankas|
+glutes|sėdmenys|glutai;glutes|
+quadriceps|keturgalvis šlaunies raumuo|kvadricepsas;quads|
+hamstrings|šlaunies užpakalinio paviršiaus raumenys|hamstringai;hamstrings|
+lats|plačiausieji nugaros raumenys|latai;lats|
+core|liemens (korseto) raumenys|koras;core|
+shoulder blades|mentės|menčių kaulai;shoulder blades|
+elbows|alkūnės||
+spine|stuburas||
+breathe in / out|įkvėpk / iškvėpk|inhale;exhale|
+plates|blynai|diskai;plates|„štangos blynai“
+Olympic bar|olimpinė štanga|olimpinis gryfas|
+wrist wraps|riešų raiščiai|wraps|
+ab roller|pilvo ratukas|ab roller|
+balance board|balansavimo lenta|balance board|
