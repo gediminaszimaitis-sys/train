@@ -138,6 +138,34 @@ describe('routines and settings are written only by functions', () => {
   });
 
   describe('train_save_routine', () => {
+    it('a routine may hold cardio (no set count): saved, read back, changed, and refused with a set count', async () => {
+      const RUN = RUNNING;
+      const rid = uuid();
+      const cid = uuid();
+      const r = await saveRoutine(a, routinePayload({ id: rid, exercises: [
+        { id: uuid(), exercise_id: SQUAT, sets: 4 },
+        { id: cid, exercise_id: RUN, sets: null },
+      ] }));
+      assert.equal(r.result, 'saved');
+      const live = await liveExercises(rid);
+      assert.deepEqual(live.map((e) => [e.exercise_id, e.sets]), [[SQUAT, 4], [RUN, null]]);
+      // the same change again is a duplicate, not a second row
+      const same = await saveRoutine(a, routinePayload({ id: rid, change: r.last_change_id, base: 1, exercises: [] }));
+      assert.equal(same.result, 'duplicate');
+      assert.equal((await liveExercises(rid)).length, 2);
+      // a set count on cardio is refused, the routine stays as it was
+      const bad = await call(a, 'train_save_routine', { p: routinePayload({ id: rid, base: 1, exercises: [{ id: cid, exercise_id: RUN, sets: 3 }] }) });
+      assert.ok(bad.error, 'a cardio exercise with sets is refused');
+      assert.deepEqual((await liveExercises(rid)).map((e) => [e.exercise_id, e.sets]), [[SQUAT, 4], [RUN, null]]);
+      assert.equal((await rows('train_routines', { id: rid }))[0].revision, 1);
+      // an empty-string set count is "unknown" too; removing the other exercise works
+      const ok = await saveRoutine(a, routinePayload({ id: rid, base: 1, exercises: [{ id: cid, exercise_id: RUN, sets: '' }] }));
+      assert.equal(ok.result, 'saved');
+      assert.deepEqual((await liveExercises(rid)).map((e) => [e.exercise_id, e.sets]), [[RUN, null]]);
+      // the other user sees none of it
+      assert.deepEqual((await b.client.from('train_routine_exercises').select('id').eq('routine_id', rid)).data, []);
+    });
+
     it('creates a routine with its exercises, in the order sent; unknown sets stay null', async () => {
       const rid = uuid();
       const r = await saveRoutine(a, routinePayload({ id: rid, position: 2, exercises: [
@@ -240,13 +268,13 @@ describe('routines and settings are written only by functions', () => {
       assert.equal((await saveRoutine(a, routinePayload({ id: rid }))).result, 'conflict');
     });
 
-    it('a cardio exercise, another user’s exercise and another user’s routine are refused, and the save is not half done', async () => {
+    it('a cardio exercise WITH a set count, another user’s exercise and another user’s routine are refused, and the save is not half done', async () => {
       const own = uuid();
       assert.equal((await b.client.from('train_exercises').insert({ id: own, user_id: b.id, name_lt: 'B pratimas', kind: 'strength', load_kind: 'external' })).error, null);
       const rid = uuid();
       await saveRoutine(a, routinePayload({ id: rid }));
-      const cardio = await saveRoutine(a, routinePayload({ id: rid, base: 1, name: 'Su kardio', exercises: [{ id: uuid(), exercise_id: RUNNING }] }));
-      assert.ok(cardio.error, 'a cardio exercise cannot be in a routine');
+      const cardio = await saveRoutine(a, routinePayload({ id: rid, base: 1, name: 'Su kardio', exercises: [{ id: uuid(), exercise_id: RUNNING, sets: 3 }] }));
+      assert.ok(cardio.error, 'a cardio exercise cannot have a set count in a routine');
       assert.equal(cardio.error.code, '23514');
       const theirs = await saveRoutine(a, routinePayload({ id: rid, base: 1, name: 'Svetimas', exercises: [{ id: uuid(), exercise_id: own }] }));
       assert.equal(theirs.error?.code, '42501');

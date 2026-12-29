@@ -10,6 +10,7 @@ import { uuidV5 } from '../src/train/domain/uuid-v5';
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL!;
 const admin = createClient(url, process.env.TRAIN_TEST_SUPABASE_SECRET_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
 const password = 'bandymo-slaptazodis-123';
+const RUN = uuidV5('exercise:Running', '6f1f3a52-3c1e-4c2e-9d5b-0a7d4e8b2c11');
 const BENCH = uuidV5('exercise:Bench Press (Barbell)', '6f1f3a52-3c1e-4c2e-9d5b-0a7d4e8b2c11');
 const users: string[] = [];
 
@@ -17,10 +18,12 @@ test.afterAll(async () => {
   for (const id of users) await admin.auth.admin.deleteUser(id);
 });
 
-type Seeded = { email: string; userId: string; owner: SupabaseClient; workoutId: string; setIds: string[]; exId: string };
+type Seeded = { email: string; userId: string; owner: SupabaseClient; workoutId: string; setIds: string[]; exId: string; cardioId: string | null };
 
-/** A user with one finished Hevy-imported workout (two sets) on the server. */
-async function seed(): Promise<Seeded> {
+/** A user with one finished workout (two sets) on the server: Hevy-imported by default; `cardio`: with one cardio record inside it. */
+async function seed(opts: { cardio?: boolean; source?: 'hevy' | 'train' } = {}): Promise<Seeded> {
+  const source = opts.source ?? 'hevy';
+  const cardioId = opts.cardio ? randomUUID() : null;
   const email = `taisymas-${randomUUID().slice(0, 8)}@example.test`;
   const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
   expect(error).toBeNull();
@@ -33,14 +36,14 @@ async function seed(): Promise<Seeded> {
   const saved = await owner.rpc('train_save_workout', {
     p: {
       change_id: randomUUID(), base_revision: null,
-      workout: { id: workoutId, name: 'Fiktyvi taisoma', status: 'done', started_at: '2026-03-10T08:00:00Z', ended_at: '2026-03-10T09:00:00Z', session_rpe: null, note: null, source: 'hevy', external_key: `hevy:${workoutId}`, import_id: null },
+      workout: { id: workoutId, name: 'Fiktyvi taisoma', status: 'done', started_at: '2026-03-10T08:00:00Z', ended_at: '2026-03-10T09:00:00Z', session_rpe: null, note: null, source, external_key: source === 'hevy' ? `hevy:${workoutId}` : null, import_id: null },
       exercises: [{ id: exId, exercise_id: BENCH, position: 0, pain: false, sets: setIds.map((id, i) => ({ id, position: i, set_type: 'normal', weight_kg: 60 + i * 5, reps: 8, rpe: null, completed_at: '2026-03-10T08:10:00Z' })) }],
-      cardio: [],
+      cardio: cardioId ? [{ id: cardioId, exercise_id: RUN, type: 'easy', started_at: '2026-03-10T08:30:00Z', duration_s: 1560, distance_m: 4200.5, avg_hr: 148, max_hr: 171, rpe: 6.5, source, external_key: source === 'hevy' ? `hevy:${workoutId}#c0` : null, import_id: null }] : [],
     },
   });
   expect(saved.error).toBeNull();
   expect(saved.data.result).toBe('saved');
-  return { email, userId: data.user!.id, owner, workoutId, setIds, exId };
+  return { email, userId: data.user!.id, owner, workoutId, setIds, exId, cardioId };
 }
 
 const btn = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
@@ -148,5 +151,56 @@ test('an edit that was begun and not saved is kept and can be dropped; the finis
   expect(await serverWeights(s)).toEqual([60, 65]);
   await btn(page, lt.edit.draftDiscard).click();
   await expect(page.getByText(lt.edit.draftTitle)).toHaveCount(0);
+  await context.close();
+});
+
+const cardioRows = async (s: Seeded) => (await admin.from('train_cardio').select('id,workout_id,exercise_id,duration_s,distance_m,avg_hr,max_hr,rpe,source,external_key,revision,deleted_at').eq('user_id', s.userId)).data ?? [];
+
+for (const source of ['hevy', 'train'] as const) {
+  test(`editing a ${source} workout that has cardio: the cardio is kept (same record, same values), never lost and never doubled, also after a second edit`, async ({ browser }) => {
+    const s = await seed({ cardio: true, source });
+    const before = await cardioRows(s);
+    expect(before).toHaveLength(1);
+    const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
+    const page = await context.newPage();
+    await signIn(page, s.email);
+    for (const [round, weight] of [[1, '62,5'], [2, '64.5']] as const) {
+      await openEditor(page, s);
+      await firstWeight(page).fill(weight);
+      await btn(page, lt.edit.save).click();
+      await expect(page.getByText(lt.edit.savedTitle).first()).toBeVisible();
+      await expect.poll(async () => (await serverRow(s)).revision, { timeout: 20_000 }).toBe(round + 1);
+      const rows = await cardioRows(s);
+      expect(rows, `round ${round}: exactly one cardio row, not doubled`).toHaveLength(1);
+      expect(rows[0].deleted_at, `round ${round}: not removed`).toBeNull();
+      expect(rows[0]).toMatchObject({
+        id: s.cardioId, workout_id: s.workoutId, exercise_id: RUN, duration_s: 1560, avg_hr: 148, max_hr: 171, source,
+        external_key: source === 'hevy' ? `hevy:${s.workoutId}#c0` : null,
+      });
+      expect(Number(rows[0].distance_m)).toBe(4200.5);
+      expect(Number(rows[0].rpe)).toBe(6.5);
+    }
+    await context.close();
+  });
+}
+
+test('editing a workout that has cardio while there is no connection: it waits on the phone with the cardio, then goes once; the cardio is kept', async ({ browser }) => {
+  const s = await seed({ cardio: true });
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 }, serviceWorkers: 'block' });
+  const page = await context.newPage();
+  await signIn(page, s.email);
+  await openEditor(page, s);
+  await expect(firstWeight(page)).toHaveValue('60');
+  await context.setOffline(true);
+  await firstWeight(page).fill('61');
+  await btn(page, lt.edit.save).click();
+  await expect(page.getByText(lt.edit.savedTitle).first()).toBeVisible();
+  expect((await serverRow(s)).revision, 'the server has not seen it yet').toBe(1);
+  expect(await cardioRows(s)).toHaveLength(1);
+  await context.setOffline(false);
+  await expect.poll(async () => (await serverRow(s)).revision, { timeout: 30_000 }).toBe(2);
+  const rows = await cardioRows(s);
+  expect(rows).toHaveLength(1);
+  expect(rows[0]).toMatchObject({ id: s.cardioId, deleted_at: null, duration_s: 1560 });
   await context.close();
 });

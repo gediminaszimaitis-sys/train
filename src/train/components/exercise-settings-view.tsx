@@ -21,6 +21,7 @@ import { trainLt as lt } from '../i18n/lt';
 import { PendingChanges } from './pending-changes';
 import { ReadError } from './read-error';
 import { ExerciseSearch } from './exercise-search';
+import { SavedNotice } from './saved-notice';
 import { TextField } from './text-field';
 import { Btn, Muted } from './ui';
 
@@ -100,6 +101,7 @@ export function ExerciseSettingsView() {
   const queue = useChangeQueue();
   const [open, setOpen] = useState<ExerciseName | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [saved, setSaved] = useState<'saved' | 'replaced' | null>(null);
   const serverRows = res.data?.settings;
   const overlay = useMemo(() => overlaySettings(serverRows ?? [], queue.doc), [serverRows, queue.doc]);
 
@@ -147,8 +149,8 @@ export function ExerciseSettingsView() {
           serverRevision={serverBy.get(open.id)?.revision ?? null}
           onClose={(outcome) => {
             setOpen(null);
-            if (outcome === 'saved') setMessage(lt.queue.savedOnPhone);
-            if (outcome === 'replaced') setMessage(lt.queue.savedOnPhoneReplaced);
+            setMessage(null);
+            setSaved(outcome === 'saved' || outcome === 'replaced' ? outcome : null);
             if (outcome === 'reread') notifyChanged('settings');
           }}
         />
@@ -162,6 +164,7 @@ export function ExerciseSettingsView() {
       {res.saveFailed ? <Muted>{'⚠ ' + lt.hist.saveFailed}</Muted> : null}
       <PendingChanges scope="settings" describe={describe} />
       {message ? <Text accessibilityLiveRegion="polite">{message}</Text> : null}
+      {saved ? <SavedNotice replaced={saved === 'replaced'} mine={(e) => e.kind === 'settings'} /> : null}
       <ExerciseSearch
         items={items}
         label={lt.exset.search}

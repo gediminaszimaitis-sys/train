@@ -7,7 +7,7 @@ import { ScreenState } from '@/components/screen-state';
 import { useTheme } from '@/theme/use-theme';
 import { formatVilniusDateTime, indexNames } from '../domain/history';
 import { inConflict, overlayRoutines, routineChain, type Entry } from '../domain/change-queue';
-import { activeRoutines, archivedRoutines, draftOf, emptyDraft, type Routine, type RoutineDraft, type SavePayload } from '../domain/routines';
+import { activeRoutines, archivedRoutines, draftOf, emptyDraft, isCardioRow, type Routine, type RoutineDraft, type SavePayload } from '../domain/routines';
 import { useChangeQueue } from '../data/change-queue';
 import { notifyChanged } from '../data/data-changed';
 import { loadRoutinesData, type RoutinesData } from '../data/routines-client';
@@ -18,7 +18,11 @@ import { trainLt as lt } from '../i18n/lt';
 import { PendingChanges } from './pending-changes';
 import { ReadError } from './read-error';
 import { RoutineEditor } from './routine-editor';
+import { SavedNotice } from './saved-notice';
 import { Btn, Card, Muted, SectionTitle } from './ui';
+
+/** The queue entries that belong to this screen (the same ones its "waiting" card lists). */
+const isRoutineEntry = (e: Entry): boolean => e.kind === 'routine' || e.kind === 'archive';
 
 type Editing = { draft: RoutineDraft; original: Routine | null; notes: string[]; key: string } | null;
 
@@ -28,6 +32,8 @@ export function RoutinesView() {
   const res = useCachedResource<RoutinesData>('routines', loadRoutinesData);
   const [editing, setEditing] = useState<Editing>(null);
   const [message, setMessage] = useState<string | null>(null);
+  /** After a save: which line to show (it follows the queue, see SavedNotice). */
+  const [saved, setSaved] = useState<'saved' | 'replaced' | null>(null);
   /** A routine made from a workout waits for the list, so that it can be put at the end of it. */
   const [seed, setSeed] = useState<RoutineSeed | null>(null);
   const queue = useChangeQueue();
@@ -58,6 +64,7 @@ export function RoutinesView() {
 
   async function archive(r: Routine, archived: boolean) {
     setMessage(null);
+    setSaved(null);
     const out = await queue.enqueueArchive(r.id, archived, serverRevision(r.id) ?? 0);
     if (out === 'storageFailed') setMessage('⚠ ' + lt.queue.noStorage);
     else if (out === 'blocked') setMessage('⚠ ' + lt.queue.blocked);
@@ -88,8 +95,8 @@ export function RoutinesView() {
           onClose={(outcome) => {
             setEditing(null);
             setSeed(null);
-            if (outcome === 'saved') setMessage(lt.queue.savedOnPhone);
-            if (outcome === 'replaced') setMessage(lt.queue.savedOnPhoneReplaced);
+            setMessage(null);
+            setSaved(outcome === 'saved' || outcome === 'replaced' ? outcome : null);
             if (outcome === 'reread') notifyChanged('routines');
           }}
         />
@@ -142,7 +149,7 @@ export function RoutinesView() {
       <Muted>{lt.rout.exercises(r.exercises.length)}</Muted>
       {overlay.waiting.has(r.id) ? <Muted>{'⏳ ' + lt.queue.waitingBadge}</Muted> : null}
       {r.exercises.map((e) => (
-        <Text key={e.id} style={{ color: colors.text }}>{`${shownNames.get(e.exercise_id)?.name ?? lt.hist.unknownExercise} · ${lt.rout.sets(e.sets)}`}</Text>
+        <Text key={e.id} style={{ color: colors.text }}>{`${shownNames.get(e.exercise_id)?.name ?? lt.hist.unknownExercise} · ${isCardioRow(names, e.exercise_id) ? lt.rout.cardioTag : lt.rout.sets(e.sets)}`}</Text>
       ))}
       <View style={styles.row}>
         {isArchived ? (
@@ -165,6 +172,7 @@ export function RoutinesView() {
       {res.saveFailed ? <Muted>{'⚠ ' + lt.hist.saveFailed}</Muted> : null}
       <PendingChanges scope="routines" describe={describe} />
       {message ? <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>{message}</Text> : null}
+      {saved ? <SavedNotice replaced={saved === 'replaced'} mine={isRoutineEntry} /> : null}
       <Btn label={lt.rout.create} icon="add" variant="primary" size={56} disabled={!can} onPress={() => setEditing({ draft: emptyDraft(nextPosition), original: null, notes: [], key: 'new' + Date.now() })} />
       {active.length === 0 ? <ScreenState kind="empty" title={lt.rout.emptyTitle} hint={lt.rout.emptyHint} /> : active.map((r) => row(r, false))}
       {archived.length > 0 ? (

@@ -141,6 +141,10 @@ Abu praėjo perleidus tik nepraėjusį CI darbą; kodo dėl jų nekeista, laiko 
 
 **Sprendimo taškas – perėjimas.** Dvi savaites Hevy laikomas tik atsargai. Pereinama, kai bent 6 treniruotės iš eilės užregistruotos TRAIN be prarastos serijos. Tada paskutinį kartą importuojamas Hevy failas.
 
+### [~] TR-1.9 Kardio rutinose ir vykstančioje treniruotėje (savininko sprendimas 2026-12-16 „kardio registruojamas kartu su jėga“)
+- **PR 1 (kodas ir testai baigti, laukia sujungimo ir migracijos):** rutinoje leidžiamas kardio pratimas (be serijų skaičiaus, žyma „Kardio“, pasirinkime atskira žyma „Kardio“); „Sukurti rutiną iš treniruotės“ perkelia ir kardio; migracija `20261229160000_train_routine_cardio` (jums: `.dashboard.sql` ir `.check.sql`); tekstas po rutinos išsaugojimo pagal tikrą būseną (be ryšio / siunčiama / išsiųsta); testai: taisant baigtą treniruotę su kardio (Hevy ir TRAIN) kardio neprarandamas ir nedubliuojamas.
+- **PR 2 (dar nepradėta):** kardio kortelė vykstančioje treniruotėje, siunčiama kartu su treniruote; rutinos kardio sukuria kortelę; įspėjimas pabaigoje. Iki PR 2 rutina su kardio pradeda treniruotę be kardio kortelės.
+
 ## 2 etapas. Patarėjas
 
 ### [~] TR-1.8 Raumenų schema (K8, vietoj nuotraukų)

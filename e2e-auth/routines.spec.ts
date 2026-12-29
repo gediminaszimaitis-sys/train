@@ -32,7 +32,7 @@ const BENCH_NAME = 'Štangos spaudimas gulint';
 // A change is written on the phone first (the message), then sent by the queue (the waiting card disappears).
 const sentAll = (page: Page) => expect(page.getByText(/Laukia išsiuntimo/)).toHaveCount(0, { timeout: 20_000 });
 const savedAndSent = async (page: Page) => {
-  await expect(page.getByText(/^Išsaugota telefone/)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/^(✓ )?Išsaugota (telefone|ir išsiųsta)/)).toBeVisible({ timeout: 15_000 });
   await sentAll(page);
 };
 const btn = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
@@ -114,7 +114,9 @@ test('a routine from a done workout: reorder, set count, rename, archive, restor
 
   // the editor opens with the workout's exercises; nothing is saved yet, and what was left out is said
   await expect(page.getByText(lt.rout.fromWorkoutNote)).toBeVisible();
-  await expect(page.getByText(lt.rout.skippedCardio('Bėgimas'))).toBeVisible();
+  await expect(page.getByText(`3. Bėgimas`)).toBeVisible(); // cardio comes along, after the lifting exercises
+  await expect(page.getByRole('group', { name: 'Bėgimas', exact: true }).getByText(lt.rout.cardioTag, { exact: true })).toBeVisible(); // the "Kardio" tag instead of a set count
+  await expect(btn(page, `${lt.rout.plus}: Bėgimas`)).toHaveCount(0); // no set count to change
   await expect(page.getByText(lt.rout.warmupOnly(BENCH_NAME))).toBeVisible();
   expect(await serverRoutines()).toHaveLength(0);
   const name = page.getByRole('textbox', { name: lt.rout.nameLabel, exact: true });
@@ -131,7 +133,7 @@ test('a routine from a done workout: reorder, set count, rename, archive, restor
   await expect(page.getByRole('group', { name: 'Kojų A', exact: true }).last()).toBeVisible();
   let rows = await serverRoutines();
   expect(rows).toHaveLength(1);
-  expect(rows[0].exercises.map((e) => [e.exercise_id, e.sets])).toEqual([[SQUAT, 3], [BENCH, null]]);
+  expect(rows[0].exercises.map((e) => [e.exercise_id, e.sets])).toEqual([[SQUAT, 3], [BENCH, null], [RUNNING, null]]);
   await shot(page, 'sarasas');
 
   // order, set count, name
@@ -145,7 +147,7 @@ test('a routine from a done workout: reorder, set count, rename, archive, restor
   rows = await serverRoutines();
   expect(rows[0].name).toBe('Kojų B');
   expect(rows[0].revision).toBe(2);
-  expect(rows[0].exercises.map((e) => [e.exercise_id, e.sets])).toEqual([[BENCH, null], [SQUAT, 4]]);
+  expect(rows[0].exercises.map((e) => [e.exercise_id, e.sets])).toEqual([[BENCH, null], [SQUAT, 4], [RUNNING, null]]);
 
   // archive and restore
   await btn(page, `${lt.rout.archive}: Kojų B`).click();
@@ -162,6 +164,7 @@ test('a routine from a done workout: reorder, set count, rename, archive, restor
   await expect(page.getByRole('group', { name: 'Kojų B', exact: true }).last()).toBeVisible();
   const lines = await page.getByText(/ · (\d+ serij(a|os|ų)|serijų skaičius nenurodytas)$/).allTextContents();
   expect(lines).toEqual([`${BENCH_NAME} · ${lt.rout.sets(null)}`, `${SQUAT_NAME} · ${lt.rout.sets(4)}`]);
+  await expect(page.getByText('Bėgimas · ' + lt.rout.cardioTag)).toBeVisible();
   await expect(btn(page, `${lt.rout.edit}: Kojų B`)).toBeEnabled();
   // Šiandien shows the real routine, and starting from it is not offered
   await page.getByRole('tab', { name: lt.tabs.today }).click();
@@ -189,7 +192,7 @@ test('the answer is lost after saving: nothing is lost, the next change goes aft
   });
   await btn(page, lt.rout.save).click();
   // on the phone at once; the answer did not come, so it still waits
-  await expect(page.getByText(lt.queue.savedOnPhone)).toBeVisible();
+  await expect(page.getByText(lt.queue.savedSending)).toBeVisible();
   await expect(page.getByText(lt.queue.waitingTitle(1)).first()).toBeVisible();
   await expect.poll(async () => (await serverRoutines()).filter((r) => r.name === 'Nauja').length).toBe(1); // it was written
   await expect(page.getByText(lt.rout.conflictTitle)).toHaveCount(0); // never a conflict with itself
@@ -200,7 +203,7 @@ test('the answer is lost after saving: nothing is lost, the next change goes aft
   await btn(page, `${lt.rout.edit}: Nauja`).click();
   await page.getByRole('textbox', { name: lt.rout.nameLabel, exact: true }).fill('Nauja 2');
   await btn(page, lt.rout.save).click();
-  await expect(page.getByText(lt.queue.savedOnPhone)).toBeVisible(); // not "replaced": the first was already sent
+  await expect(page.getByText(lt.queue.savedSending)).toBeVisible(); // not "replaced": the first was already sent
   await sentAll(page);
   await expect(page.getByText(lt.rout.conflictTitle)).toHaveCount(0);
   await expect.poll(async () => (await serverRoutines()).filter((r) => r.name.startsWith('Nauja')).map((r) => r.name)).toEqual(['Nauja 2']);
@@ -412,7 +415,7 @@ test('offline: routines and settings come from the phone and CAN be changed: the
     await btn(page, `${lt.rout.edit}: Be ryšio 1`).click();
     await field(page, lt.rout.nameLabel).fill('Be ryšio 2');
     await btn(page, lt.rout.save).click();
-    await expect(page.getByText(lt.queue.savedOnPhoneReplaced)).toBeVisible();
+    await expect(page.getByText(lt.queue.savedOnPhone + lt.queue.savedReplacedSuffix)).toBeVisible();
     await expect(page.getByText(lt.queue.waitingTitle(1)).first()).toBeVisible(); // still ONE waiting change
     await assertFits(page, 44);
     await shot(page, 'be-rysio-laukia');
@@ -566,7 +569,7 @@ test('exercise settings: after a lost answer the next change goes after it; each
   });
   await field(page, lt.exset.restLabel).fill('120');
   await btn(page, lt.exset.save).click();
-  await expect(page.getByText(lt.queue.savedOnPhone)).toBeVisible();
+  await expect(page.getByText(lt.queue.savedSending)).toBeVisible();
   await expect(page.getByText(lt.queue.waitingTitle(1)).first()).toBeVisible(); // the answer did not come
   await expect.poll(async () => (await admin.from('train_exercise_settings').select('rest_s').eq('user_id', userId).eq('exercise_id', BENCH).single()).data?.rest_s).toBe(120);
   await expect(page.getByText(lt.exset.conflictTitle)).toHaveCount(0);
@@ -577,7 +580,7 @@ test('exercise settings: after a lost answer the next change goes after it; each
   await expect(field(page, lt.exset.restLabel)).toHaveValue('120'); // the phone shows what was typed
   await field(page, lt.exset.restLabel).fill('150');
   await btn(page, lt.exset.save).click();
-  await expect(page.getByText(lt.queue.savedOnPhone)).toBeVisible();
+  await expect(page.getByText(lt.queue.savedSending)).toBeVisible();
   await sentAll(page);
   const row = (await admin.from('train_exercise_settings').select('rest_s,revision').eq('user_id', userId).eq('exercise_id', BENCH).single()).data;
   expect(row).toMatchObject({ rest_s: 150, revision: 2 }); // the 120 was written once, the 150 once
@@ -598,7 +601,7 @@ test('saving is at once on the phone even when the server is slow; the server ge
   });
   await btn(page, lt.rout.save).click();
   // the editor is closed and the owner can go on, while the server is still answering
-  await expect(page.getByText(lt.queue.savedOnPhone)).toBeVisible({ timeout: 2000 });
+  await expect(page.getByText(lt.queue.savedSending)).toBeVisible({ timeout: 2000 });
   await expect(page.getByText(lt.queue.waitingTitle(1)).first()).toBeVisible();
   await expect(btn(page, lt.rout.create)).toBeEnabled();
   await sentAll(page);
@@ -616,7 +619,7 @@ test('saving is at once on the phone even when the server is slow; the server ge
   });
   await field(page, lt.exset.restLabel).fill('100');
   await btn(page, lt.exset.save).click();
-  await expect(page.getByText(lt.queue.savedOnPhone).last()).toBeVisible({ timeout: 2000 });
+  await expect(page.getByText(lt.queue.savedSending).last()).toBeVisible({ timeout: 2000 });
   await expect.poll(async () => (await admin.from('train_exercise_settings').select('rest_s').eq('user_id', userId).eq('exercise_id', SQUAT).maybeSingle()).data?.rest_s, { timeout: 20_000 }).toBe(100);
   await sentAll(page);
 });
@@ -632,7 +635,7 @@ test('no answer within 15 seconds: the change stays on the phone as sent, and is
   await btn(page, SQUAT_NAME).click();
   const release = await heldRoute(page, /\/rpc\/train_save_routine/);
   await btn(page, lt.rout.save).click();
-  await expect(page.getByText(lt.queue.savedOnPhone)).toBeVisible();
+  await expect(page.getByText(lt.queue.savedSending)).toBeVisible();
   await expect(page.getByText(lt.queue.sending)).toBeVisible();
   // no answer: after 15 s the send is given up for now, the change keeps waiting (the server did write it), and it is sent
   // again by itself; the server says "duplicate", so there is still one routine
@@ -797,9 +800,44 @@ test('a change whose answer was lost is already on the phone: leaving the editor
     } else await route.continue();
   });
   await btn(page, lt.rout.save).click();
-  await expect(page.getByText(lt.queue.savedOnPhone)).toBeVisible();
+  await expect(page.getByText(lt.queue.savedSending)).toBeVisible();
   await expect(page.getByText(lt.leave.title)).toHaveCount(0); // the editor closed by itself
   await expect(page.getByRole('group', { name: 'Išėjimas', exact: true }).last()).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(/Laukia išsiuntimo/)).toHaveCount(0, { timeout: 40_000 }); // sent again by itself
   expect((await serverRoutines()).filter((r) => r.name === 'Išėjimas')).toHaveLength(1);
+});
+
+test('cardio in a routine: the "Kardio" filter, no set count, saved on the server with sets null; the line after saving is "sent", not "will be sent"', async ({ page }) => {
+  await signIn(page);
+  await openRoutines(page);
+  await btn(page, lt.rout.create).click();
+  await field(page, lt.rout.nameLabel).fill('Su kardio');
+  await btn(page, lt.rout.addExercise).click();
+  // strength first, then cardio through the filter
+  await field(page, lt.rout.pickSearch).fill('stangos spaudimas gulint');
+  await btn(page, BENCH_NAME).click();
+  await btn(page, lt.rout.addExercise).click();
+  await field(page, lt.rout.pickSearch).fill('begimas');
+  await expect(page.getByText(lt.rout.pickNone)).toBeVisible(); // cardio is hidden until it is asked for
+  await btn(page, lt.rout.cardioFilter).click();
+  await expect(btn(page, lt.rout.cardioFilter)).toHaveAttribute('aria-pressed', 'true');
+  await assertFits(page, 44);
+  await shot(page, 'kardio-pasirinkimas');
+  await btn(page, 'Bėgimas').first().click();
+  // the cardio row has the tag and no set buttons
+  await expect(page.getByText(`2. Bėgimas`)).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Bėgimas', exact: true }).getByText(lt.rout.cardioTag, { exact: true })).toBeVisible();
+  await expect(btn(page, `${lt.rout.plus}: Bėgimas`)).toHaveCount(0);
+  await expect(btn(page, `${lt.rout.plus}: ${BENCH_NAME}`)).toBeVisible();
+  await assertFits(page, 44);
+  await shot(page, 'kardio-rutina');
+  await btn(page, lt.rout.save).click();
+
+  // online: once it has been sent the line says so, and the offline wording is gone
+  await expect(page.getByText(lt.queue.savedSent)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(lt.queue.savedOnPhone)).toHaveCount(0);
+  await sentAll(page);
+  const row = (await serverRoutines()).find((r) => r.name === 'Su kardio')!;
+  expect(row.exercises.map((e) => [e.exercise_id, e.sets])).toEqual([[BENCH, null], [RUNNING, null]]);
+  await expect(page.getByText('Bėgimas · ' + lt.rout.cardioTag).first()).toBeVisible();
 });

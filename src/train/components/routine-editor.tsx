@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '@/theme/use-theme';
 import type { ExerciseName, NameIndex } from '../domain/history';
 import {
-  addExercise, changeSets, exerciseOptions, isChanged, moveExercise, problemOf, removeExercise,
+  addExercise, changeSets, exerciseOptions, isCardioRow, isChanged, moveExercise, problemOf, removeExercise,
   type Routine, type RoutineDraft,
 } from '../domain/routines';
 import type { CloseOutcome } from '../domain/save-flow';
@@ -72,6 +72,7 @@ export function RoutineEditor({
         <ExerciseSearch
           items={exerciseOptions(names)}
           label={lt.rout.pickSearch}
+          cardioFilter
           noneText={lt.rout.pickNone}
           render={(e: ExerciseName, n) => (
             <Btn label={n.sub ? `${n.main}\n${n.sub}` : n.main} accessibilityLabel={n.main} size={48} onPress={() => { setDraft(addExercise(draft, e.id)); setPicking(false); }} />
@@ -100,11 +101,15 @@ export function RoutineEditor({
               <Btn label="↓" accessibilityLabel={`${lt.rout.down}: ${name}`} disabled={busy || i === draft.exercises.length - 1} onPress={() => setDraft(moveExercise(draft, i, 1))} />
               <Btn label={lt.rout.remove} accessibilityLabel={`${lt.rout.remove}: ${name}`} disabled={busy} onPress={() => setDraft(removeExercise(draft, i))} grow />
             </View>
-            <View style={styles.row}>
-              <Btn label="−" accessibilityLabel={`${lt.rout.minus}: ${name}`} disabled={busy} onPress={() => setDraft(changeSets(draft, i, -1))} />
-              <Text accessibilityLiveRegion="polite" style={[styles.value, { color: colors.text }]}>{lt.rout.sets(e.sets)}</Text>
-              <Btn label="+" accessibilityLabel={`${lt.rout.plus}: ${name}`} disabled={busy} onPress={() => setDraft(changeSets(draft, i, 1))} />
-            </View>
+            {isCardioRow(names, e.exerciseId) ? (
+              <Text style={[styles.value, { color: colors.text }]}>{lt.rout.cardioTag}</Text>
+            ) : (
+              <View style={styles.row}>
+                <Btn label="−" accessibilityLabel={`${lt.rout.minus}: ${name}`} disabled={busy} onPress={() => setDraft(changeSets(draft, i, -1))} />
+                <Text accessibilityLiveRegion="polite" style={[styles.value, { color: colors.text }]}>{lt.rout.sets(e.sets)}</Text>
+                <Btn label="+" accessibilityLabel={`${lt.rout.plus}: ${name}`} disabled={busy} onPress={() => setDraft(changeSets(draft, i, 1))} />
+              </View>
+            )}
           </Card>
         );
       })}

@@ -121,18 +121,16 @@ export const addExercise = (d: RoutineDraft, exerciseId: string): RoutineDraft =
 
 // ------------------------------------------------------------------------------------------------ from a done workout
 
-export type SkippedCardio = { exerciseId: string; name: string };
 export type FromWorkout = {
   draft: RoutineDraft;
-  /** Cardio inside the workout: a routine cannot hold it, so it was left out, and the owner is told what. */
-  skippedCardio: SkippedCardio[];
   /** Exercises that had only warm-up sets: their set count is left empty (not 0). */
   warmupOnly: string[];
 };
 
 /**
  * A routine from a done workout: the same exercises in the same order with their supersets, and the number of working
- * (not warm-up) sets. Weights are not copied. The name is the workout's, to be changed before saving.
+ * (not warm-up) sets. Cardio of the workout comes after them, once per record, without a set count. Weights are not copied.
+ * The name is the workout's, to be changed before saving.
  */
 export function routineFromWorkout(w: WorkoutDetail, names: NameIndex, position: number): FromWorkout {
   const warmupOnly: string[] = [];
@@ -141,12 +139,17 @@ export function routineFromWorkout(w: WorkoutDetail, names: NameIndex, position:
     if (working === 0) warmupOnly.push(names.get(e.exercise_id)?.name ?? '');
     return { id: newId(), exerciseId: e.exercise_id, sets: working === 0 ? null : Math.min(MAX_SETS, working), supersetGroup: e.superset_group, note: null };
   });
-  const draft: RoutineDraft = { ...emptyDraft(position), name: w.name?.trim() || '', exercises };
-  return { draft, skippedCardio: w.cardio.map((c) => ({ exerciseId: c.exercise_id, name: names.get(c.exercise_id)?.name ?? '' })), warmupOnly };
+  const cardio: DraftExercise[] = w.cardio.map((c) => ({ id: newId(), exerciseId: c.exercise_id, sets: null, supersetGroup: null, note: null }));
+  const draft: RoutineDraft = { ...emptyDraft(position), name: w.name?.trim() || '', exercises: [...exercises, ...cardio] };
+  return { draft, warmupOnly };
 }
 
 // ------------------------------------------------------------------------------------------------ picking an exercise
 
+/** A routine may hold any exercise, cardio included (cardio without a set count). */
 export function exerciseOptions(names: NameIndex): ExerciseName[] {
-  return [...names.values()].filter((e) => e.kind !== 'cardio').sort((a, b) => a.name.localeCompare(b.name, 'lt'));
+  return [...names.values()].sort((a, b) => a.name.localeCompare(b.name, 'lt'));
 }
+
+/** Cardio has no sets: a routine row of it shows the "Kardio" tag instead of a set count. */
+export const isCardioRow = (names: NameIndex, exerciseId: string): boolean => names.get(exerciseId)?.kind === 'cardio';

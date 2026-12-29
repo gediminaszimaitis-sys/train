@@ -235,7 +235,6 @@ export function HistoryDetail({ row, names, onBack }: { row: HistoryRow; names: 
             // Nothing is saved here: the routines screen opens it for editing (name, exercises) first.
             const made = routineFromWorkout(d, names, 0);
             const notes: string[] = [lt.rout.fromWorkoutNote];
-            if (made.skippedCardio.length > 0) notes.push(lt.rout.skippedCardio(made.skippedCardio.map((c) => c.name || lt.hist.unknownExercise).join(', ')));
             if (made.warmupOnly.length > 0) notes.push(lt.rout.warmupOnly(made.warmupOnly.join(', ')));
             setRoutineSeed({ draft: made.draft, notes });
             router.navigate('/train/rutinos');
