@@ -80,6 +80,7 @@ Sukurti:
 - Poilsio pabaigoje paleisti garsą, kai ekranas atrakintas. Užrakintame telefone signalo nežadėti (iOS 27.2.1 jo neleido); po atrakinimo laikmatis rodo teisingą laiką (pagal pabaigos laiką).
 - Paskutinių serijų skaičiai: `train_last_sets` atsisiunčiami iš anksto visiems savininko pratimams (veikia be ryšio ir pakeitus pratimą); dar neišsiųsta vietinė treniruotė laikoma naujesne už serverio.
 - Bandymai: saugyklos ir dviejų langų bandymai vykdomi Chromium ir WebKit (WebKit – tik GitHub CI); privalomas bandymas „programa uždaroma iškart po varnelės – serija išlieka“.
+- **Žinoma smulkmena (neištirta, tik užrašyta):** retai (apie 5 iš ~2400 bandymo bėgimų, daugiausia apkrautoje mašinoje) paspaudus „Į šiandien“ po treniruotės ekranas jau rodo „Šiandien“ su neišsiųstų sąrašu, bet naršyklės adresas dar 5 s lieka `/train/treniruote`. Duomenys saugūs. Nežinoma, ar tai Expo Router adreso atnaujinimo vėlavimas, ar programos klaida; prieš taisant reikia bandymo, kuris tai atkartotų (`workout-live.spec.ts` „finished with no connection“, eilutė su `toHaveURL(/\/train$/)`).
 - **Baigta, kai:** visa treniruotė atlikta tik TRAIN, o programą uždarius įpusėjus viskas išlieka.
 
 ### [ ] TR-1.5 Darbas be interneto ir sinchronizavimas (L7) — kodas ir testai baigti, **laukia savininko bandymo telefone** (`TR-1.5-telefono-bandymas.md`, A ir B dalys)

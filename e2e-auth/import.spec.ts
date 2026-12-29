@@ -8,6 +8,11 @@ import { expect, test, type Page } from '@playwright/test';
 import { trainLt as lt } from '../src/train/i18n/lt';
 import { assertFits, SHOT_DIR } from '../e2e/helpers';
 
+// The "no connection" of these tests is `page.route(...abort)`. Playwright's routes do not see the requests of a page that the service worker has
+// taken over (found with test Nr. 6), so the service worker is not allowed here unless a test needs it (offline start): those contexts say
+// `serviceWorkers: 'allow'` and first wait until the service worker has settled.
+test.use({ serviceWorkers: 'block' });
+
 // Hevy import against LOCAL Supabase, in a real browser, with the fictional file only.
 const admin = createClient(process.env.EXPO_PUBLIC_SUPABASE_URL!, process.env.TRAIN_TEST_SUPABASE_SECRET_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
 const email = `importas-${randomUUID().slice(0, 8)}@example.test`;

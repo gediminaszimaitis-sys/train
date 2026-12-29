@@ -7,6 +7,11 @@ import { trainLt as lt } from '../src/train/i18n/lt';
 import { uuidV5 } from '../src/train/domain/uuid-v5';
 import { assertFits, SHOT_DIR } from '../e2e/helpers';
 
+// The "no connection" of these tests is `page.route(...abort)`. Playwright's routes do not see the requests of a page that the service worker has
+// taken over (found with test Nr. 6), so the service worker is not allowed here unless a test needs it (offline start): those contexts say
+// `serviceWorkers: 'allow'` and first wait until the service worker has settled.
+test.use({ serviceWorkers: 'block' });
+
 // TR-1.4 PR 3: a Hevy workout that overlaps a TRAIN workout (on the server, or finished on this phone and not sent)
 // is left out unless the owner chooses it. Local Supabase, fictional data only.
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL!;
@@ -87,6 +92,8 @@ test('a Hevy workout that overlaps a TRAIN one (server or still on the phone) is
     await expect(page.getByText('Serija 1.1: ✓')).toBeVisible();
     await btn(page, lt.harness.finish).click();
     await expect(btn(page, lt.harness.start)).toBeVisible();
+    // proof that it really is only on the phone: the server has just the two it was given
+    expect((await admin.from('train_workouts').select('id').eq('user_id', userId).eq('source', 'train')).data).toHaveLength(2);
     const now = new Date();
     const around = (m: number) => vilnius(new Date(now.getTime() + m * 60_000));
 

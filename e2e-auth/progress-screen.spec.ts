@@ -8,6 +8,11 @@ import { trainLt as lt } from '../src/train/i18n/lt';
 import { assertFits, SHOT_DIR } from '../e2e/helpers';
 import { WEEK_COLORS } from '../src/train/domain/muscle-figure';
 
+// The "no connection" of these tests is `page.route(...abort)`. Playwright's routes do not see the requests of a page that the service worker has
+// taken over (found with test Nr. 6), so the service worker is not allowed here unless a test needs it (offline start): those contexts say
+// `serviceWorkers: 'allow'` and first wait until the service worker has settled.
+test.use({ serviceWorkers: 'block' });
+
 // TR-2.1 PR 2 (T1): the exercise progress screen against LOCAL Supabase, in a real browser at 360 px, with fictional data only.
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL!;
 const admin = createClient(url, process.env.TRAIN_TEST_SUPABASE_SECRET_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -150,7 +155,7 @@ test('no connection and no copy on the phone: it says so and offers to try again
 });
 
 async function installOffline(browser: Browser, email: string, scheme: 'light' | 'dark' = 'light') {
-  const context = await browser.newContext({ viewport: { width: 360, height: 740 }, colorScheme: scheme });
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 }, colorScheme: scheme, serviceWorkers: 'allow' }); // the phone opens the app offline from the service worker
   const page = await context.newPage();
   await signIn(page, email);
   await page.evaluate(() => navigator.serviceWorker.ready);
