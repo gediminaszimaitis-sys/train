@@ -181,8 +181,8 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
-async function openSignedIn(browser: Browser, u: (typeof users)[number]) {
-  const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
+async function openSignedIn(browser: Browser, u: (typeof users)[number], options: { serviceWorkers?: 'block' } = {}) {
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 }, ...options });
   const page = await context.newPage();
   await signIn(page, u);
   return { context, page };
@@ -251,7 +251,11 @@ test('finished with no connection: it waits on the phone and is sent exactly onc
   test.setTimeout(120_000);
   const u = await makeUser();
   await seedRoutine(u);
-  const { context, page } = await openSignedIn(browser, u);
+  // The "no connection" here is `page.route(...abort)`. Playwright's routes do not see requests of a page that the service worker has just
+  // taken over (it does so about a second after the first load, and later on a slow machine): the save then went through to the server,
+  // the phone's copy was removed as it should be, and the test waited for an unsent list that rightly never came (about 1 run in 10-20).
+  // This test is about the phone's copy, not about offline start, so no service worker is allowed here.
+  const { context, page } = await openSignedIn(browser, u, { serviceWorkers: 'block' });
   try {
     await startRoutine(page);
     await page.route('**/rest/v1/rpc/train_save_workout', (route) => route.abort('connectionreset'));
