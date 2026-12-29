@@ -233,12 +233,13 @@ describe('TRAIN data model (local)', () => {
       assert.equal((await saved(a, payload({ exercises: [{ id: uuid(), exercise_id: own, sets: [] }, { id: uuid(), exercise_id: SQUAT, sets: [] }] }))).result, 'saved');
     });
 
-    it('a cardio exercise is not a lifting exercise, and a strength exercise is not cardio', async () => {
+    it('a cardio exercise is not a workout lifting exercise, and a strength exercise is not cardio (a routine may hold cardio since 20261229160000: see test-db-history)', async () => {
       assert.ok((await save(a, payload({ exercises: [{ id: uuid(), exercise_id: RUNNING, sets: [] }] }))).error);
       assert.ok((await save(a, payload({ cardio: [{ id: uuid(), exercise_id: BENCH, started_at: '2026-12-14T07:00:00Z' }] }))).error);
       const routine = uuid();
       assert.equal((await routineSave(a, { id: routine, name: 'Kita' })).error, null);
-      assert.ok((await routineSave(a, { id: routine, name: 'Kita', base: 1, exercises: [{ id: uuid(), exercise_id: RUNNING }] })).error);
+      // a routine takes cardio only without a set count (20261229160000)
+      assert.ok((await routineSave(a, { id: routine, name: 'Kita', base: 1, exercises: [{ id: uuid(), exercise_id: RUNNING, sets: 3 }] })).error);
     });
   });
 

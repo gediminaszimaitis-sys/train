@@ -19,7 +19,7 @@ const PAGE = 30;
  * Only 30 buttons are drawn at a time ("show more" adds the next 30), so the list stays as quick with 900 exercises as
  * with 60. Stretching and cardio are hidden until "show all" is chosen.
  */
-export function ExerciseSearch({ items, label, noneText, render, hint, between, showAllFirst = false }: {
+export function ExerciseSearch({ items, label, noneText, render, hint, between, showAllFirst = false, cardioFilter = false }: {
   items: ExerciseName[];
   label: string;
   noneText: string;
@@ -29,6 +29,8 @@ export function ExerciseSearch({ items, label, noneText, render, hint, between, 
   between?: ReactNode;
   /** Nothing is hidden at first (the Hevy mapping must reach cardio and stretching too). */
   showAllFirst?: boolean;
+  /** Adds a "Kardio" chip that leaves only cardio exercises (cardio is otherwise hidden until "show all"). */
+  cardioFilter?: boolean;
 }) {
   const { nameLang } = usePrefs();
   const order = useExerciseOrder();
@@ -36,13 +38,15 @@ export function ExerciseSearch({ items, label, noneText, render, hint, between, 
   const [query, setQuery] = useState('');
   const [shown, setShown] = useState(PAGE);
   const [showAll, setShowAll] = useState(showAllFirst);
-  const index = useMemo(() => buildSearchIndex(items, nameLang), [items, nameLang]);
+  const [onlyCardio, setOnlyCardio] = useState(false);
+  const listed = useMemo(() => (onlyCardio ? items.filter((e) => e.kind === 'cardio') : items), [items, onlyCardio]);
+  const index = useMemo(() => buildSearchIndex(listed, nameLang), [listed, nameLang]);
   // the text to search is made a moment after the list is drawn, not while it opens
   useEffect(() => {
     const t = setTimeout(() => ensureSearchText(index), 100);
     return () => clearTimeout(t);
   }, [index]);
-  const { found, hidden } = useMemo(() => searchNames(index, query, showAll, order), [index, query, showAll, order]);
+  const { found, hidden } = useMemo(() => searchNames(index, query, showAll || onlyCardio, order), [index, query, showAll, onlyCardio, order]);
   return (
     <View style={styles.gap}>
       <TextField label={label} value={query} onChange={(q) => { setQuery(q); setShown(PAGE); }} />
@@ -51,7 +55,8 @@ export function ExerciseSearch({ items, label, noneText, render, hint, between, 
       {found.length === 0 ? <Muted>{noneText}</Muted> : null}
       {found.slice(0, shown).map((e) => <Row key={e.item.id} entry={e} render={render} onCard={card.openCard} />)}
       {found.length > shown ? <Btn label={lt.hist.showMore(Math.min(PAGE, found.length - shown))} onPress={() => setShown(shown + PAGE)} /> : null}
-      {hidden > 0 && !showAll ? <Muted>{lt.hist.hiddenMatches(hidden)}</Muted> : null}
+      {hidden > 0 && !showAll && !onlyCardio ? <Muted>{lt.hist.hiddenMatches(hidden)}</Muted> : null}
+      {cardioFilter ? <Chip label={lt.rout.cardioFilter} selected={onlyCardio} onPress={() => { setOnlyCardio(!onlyCardio); setShown(PAGE); }} /> : null}
       <Chip label={showAll ? lt.hist.hideSome : lt.hist.showAll} selected={showAll} onPress={() => { setShowAll(!showAll); setShown(PAGE); }} />
     </View>
   );

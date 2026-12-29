@@ -2,10 +2,10 @@ import { describeError } from '../domain/db-error';
 import { FIELDS, isChanged as settingsChanged, parseDraft, resetDraft, settingsDraft, toPayload as settingsPayload, type SettingsRow } from '../domain/exercise-settings';
 import { indexNames, type NameIndex, type WorkoutDetail } from '../domain/history';
 import {
-  addExercise, assembleRoutines, changeSets, draftOf, emptyDraft, isChanged, moveExercise, problemOf, removeExercise, routineFromWorkout, sameContent, toPayload,
+  addExercise, assembleRoutines, exerciseOptions, isCardioRow, changeSets, draftOf, emptyDraft, isChanged, moveExercise, problemOf, removeExercise, routineFromWorkout, sameContent, toPayload,
   type Routine,
 } from '../domain/routines';
-import { runSave, type SaveResult } from '../domain/save-flow';
+import { runSave, savedNotice, type SaveResult } from '../domain/save-flow';
 
 const names: NameIndex = indexNames([
   { id: 'sq', name: 'Pritūpimai', kind: 'strength', loadKind: 'external', stepKg: 2.5, aliases: [] },
@@ -30,7 +30,7 @@ describe('a routine from a done workout', () => {
   it('keeps the exercises in order with the number of working sets, and the supersets; no weights, no notes', () => {
     expect(made.draft.name).toBe('Kojų diena');
     expect(made.draft.position).toBe(3);
-    expect(made.draft.exercises.map((e) => [e.exerciseId, e.sets, e.supersetGroup, e.note])).toEqual([['sq', 3, 1, null], ['bp', null, null, null]]);
+    expect(made.draft.exercises.map((e) => [e.exerciseId, e.sets, e.supersetGroup, e.note])).toEqual([['sq', 3, 1, null], ['bp', null, null, null], ['run', null, null, null]]);
     expect(made.draft.baseRevision).toBeNull();
   });
 
@@ -40,9 +40,23 @@ describe('a routine from a done workout', () => {
     expect(toPayload(made.draft).exercises[1].sets).toBeNull();
   });
 
-  it('cardio is left out and named', () => {
-    expect(made.skippedCardio).toEqual([{ exerciseId: 'run', name: 'Bėgimas' }]);
-    expect(made.draft.exercises.some((e) => e.exerciseId === 'run')).toBe(false);
+  it('cardio comes after the lifting exercises, without a set count (null, never 0)', () => {
+    expect(made.draft.exercises.map((e) => [e.exerciseId, e.sets])).toEqual([['sq', 3], ['bp', null], ['run', null]]);
+    expect(toPayload(made.draft).exercises[2]).toMatchObject({ exercise_id: 'run', sets: null, superset_group: null });
+  });
+
+  it('two cardio records of one workout are two routine rows, each with its own id', () => {
+    const two = routineFromWorkout(workout({ cardio: [...workout().cardio, { ...workout().cardio[0], id: 'c2' }] }), names, 0);
+    const run = two.draft.exercises.filter((e) => e.exerciseId === 'run');
+    expect(run).toHaveLength(2);
+    expect(run[0].id).not.toBe(run[1].id);
+  });
+
+  it('the picker offers cardio too, and a cardio row is recognised', () => {
+    expect(exerciseOptions(names).some((e) => e.id === 'run')).toBe(true);
+    expect(isCardioRow(names, 'run')).toBe(true);
+    expect(isCardioRow(names, 'sq')).toBe(false);
+    expect(isCardioRow(names, 'nezinomas')).toBe(false);
   });
 
   it('nothing is saved yet: the new routine is "changed" and needs a name only if it has none', () => {
@@ -244,5 +258,35 @@ describe('what an error screen may show', () => {
     expect(describeError(new Error('Bearer sb_secret_abc'))).toEqual({ code: null, dbMissing: false });
     expect(describeError({ code: 'sb_secret_abc with spaces and long text' })).toEqual({ code: null, dbMissing: false });
     expect(describeError(null)).toEqual({ code: null, dbMissing: false });
+  });
+});
+
+describe('the line after "Išsaugoti" follows what is true now', () => {
+  it('waiting without a connection: it will be sent later; waiting with one: it is being sent', () => {
+    expect(savedNotice({ waiting: 1, needsOwner: 0, online: false })).toBe('offline');
+    expect(savedNotice({ waiting: 2, needsOwner: 0, online: true })).toBe('sending');
+  });
+  it('nothing waits any more: it is sent (never "will be sent when there is a connection")', () => {
+    expect(savedNotice({ waiting: 0, needsOwner: 0, online: true })).toBe('sent');
+    expect(savedNotice({ waiting: 0, needsOwner: 0, online: false })).toBe('sent');
+  });
+  it('a conflict or a refusal waits for the owner: no claim is made', () => {
+    expect(savedNotice({ waiting: 0, needsOwner: 1, online: true })).toBeNull();
+    expect(savedNotice({ waiting: 1, needsOwner: 1, online: false })).toBeNull();
+  });
+});
+
+describe('cardio in a routine', () => {
+  it('a new cardio row has no set count and is sent as null, never 0', () => {
+    const d = addExercise(emptyDraft(0), 'run');
+    expect(d.exercises[0].sets).toBeNull();
+    expect(toPayload({ ...d, name: 'A' }).exercises[0].sets).toBeNull();
+  });
+  it('a saved routine with cardio opens as it was and is not "changed"', () => {
+    const saved: Routine = {
+      id: 'r', name: 'A', position: 0, archived_at: null, revision: 1, last_change_id: null, updated_at: 'x',
+      exercises: [{ id: 'x1', routine_id: 'r', exercise_id: 'run', position: 0, sets: null, superset_group: null, note: null }],
+    };
+    expect(isChanged(draftOf(saved), saved)).toBe(false);
   });
 });

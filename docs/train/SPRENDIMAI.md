@@ -447,3 +447,10 @@ Po Nr. 6 radinio (`page.route(... abort)` neapima užklausų, kai puslapį perim
 
 Kitų failų (`cardio`, `edit-workout`, `exercise-card`, `muscle-figure`, `stall`, `suggestion`, `early-tick`, `auth`) neliečiau: jie naudoja tik `setOffline`, o ne `abort`.
 Rezultatas: visi 12 failų praeina (94 + 14 testų), jautriausi pakartoti su apkrova (`last time` 30×, `delete-workout` 10×) be nesėkmių. Tikra programos klaida nerasta.
+
+### TR-1.9 PR 1: kardio rutinose
+- **Migracija** `20261229160000_train_routine_cardio`: rutinos pratimų gaudyklė iš `'lifting'` pakeista į `'any'` (kardio leidžiamas) ir pridėta nauja gaudyklė: kardio pratimas rutinoje privalo turėti `sets is null`. Lentelių nekeista, nieko netrinama. Treniruotės (`train_workout_exercises`) ir toliau kardio nepriima: jis eina į `train_cardio`.
+- **Pasirinkimas:** atskira žyma „Kardio“ (kardio pratimai kitaip paslėpti iki „Rodyti visus“), o ne vien „Rodyti visus“.
+- **Rutinos eilutė:** kardio vietoje serijų skaičiaus rodo žymą „Kardio“; „Sukurti rutiną iš treniruotės“ įtraukia kardio įrašus (po jėgos pratimų), o ankstesnis pranešimas „Praleistas kardio“ pašalintas.
+- **Tekstas po išsaugojimo** (`savedNotice`): rašomas pagal eilės būseną dabar, ne pagal išsaugojimo akimirką: laukia be ryšio → „Išsaugota telefone. Į serverį bus išsiųsta, kai bus ryšys.“; laukia su ryšiu → „Išsaugota telefone ir siunčiama į serverį.“; nieko nebelaukia → „✓ Išsaugota ir išsiųsta į serverį.“; konfliktas ar atmetimas → nieko netvirtinama (rodo kortelė). Bendri failai nekeisti, tik `src/train/*`.
+- **Testų pakeitimai:** sena DB patikra „kardio rutinoje atmetamas“ dabar tikrina „atmetamas su serijų skaičiumi“; e2e tekstų tikrinimai pagal ryšio būseną (siunčiama / be ryšio).

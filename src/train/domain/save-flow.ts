@@ -57,3 +57,17 @@ export async function runSave<P, D extends Revisioned<P>>(
     return { kind: 'failed', draft: cur, error };
   }
 }
+
+/**
+ * The line shown after "Išsaugoti" on the routines and settings screens, from what is true NOW (not from the moment of saving):
+ *  - something of this screen still waits and there is no connection: it will be sent when the connection returns;
+ *  - it waits and there is a connection: it is being sent;
+ *  - nothing waits and nothing needs the owner: the server has it;
+ *  - a conflict or a refusal waits for the owner: no claim here (the card above says it), so `null`.
+ */
+export type SavedNotice = 'offline' | 'sending' | 'sent';
+export function savedNotice(s: { waiting: number; needsOwner: number; online: boolean }): SavedNotice | null {
+  if (s.needsOwner > 0) return null;
+  if (s.waiting > 0) return s.online ? 'sending' : 'offline';
+  return 'sent';
+}
