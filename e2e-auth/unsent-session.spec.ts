@@ -6,6 +6,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { trainLt as lt } from '../src/train/i18n/lt';
 import { lt as common } from '../src/i18n/lt';
 import { uuidV5 } from '../src/train/domain/uuid-v5';
+import { tokens } from '../src/theme/tokens';
+import { expectNotice } from '../e2e/helpers';
 
 // The "no connection" of these tests is `page.route(...abort)`. Playwright's routes do not see the requests of a page that the service worker has
 // taken over (found with test Nr. 6), so the service worker is not allowed here unless a test needs it (offline start): those contexts say
@@ -94,7 +96,8 @@ test('the server refuses the saved session: workouts stay on screen, recording g
   await expect(page.getByText(common.states.errorTitle)).toHaveCount(0);
   // the routines on "Šiandien" were never read, so there is no copy of them: "sign in again", not "something failed"
   await tab(page, lt.tabs.today);
-  await expect(page.getByText('⚠ ' + lt.auth.readNeedsSignInTitle).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(lt.auth.readNeedsSignInTitle).first()).toBeVisible({ timeout: 15_000 });
+  await expectNotice(page.getByText(lt.auth.readNeedsSignInTitle).first(), 'error', tokens.light); // the error icon and colour, not only words
   await expect(page.getByText(common.states.errorTitle)).toHaveCount(0);
   // after a reload everything is still there
   await page.reload();
@@ -123,13 +126,14 @@ test('the server refuses the session and the phone has no copy of the history: "
   });
   await page.goto('/train/istorija');
   await expect.poll(() => page.evaluate(() => localStorage.getItem('train.auth.session')), { timeout: 20_000 }).toBeNull();
-  await expect(page.getByText('⚠ ' + lt.auth.readNeedsSignInTitle).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(lt.auth.readNeedsSignInTitle).first()).toBeVisible({ timeout: 15_000 });
+  await expectNotice(page.getByText(lt.auth.readNeedsSignInTitle).first(), 'error', tokens.light); // the error icon and colour, not only words
   await expect(btn(page, lt.auth.reloginButton).first()).toBeVisible();
   await expect(page.getByText(common.states.errorTitle)).toHaveCount(0);
   // signing in again brings the list back
   await btn(page, lt.auth.reloginButton).first().click();
   await fillLogin(page, email);
-  await expect(page.getByText('⚠ ' + lt.auth.readNeedsSignInTitle)).toHaveCount(0, { timeout: 20_000 });
+  await expect(page.getByText(lt.auth.readNeedsSignInTitle)).toHaveCount(0, { timeout: 20_000 });
 });
 
 test('another user signing in does not see the earlier user’s workout', async ({ page }) => {

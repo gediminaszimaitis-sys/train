@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { ScreenState } from '@/components/screen-state';
+import { TrainScreenState as ScreenState } from '@/train/components/train-screen-state';
 import { useTheme } from '@/theme/use-theme';
 import { useChangeQueue } from '../data/change-queue';
 import { loadExerciseNames } from '../data/history-client';

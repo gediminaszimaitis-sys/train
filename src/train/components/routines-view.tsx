@@ -3,7 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Screen } from '@/components/screen';
-import { ScreenState } from '@/components/screen-state';
+import { TrainScreenState as ScreenState } from '@/train/components/train-screen-state';
 import { useTheme } from '@/theme/use-theme';
 import { formatVilniusDateTime, indexNames } from '../domain/history';
 import { inConflict, overlayRoutines, routineChain, type Entry } from '../domain/change-queue';

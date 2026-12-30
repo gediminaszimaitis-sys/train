@@ -1,4 +1,4 @@
-import { ScreenState } from '@/components/screen-state';
+import { TrainScreenState as ScreenState } from '@/train/components/train-screen-state';
 import { useAuthOptional } from '../data/auth';
 import { trainLt as lt } from '../i18n/lt';
 import { Btn } from './ui';
@@ -15,7 +15,7 @@ export function ReadError({ onRetry, info }: Props) {
   if (auth?.status === 'needsSignIn') {
     return (
       <View style={{ gap: 4 }}>
-        <ScreenState kind="empty" title={'⚠ ' + lt.auth.readNeedsSignInTitle} hint={lt.auth.readNeedsSignInHint} />
+        <ScreenState kind="empty" title={lt.auth.readNeedsSignInTitle} hint={lt.auth.readNeedsSignInHint} icon="klaida" />
         <Btn variant="primary" label={lt.auth.reloginButton} onPress={auth.openLogin} />
       </View>
     );

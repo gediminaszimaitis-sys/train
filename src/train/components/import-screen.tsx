@@ -3,7 +3,7 @@ import { notifyChanged } from '../data/data-changed';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { ScreenState } from '@/components/screen-state';
+import { TrainScreenState as ScreenState } from '@/train/components/train-screen-state';
 import { acquireWakeLock, onVisibility } from '@/platform/capabilities';
 import { onOnline } from '@/platform/network';
 import { pickTextFile } from '@/platform/file-io';

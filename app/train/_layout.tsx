@@ -72,6 +72,7 @@ function TrainTabs() {
         <Tabs.Screen name="kardio" options={{ href: null, title: lt.cardio.titleNew }} />
         <Tabs.Screen name="taisyti" options={{ href: null, title: lt.edit.title }} />
         <Tabs.Screen name="pratimai" options={{ href: null, title: lt.exset.title }} />
+        <Tabs.Screen name="dizainas" options={{ href: null, title: lt.design.title }} />
         <Tabs.Screen name="saugyklos-bandymas" options={{ href: null, title: lt.harness.title }} />
       </Tabs>
     </>
