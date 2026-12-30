@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { ScreenState } from '@/components/screen-state';
+import { TrainScreenState as ScreenState } from '@/train/components/train-screen-state';
 import { useTheme } from '@/theme/use-theme';
 import { formatVilniusDateTime, type Detail, type DetailCardio, type DetailExercise, type DetailSet, type HistoryRow, type NameIndex, type WorkoutDetail } from '../domain/history';
 import { formatDecimal } from '../domain/numbers';

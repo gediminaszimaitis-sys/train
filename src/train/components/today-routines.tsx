@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
 
-import { ScreenState } from '@/components/screen-state';
+import { TrainScreenState as ScreenState } from '@/train/components/train-screen-state';
 import { useTheme } from '@/theme/use-theme';
 import { indexNames } from '../domain/history';
 import { activeRoutines } from '../domain/routines';

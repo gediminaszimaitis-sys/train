@@ -8,7 +8,7 @@ import { useCachedResource } from '../data/use-cached-resource';
 import { displayNames } from '../domain/exercise-names';
 import { chooseSteps, splitMuscles, youtubeUrl, type CardData } from '../domain/exercise-info';
 import { trainLt as lt } from '../i18n/lt';
-import { ScreenState } from '@/components/screen-state';
+import { TrainScreenState as ScreenState } from '@/train/components/train-screen-state';
 import { Btn, Card, Muted, SectionTitle } from './ui';
 import { AlternativesList } from './alternatives-list';
 import { MuscleFigure } from './muscle-figure';

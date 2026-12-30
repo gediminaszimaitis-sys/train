@@ -28,6 +28,16 @@ type OpenArgs = {
   meta: (exerciseId: string) => ExerciseMeta | undefined;
 };
 
+/**
+ * The first write of the draft was refused because a draft of this workout is already there: the screen asked twice (its effect ran again while
+ * the first call was still reading the server), and the other call won. That is not a storage failure: the draft that is there is the one to open.
+ * Only when no draft can be read after all is it the storage.
+ */
+async function existingDraft(a: OpenArgs): Promise<OpenOutcome> {
+  const there = await a.drafts.get(a.workoutId);
+  return there ? { kind: 'ok', draft: there, resumed: true } : { kind: 'storage' };
+}
+
 export async function openEdit(a: OpenArgs): Promise<OpenOutcome> {
   try {
     const waiting = await a.workouts.get(a.workoutId);
@@ -48,7 +58,7 @@ export async function openEdit(a: OpenArgs): Promise<OpenOutcome> {
 
     if (waiting && waiting.phase === 'finished') {
       const made = await a.drafts.create(draftFromUnsent(waiting));
-      return made.ok ? { kind: 'ok', draft: made.record, resumed: false } : { kind: 'storage' };
+      return made.ok ? { kind: 'ok', draft: made.record, resumed: false } : await existingDraft(a);
     }
 
     let detail: WorkoutDetail | null;
@@ -61,7 +71,7 @@ export async function openEdit(a: OpenArgs): Promise<OpenOutcome> {
     const built = draftFromDetail(detail, a.userId, a.meta);
     if (!built.ok) return { kind: 'blocked', problems: built.problems };
     const made = await a.drafts.create(built.draft);
-    return made.ok ? { kind: 'ok', draft: made.record, resumed: false } : { kind: 'storage' };
+    return made.ok ? { kind: 'ok', draft: made.record, resumed: false } : await existingDraft(a);
   } catch {
     return { kind: 'storage' };
   }

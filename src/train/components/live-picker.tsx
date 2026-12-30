@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { ScreenState } from '@/components/screen-state';
+import { TrainScreenState as ScreenState } from '@/train/components/train-screen-state';
 import { useTheme } from '@/theme/use-theme';
 import { isSetExercise, type ExerciseInfo } from '../domain/workout-edit';
 import type { Resource } from '../data/use-cached-resource';

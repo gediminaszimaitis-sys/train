@@ -146,6 +146,11 @@ Abu praėjo perleidus tik nepraėjusį CI darbą; kodo dėl jų nekeista, laiko 
 - **PR 1: baigta** (sujungta #61, migracija pritaikyta, `viskas_gerai = true`): kardio rutinoje, „iš treniruotės“ perkelia ir kardio, tekstas po išsaugojimo pagal tikrą būseną, taisymo su kardio testai.
 - **PR 2 (kodas ir testai baigti, laukia sujungimo ir bandymo telefone):** kardio kortelė vykstančioje treniruotėje (trukmė, atstumas, pulsas vid./maks., RPE, rūšis; taisyklės kaip C1 formoje), rutinos kardio pradeda treniruotę su kortele, kardio galima pridėti ir į tuščią treniruotę (žyma „Kardio“); baigiant įspėjama apie nepažymėtą kardio. Migracijos nereikia.
 
+### [~] TR-UI.1 EATnTRAIN dizainas (B stilius): TRAIN perima tą patį pagrindą kaip EAT (EAT UI.1, commit `04d25be`)
+- **PR 1 (kodas ir testai baigti, laukia sujungimo):** pagrindas be ekranų pakeitimų: `src/theme`, šriftai, bendri komponentai, `BRANDBOOK`, `train-tokens` su kontrasto testu, `train-screen-state`, `train-icon`, `/train/dizainas`, `FontGate`, testai (`design-rules` su laikinu senų failų sąrašu, `tokens-contrast`, `font-glyphs`, `font-gate`, `font-gate-late`, `ui1-base`).
+- **PR 2:** treniruotė, kardio kortelė, pratimo kortelė, rutinos, „Šiandien“ pereina prie naujo sluoksnio. **PR 3:** istorija, pažanga ir schema, nustatymai, importas, ištrintos, taisymas; senas sluoksnis ištrinamas, ✓/⚠/ℹ ženklai iš tekstų pakeisti `Notice`. **PR 4:** programos ikona (savininkas renkasi iš dviejų variantų).
+- **Taisyklės:** išdėstymas ir 5 skirtukai nesikeičia; telefono saugykla ir siuntimas (`workout-store`, `workout-session`, `platform`) neliečiami; migracijų nėra; ekrano nuotraukos prieš ir po abiem temomis kiekviename PR (treniruotė, istorija, pažanga).
+
 ## 2 etapas. Patarėjas
 
 ### [~] TR-1.8 Raumenų schema (K8, vietoj nuotraukų)

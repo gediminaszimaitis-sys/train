@@ -5,7 +5,9 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 
 import { uuidV5 } from '../src/train/domain/uuid-v5';
 import { trainLt as lt } from '../src/train/i18n/lt';
-import { assertFits, SHOT_DIR } from '../e2e/helpers';
+import { assertFits, expectNotice, SHOT_DIR } from '../e2e/helpers';
+import { lt as common } from '../src/i18n/lt';
+import { tokens } from '../src/theme/tokens';
 import { WEEK_COLORS } from '../src/train/domain/muscle-figure';
 
 // The "no connection" of these tests is `page.route(...abort)`. Playwright's routes do not see the requests of a page that the service worker has
@@ -150,7 +152,9 @@ test('no connection and no copy on the phone: it says so and offers to try again
   await signIn(page, owner.email);
   await page.route('**/rest/v1/**', (r) => r.abort());
   await openProgress(page);
-  await expect(page.getByText('⚠ ' + 'Be ryšio', { exact: false }).first()).toBeVisible({ timeout: 40_000 });
+  const offline = page.getByText(common.states.offlineTitle, { exact: true }).first();
+  await expect(offline).toBeVisible({ timeout: 40_000 });
+  await expectNotice(offline, 'error', tokens.light); // the error icon and colour, not only the words
   await expect(page.getByText(/e1RM \d/)).toHaveCount(0);
 });
 

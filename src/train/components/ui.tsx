@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { SPACING } from '@/theme/layout';
+import { SPACE } from '@/theme/shapes';
 import { useTheme } from '@/theme/use-theme';
 
 /** Workout screen buttons are at least 48 px (CLAUDE.md). */
@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   chipText: { fontSize: 15, fontWeight: '600' },
-  card: { borderWidth: 1, borderRadius: 12, padding: SPACING.sm + 4, gap: SPACING.sm },
+  card: { borderWidth: 1, borderRadius: 12, padding: SPACE.sm + 4, gap: SPACE.sm },
   section: { fontSize: 18, fontWeight: '700' },
   muted: { fontSize: 14 },
 });

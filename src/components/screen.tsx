@@ -1,27 +1,82 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { SPACING } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { SampleDataBanner } from '@/features/env/sample-data-banner';
+import { SPACE } from '@/theme/shapes';
+import { useTokens } from '@/theme/theme-override';
+import { Text } from './text';
 
-type Props = { title: string; children: ReactNode };
+type Props = {
+  title: string;
+  children: ReactNode;
+  /** Shown above the title (e.g. a back button). */
+  top?: ReactNode;
+  /** Pinned to the bottom, above the home indicator when `bottomSafeArea` is set. */
+  footer?: ReactNode;
+  /** Floating layer (e.g. a Toast) drawn over the content. */
+  overlay?: ReactNode;
+  /** Keeps the h1 for screen readers but hides it visually (the active tab already names the screen). */
+  hideTitle?: boolean;
+  /** The screen still shows fictional data: a permanent "Pavyzdiniai duomenys" note goes under the title. */
+  sampleData?: boolean;
+  /** Set on screens without a tab bar so content stays clear of the bottom inset. */
+  bottomSafeArea?: boolean;
+};
 
-export function Screen({ title, children }: Props) {
-  const { colors } = useTheme();
+export function Screen({ title, children, top, footer, overlay, hideTitle = false, sampleData = false, bottomSafeArea = false }: Props) {
+  const t = useTokens();
+  const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+    <View
+      testID="screen-root"
+      style={[
+        styles.root,
+        {
+          backgroundColor: t.color.bg,
+          paddingTop: insets.top,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+        },
+      ]}
+    >
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: footer ? SPACE.lg : bottomSafeArea ? SPACE.lg + insets.bottom : SPACE.lg },
+        ]}
+        keyboardShouldPersistTaps="handled"
+      >
+        {top}
+        <Text variant="h1" role="heading" aria-level={1} style={hideTitle ? styles.hidden : undefined}>
           {title}
         </Text>
+        {sampleData ? <SampleDataBanner /> : null}
         {children}
       </ScrollView>
+      {footer ? (
+        <View
+          testID="screen-footer"
+          style={[
+            styles.footer,
+            {
+              backgroundColor: t.color.surface,
+              borderTopColor: t.color.line,
+              paddingBottom: SPACE.sm + (bottomSafeArea ? insets.bottom : 0),
+            },
+          ]}
+        >
+          {footer}
+        </View>
+      ) : null}
+      {overlay}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { padding: SPACING.md, gap: SPACING.md },
-  title: { fontSize: 24, fontWeight: '700' },
+  content: { padding: SPACE.lg, gap: SPACE.lg },
+  hidden: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 },
+  footer: { paddingHorizontal: SPACE.lg, paddingTop: SPACE.sm, borderTopWidth: StyleSheet.hairlineWidth },
 });

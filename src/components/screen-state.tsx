@@ -1,26 +1,28 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import { Icon, type IconName } from '@/components/icon';
 import { lt } from '@/i18n/lt';
-import { MIN_TOUCH, SPACING } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { SPACE } from '@/theme/shapes';
+import { useTokens } from '@/theme/theme-override';
+import { Button } from './button';
+import { Text } from './text';
 
 type Props =
   | { kind: 'loading' }
-  /** `info`: a short error code (never a message) and whether the database is just missing a newer migration. */
-  | { kind: 'error'; onRetry?: () => void; info?: { code: string | null; dbMissing: boolean } }
-  /** No connection and nothing on the phone to show. `hint` says what is missing (default: the general one). */
-  | { kind: 'offline'; hint?: string; onRetry?: () => void }
-  | { kind: 'empty'; title: string; hint: string };
+  | { kind: 'error'; onRetry?: () => void }
+  | { kind: 'empty'; title: string; hint: string; actionLabel?: string; onAction?: () => void; icon?: IconName };
 
-/** One place for the three non-data states every screen must have. */
+/** One place for the three non-data states every screen must have: each with an icon (or a spinner) and words. */
 export function ScreenState(props: Props) {
-  const { colors } = useTheme();
+  const t = useTokens();
 
   if (props.kind === 'loading') {
     return (
       <View style={styles.box} accessibilityRole="progressbar" accessibilityLabel={lt.states.loading}>
-        <ActivityIndicator color={colors.primary} />
-        <Text style={[styles.hint, { color: colors.textMuted }]}>{lt.states.loading}</Text>
+        <ActivityIndicator color={t.color.primary} />
+        <Text variant="body" tone="textMuted">
+          {lt.states.loading}
+        </Text>
       </View>
     );
   }
@@ -28,55 +30,35 @@ export function ScreenState(props: Props) {
   if (props.kind === 'error') {
     return (
       <View style={styles.box} accessibilityRole="alert">
-        <Text style={[styles.title, { color: colors.danger }]}>{'⚠ ' + (props.info?.dbMissing ? lt.states.dbOutdatedTitle : lt.states.errorTitle)}</Text>
-        <Text style={[styles.hint, { color: colors.textMuted }]}>{props.info?.dbMissing ? lt.states.dbOutdatedHint : lt.states.errorHint}</Text>
-        {props.info?.code ? <Text style={[styles.hint, { color: colors.textMuted }]}>{lt.states.errorCode(props.info.code)}</Text> : null}
-        {props.onRetry ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={props.onRetry}
-            style={[styles.button, { backgroundColor: colors.primary }]}
-          >
-            <Text style={[styles.buttonText, { color: colors.onPrimary }]}>{lt.states.retry}</Text>
-          </Pressable>
-        ) : null}
+        <Icon name="klaida" size={32} color={t.state.error.text} />
+        <Text variant="h2" tone="error" style={styles.center}>
+          {lt.states.errorTitle}
+        </Text>
+        <Text tone="textMuted" style={styles.center}>
+          {lt.states.errorHint}
+        </Text>
+        {props.onRetry ? <Button label={lt.states.retry} onPress={props.onRetry} /> : null}
       </View>
     );
   }
 
-  if (props.kind === 'offline') {
-    return (
-      <View style={styles.box} accessibilityRole="alert">
-        <Text style={[styles.title, { color: colors.text }]}>{'⚠ ' + lt.states.offlineTitle}</Text>
-        <Text style={[styles.hint, { color: colors.textMuted }]}>{props.hint ?? lt.states.offlineHint}</Text>
-        {props.onRetry ? (
-          <Pressable accessibilityRole="button" onPress={props.onRetry} style={[styles.button, { backgroundColor: colors.primary }]}>
-            <Text style={[styles.buttonText, { color: colors.onPrimary }]}>{lt.states.retry}</Text>
-          </Pressable>
-        ) : null}
-      </View>
-    );
-  }
-
+  // a state that is a problem (no connection, no permission, a failure) shows the error icon and colour
+  const problem = props.icon === 'klaida';
   return (
-    <View style={styles.box}>
-      <Text style={[styles.title, { color: colors.text }]}>{props.title}</Text>
-      <Text style={[styles.hint, { color: colors.textMuted }]}>{props.hint}</Text>
+    <View style={styles.box} accessibilityRole={problem ? 'alert' : undefined}>
+      <Icon name={props.icon ?? 'paieska'} size={32} color={problem ? t.state.error.text : t.color.textMuted} />
+      <Text variant="h2" tone={problem ? 'error' : 'text'} style={styles.center}>
+        {props.title}
+      </Text>
+      <Text tone="textMuted" style={styles.center}>
+        {props.hint}
+      </Text>
+      {props.actionLabel && props.onAction ? <Button label={props.actionLabel} onPress={props.onAction} /> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { alignItems: 'center', gap: SPACING.sm, padding: SPACING.lg },
-  title: { fontSize: 18, fontWeight: '600', textAlign: 'center' },
-  hint: { fontSize: 15, textAlign: 'center' },
-  button: {
-    minHeight: MIN_TOUCH,
-    minWidth: MIN_TOUCH,
-    justifyContent: 'center',
-    paddingHorizontal: SPACING.md,
-    borderRadius: 8,
-    marginTop: SPACING.sm,
-  },
-  buttonText: { fontSize: 16, fontWeight: '600' },
+  box: { alignItems: 'center', gap: SPACE.sm, padding: SPACE.lg },
+  center: { textAlign: 'center' },
 });

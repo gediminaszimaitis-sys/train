@@ -6,7 +6,8 @@ import { expect, test, type Browser, type BrowserContext, type Page } from '@pla
 import { lt as shared } from '../src/i18n/lt';
 import { trainLt as lt } from '../src/train/i18n/lt';
 import { uuidV5 } from '../src/train/domain/uuid-v5';
-import { assertFits, SHOT_DIR } from '../e2e/helpers';
+import { assertFits, expectNotice, SHOT_DIR } from '../e2e/helpers';
+import { tokens } from '../src/theme/tokens';
 
 // The "no connection" of these tests is `page.route(...abort)`. Playwright's routes do not see the requests of a page that the service worker has
 // taken over (found with test Nr. 6), so the service worker is not allowed here unless a test needs it (offline start): those contexts say
@@ -523,7 +524,8 @@ test('an error screen shows a short code; a missing table, view or function says
       await page.route(c.pattern, (route) => (route.request().method() === 'GET' ? route.fulfill({ ...reply(c.code), status: c.code === 'PGRST100' ? 400 : 404 }) : route.continue()));
       await signIn(page);
       await c.open(page);
-      await expect(page.getByText('⚠ ' + c.title).last()).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByText(c.title, { exact: true }).last()).toBeVisible({ timeout: 20_000 });
+      await expectNotice(page.getByText(c.title, { exact: true }).last(), 'error', tokens.light); // the error icon and colour, not only the words
       await expect(page.getByText(shared.states.errorCode(c.code)).last()).toBeVisible();
       await expect(page.getByText('sb_secret_hidden')).toHaveCount(0); // the message never reaches the screen
       if (c.code === 'PGRST205') await shot(page, 'baze-neatnaujinta');
