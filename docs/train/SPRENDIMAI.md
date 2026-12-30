@@ -514,3 +514,10 @@ Rezultatas: visi 12 failų praeina (94 + 14 testų), jautriausi pakartoti su apk
 - **Pataisa:** `loadCardioStarts` (tik skaitymas, `train_cardio`, be ištrintų) sujungiamas su serijų datomis (`latestStartByExercise`) ir telefono kopijoje `order.last` įrašomas fone; be ryšio ar nepavykus lieka serijų tvarka. Dar neišsiųstas kardio telefone į tvarką patenka po išsiuntimo ir kito atnaujinimo. Migracijų nėra, saugyklos/siuntimo kodas neliestas.
 - **Testai:** vienetiniai (`exercise-names`) ir e2e `cardio-filter-order` (be pataisos krenta: pirmas „Bėgimas“, su pataisa – „Ėjimas“, kurį savininkas darė).
 
+### TR-UI.1 PR 4: programos piktograma (variantas A)
+
+- **Ženklas:** „TE“ Space Grotesk Bold, tamsus kvadratas `#111312`, T `#C8F031`, E `#8A918C`. Visi failai piešiami vienu skriptu `scripts/make-icons.py` (šriftas `assets/fonts`): `public/icons/*` (192, 512, maskable 512 su saugia zona, Apple 180 be permatomumo), `assets/images/icon.png` (1024), `favicon.png`, Android adaptyvi piktograma (fonas, priekinis planas 66 % zonoje, vienspalvė), paleidimo ekrano ženklas.
+- **Spalvos:** `manifest.webmanifest` `background_color` ir `theme_color` bei `<meta theme-color>` – `#111312` (anksčiau žalia / šviesiai pilka); `app.json` adaptyvaus fono ir paleidimo ekrano fono spalva – `#111312`, paleidimo ženklo plotis 200. Sprendimas: naršyklės / Android juosta bus tamsi ir šviesioje temoje, kad sutaptų su piktograma.
+- **Service worker:** piktogramos yra tarp iš anksto kaupiamų failų, o versija skaičiuojama iš visų failų baitų (`postbuild-web.mjs`), todėl pakeista piktograma = nauja versija, o aktyvuojant ištrinamas senas kaupas. Testas (`e2e/pwa.spec.ts`) tai atkartoja: telefonas turi seną piktogramą talpykloje → nauja versija → talpykloje tik naujas kaupas su naujais baitais, senų nelieka.
+- **Neišbandyta (iPhone):** ar pradžios ekrane pasikeičia piktograma. iOS kartais laiko seną „Add to Home Screen“ piktogramą, kol programa neįdiegta iš naujo (žr. PR žingsnius). Kodo, saugyklos, migracijų nėra.
+
