@@ -51,6 +51,13 @@ export type ExerciseOrder = {
   inRoutine: Set<string>;
 };
 
+/** The start of the latest workout of each exercise, from rows of any kind (sets and cardio): the later time wins. */
+export function latestStartByExercise(rows: { exercise_id: string; started_at: string }[]): Record<string, string> {
+  const latest: Record<string, string> = {};
+  for (const r of rows) if ((latest[r.exercise_id] ?? '') < r.started_at) latest[r.exercise_id] = r.started_at;
+  return latest;
+}
+
 /** Exercises done before (the latest first), then those of the owner's routines, then the rest by name (the order they already have). */
 export function orderEntries(found: SearchEntry[], order: ExerciseOrder | null): SearchEntry[] {
   if (!order || (order.lastDone.size === 0 && order.inRoutine.size === 0)) return found;

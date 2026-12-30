@@ -22,3 +22,13 @@ export async function loadLastSets(sb: SupabaseClient, exerciseIds?: string[]): 
     rpe: r.rpe === null ? null : Number(r.rpe),
   }));
 }
+
+/**
+ * When each cardio exercise was last done (not deleted), read only. Cardio is not among the "last time" sets, but the exercise lists put what was
+ * done before first, also under the "Kardio" filter.
+ */
+export async function loadCardioStarts(sb: SupabaseClient): Promise<{ exercise_id: string; started_at: string }[]> {
+  const { data, error } = await sb.from('train_cardio').select('exercise_id,started_at').is('deleted_at', null).order('started_at', { ascending: false }).limit(2000);
+  if (error) throw new DataError('train_cardio read failed', isTransient(error), error.code);
+  return (data ?? []) as { exercise_id: string; started_at: string }[];
+}
