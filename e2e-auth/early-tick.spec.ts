@@ -229,6 +229,9 @@ test('nothing under the finger moves while the names, the previous numbers and t
       out.push((await page.getByRole('button', { name: lt.live.finish, exact: true }).boundingBox())!.y);
       return out;
     };
+    // the suggestion bar is made from what the phone already holds (nothing here is held back for it); it appears a moment after the rows
+    // and pushes only what is below them, so it is let settle first: this test is about what arrives from the held requests
+    await expect(page.getByRole('group', { name: /^Siūlymas/ })).toBeVisible({ timeout: 10_000 });
     const before = await ys();
     release();
     await expect(c.getByText('Bench Press (Barbell)')).toBeVisible({ timeout: 10_000 }); // the second name line is there
