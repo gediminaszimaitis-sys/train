@@ -2,7 +2,6 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { HAIR, SPACE } from '@/theme/shapes';
-import { LEGACY_FILES } from '@/train/theme/legacy-files'; // TR-UI.1: only in PR 1 and 2 (see that file)
 
 const ROOT = join(__dirname, '../..');
 function files(dir: string, out: string[] = []): string[] {
@@ -14,7 +13,6 @@ function files(dir: string, out: string[] = []): string[] {
   return out;
 }
 const rel = (p: string) => p.slice(ROOT.length + 1);
-const legacy = (f: string) => LEGACY_FILES.includes(rel(f));
 
 describe('icons come one by one', () => {
   it('nothing imports the package root of lucide-react-native (it would pull in all icons)', () => {
@@ -33,7 +31,7 @@ describe('icons come one by one', () => {
 });
 
 // every source file of the app, except the tests and the theme folder (where the colours live)
-const APP_FILES = [...files(join(ROOT, 'src')), ...files(join(ROOT, 'app'))].filter((f) => !f.includes('__tests__') && !f.includes('/src/theme/') && !legacy(f));
+const APP_FILES = [...files(join(ROOT, 'src')), ...files(join(ROOT, 'app'))].filter((f) => !f.includes('__tests__') && !f.includes('/src/theme/'));
 
 describe('no colour literals outside src/theme (every file of src/ and app/)', () => {
   it.each(APP_FILES.map((f) => [rel(f), f] as const))('%s', (_n, f) => {
@@ -50,7 +48,7 @@ describe('no colour literals outside src/theme (every file of src/ and app/)', (
 describe('text always has a colour (every file of src/ and app/)', () => {
   // A react-native <Text> without a colour is black in the dark theme (black on black). Only src/components/text.tsx (it sets the colour
   // itself) is exempt; any other file of src/ and app/ that renders a react-native Text must put a `color:` in its style right there.
-  const NEW = [...files(join(ROOT, 'src')), ...files(join(ROOT, 'app'))].filter((f) => !f.includes('__tests__') && !f.endsWith('components/text.tsx') && !legacy(f));
+  const NEW = [...files(join(ROOT, 'src')), ...files(join(ROOT, 'app'))].filter((f) => !f.includes('__tests__') && !f.endsWith('components/text.tsx'));
   it.each(NEW.map((f) => [rel(f), f] as const))('%s', (_n, f) => {
     const code = readFileSync(f, 'utf8');
     const importsNativeText = /import\s*\{[^}]*\bText\b(\s+as\s+(\w+))?[^}]*\}\s*from\s*'react-native'/.exec(code);
@@ -68,9 +66,9 @@ describe('text always has a colour (every file of src/ and app/)', () => {
 describe('one set of components and one set of icons', () => {
   it('nothing imports the old icon package any more', () => {
     const bad = [...files(join(ROOT, 'src')), ...files(join(ROOT, 'app'))]
-      .filter((f) => !f.endsWith('design-rules.test.ts') && !legacy(f)).filter((f) => /@expo\/vector-icons/.test(readFileSync(f, 'utf8'))).map(rel);
+      .filter((f) => !f.endsWith('design-rules.test.ts')).filter((f) => /@expo\/vector-icons/.test(readFileSync(f, 'utf8'))).map(rel);
     expect(bad).toEqual([]);
-    if (LEGACY_FILES.length === 0) expect(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).dependencies['@expo/vector-icons']).toBeUndefined();
+    expect(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).dependencies['@expo/vector-icons']).toBeUndefined();
   });
   it('no second copy of a component: TRAIN has no src/components/ui (EAT\'s nutrition widgets are not taken over)', () => {
     expect(readdirSync(join(ROOT, 'src/components')).filter((n) => n === 'ui')).toEqual([]);
@@ -83,12 +81,10 @@ describe('one set of components and one set of icons', () => {
 
 describe('the old compatibility layer is gone', () => {
   it('colors.ts and use-theme.ts do not exist and nothing imports them', () => {
-    if (LEGACY_FILES.length === 0) {
-      expect(readdirSync(join(ROOT, 'src/theme'))).not.toEqual(expect.arrayContaining(['colors.ts']));
-      expect(readdirSync(join(ROOT, 'src/theme'))).not.toEqual(expect.arrayContaining(['use-theme.ts']));
-    }
+    expect(readdirSync(join(ROOT, 'src/theme'))).not.toEqual(expect.arrayContaining(['colors.ts']));
+    expect(readdirSync(join(ROOT, 'src/theme'))).not.toEqual(expect.arrayContaining(['use-theme.ts']));
     const bad = [...files(join(ROOT, 'src')), ...files(join(ROOT, 'app'))]
-      .filter((f) => !f.endsWith('design-rules.test.ts') && !legacy(f))
+      .filter((f) => !f.endsWith('design-rules.test.ts'))
       .filter((f) => /theme\/colors'|theme\/use-theme'|from '\.\/colors'|from '\.\/use-theme'|useTheme\b|palettes\b/.test(readFileSync(f, 'utf8')))
       .map(rel);
     expect(bad).toEqual([]);

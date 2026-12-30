@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { trainLt as lt } from '../src/train/i18n/lt';
 import { uuidV5 } from '../src/train/domain/uuid-v5';
+import { expectNotice } from '../e2e/helpers';
 
 // The "no connection" of these tests is `page.route(...abort)`. Playwright's routes do not see the requests of a page that the service worker has
 // taken over (found with test Nr. 6), so the service worker is not allowed here unless a test needs it (offline start): those contexts say
@@ -134,18 +135,18 @@ test('the server refuses one workout: it stays on the phone with its code and ca
   const before = (await serverWorkouts(ids[0])).length;
   await recordAndFinish(page, BAD_HARNESS, ['1.1']); // an exercise that does not exist
   await goToday(page);
-  await expect(page.getByText('⚠ ' + lt.work.rejectedTitle)).toBeVisible({ timeout: 15_000 });
+  await expectNotice(page.getByText(lt.work.rejectedTitle), 'error', undefined, 15_000);
   await expect(page.getByText(lt.work.code('42501'))).toBeVisible();
   await recordAndFinish(page, HARNESS, ['1.1']); // a good one after it
   await expect.poll(async () => (await serverWorkouts(ids[0])).length, { timeout: 15_000 }).toBe(before + 1);
   await goToday(page);
-  await expect(page.getByText('⚠ ' + lt.work.rejectedTitle)).toBeVisible(); // still there, not deleted
+  await expectNotice(page.getByText(lt.work.rejectedTitle), 'error'); // still there, not deleted
   await btn(page, lt.work.copy).click();
-  await expect(page.getByText(lt.work.copied).or(page.getByText('⚠ ' + lt.work.copyFailed))).toBeVisible();
+  await expect(page.getByText(lt.work.copied).or(page.getByText(lt.work.copyFailed))).toBeVisible();
   await btn(page, lt.work.retry).click();
   await expect(page.getByText(lt.work.code('42501'))).toBeVisible(); // refused again, kept again
   await page.reload();
-  await expect(page.getByText('⚠ ' + lt.work.rejectedTitle)).toBeVisible();
+  await expectNotice(page.getByText(lt.work.rejectedTitle), 'error');
   expect(await serverWorkouts(ids[0])).toHaveLength(before + 1);
 });
 
@@ -153,19 +154,19 @@ test('the data copy says what is only on the phone, and signing out warns about 
   await signIn(page, emails[0]);
   await recordAndFinish(page, BAD_HARNESS, ['1.1']); // refused, so it stays only on this phone
   await goToday(page);
-  await expect(page.getByText('⚠ ' + lt.work.rejectedTitle)).toBeVisible({ timeout: 15_000 });
+  await expectNotice(page.getByText(lt.work.rejectedTitle), 'error', undefined, 15_000);
   await page.getByRole('tab', { name: lt.tabs.settings }).click();
   await btn(page, lt.hevy.backupPrepare).click();
   await expect(page.getByText(lt.work.phoneBackup(1))).toBeVisible({ timeout: 30_000 });
   await btn(page, lt.auth.signOut).click();
-  await expect(page.getByText('⚠ ' + lt.auth.signOutUnsent(1))).toBeVisible();
+  await expectNotice(page.getByText(lt.auth.signOutUnsent(1)), 'error');
 });
 
 test('another user does not see, change or send it; the first user finds it again after signing back in', async ({ page }) => {
   await signIn(page, emails[0]);
   await recordAndFinish(page, BAD_HARNESS, ['1.1']);
   await goToday(page);
-  await expect(page.getByText('⚠ ' + lt.work.rejectedTitle)).toBeVisible({ timeout: 15_000 });
+  await expectNotice(page.getByText(lt.work.rejectedTitle), 'error', undefined, 15_000);
   await signOut(page);
   await signIn(page, emails[1]);
   await expect(page.getByText(lt.work.unsentTitle)).toHaveCount(0);
@@ -175,5 +176,5 @@ test('another user does not see, change or send it; the first user finds it agai
   expect(await serverWorkouts(ids[1])).toHaveLength(0);
   await signOut(page);
   await signIn(page, emails[0]);
-  await expect(page.getByText('⚠ ' + lt.work.rejectedTitle)).toBeVisible();
+  await expectNotice(page.getByText(lt.work.rejectedTitle), 'error');
 });

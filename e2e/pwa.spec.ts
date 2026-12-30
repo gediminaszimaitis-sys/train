@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 
 import { trainLt as lt } from "../src/train/i18n/lt";
 import { serveCopyOfDist } from "./static-server";
+import { expectNotice } from "./helpers";
 
 test("manifest and icons are installable on a phone home screen", async ({
   page,
@@ -41,7 +42,7 @@ test("the build ships no secrets and the public page says nothing is connected",
   page,
 }) => {
   await page.goto("/train");
-  await expect(page.getByText("⚠ " + lt.notConnected.title).first()).toBeVisible();
+  await expectNotice(page.getByText(lt.notConnected.title).first(), 'error');
   const sw = readFileSync("dist/sw.js", "utf8");
   expect(sw).not.toMatch(/service_role|SUPABASE/i);
 });
@@ -84,7 +85,7 @@ test("opens with no connection after the first visit", async ({ browser }) => {
     ).toBeVisible();
     await page.goto(`${site.url}/train`);
     await expect(
-      page.getByText("⚠ " + lt.notConnected.title).first(),
+      page.getByText(lt.notConnected.title).first(),
     ).toBeVisible();
   } finally {
     await context.close();

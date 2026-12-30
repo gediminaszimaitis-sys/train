@@ -7,6 +7,8 @@ import { AuthProvider, SIGNED_IN_MARK, useAuth } from '../data/auth';
 import { checkResult, classifySignInError, hasUsableStoredSession, startStatus, statusAfterCheck, statusAfterEvent, validateSignIn } from '../domain/auth';
 import { trainLt as lt } from '../i18n/lt';
 
+jest.mock('@/components/icon', () => jest.requireActual('@/train/test-support/icon-probe').iconModule);
+
 describe('sign-in rules', () => {
   it('checks the form before asking the server', () => {
     expect(validateSignIn('', 'x')).toBe('email');
@@ -173,14 +175,15 @@ describe('sign-in screen', () => {
     );
     await act(async () => {});
     await fireEvent.press(screen.getByText(lt.auth.submit));
-    expect(screen.getByText('⚠ ' + lt.auth.errors.email)).toBeTruthy();
+    expect(screen.getByText(lt.auth.errors.email)).toBeTruthy();
+    expect(screen.getByTestId('icon:klaida')).toBeTruthy(); // an error: the error icon
     await fireEvent.changeText(screen.getByLabelText(lt.auth.email), 'savininkas@example.test');
     await fireEvent.press(screen.getByText(lt.auth.submit));
-    expect(screen.getByText('⚠ ' + lt.auth.errors.password)).toBeTruthy();
+    expect(screen.getByText(lt.auth.errors.password)).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText(lt.auth.password), 'blogas-slaptazodis');
     await fireEvent.press(screen.getByText(lt.auth.submit));
     await act(async () => {});
-    expect(screen.getByText('⚠ ' + lt.auth.errors.invalid)).toBeTruthy();
+    expect(screen.getByText(lt.auth.errors.invalid)).toBeTruthy();
     expect(mockAuth.signInWithPassword).toHaveBeenCalledWith({ email: 'savininkas@example.test', password: 'blogas-slaptazodis' });
   });
 });

@@ -1,12 +1,14 @@
 import Body from 'react-native-body-highlighter';
 import { bodyBack } from 'react-native-body-highlighter/dist/assets/bodyBack';
 import { bodyFront } from 'react-native-body-highlighter/dist/assets/bodyFront';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { useTheme } from '@/theme/use-theme';
-import { ALL_REGIONS, FIGURE_COLORS, figureFor, type FigureSide, type FigureSlug, type MuscleInput } from '../domain/muscle-figure';
+import { useTokens } from '@/theme/theme-override';
+import { ALL_REGIONS, figureFor, type FigureSide, type FigureSlug, type MuscleInput } from '../domain/muscle-figure';
 import { trainLt as lt } from '../i18n/lt';
+import { figureColors } from '@/train/theme/figure-colors';
+import { Text } from '@/components/text';
 
 const SCALE = 0.7; // 200 x 400 at scale 1: two figures of 140 px fit a 360 px screen
 const nameOf = (code: string): string => (lt.muscles as Record<string, string>)[code] ?? code;
@@ -39,15 +41,14 @@ function One({ side, regions, empty, outline, captionColor }: { side: FigureSide
           </Svg>
         ) : null}
       </View>
-      <Text style={[styles.caption, { color: captionColor }]}>{side === 'front' ? lt.card.figureFront : lt.card.figureBack}</Text>
+      <Text variant="small" style={[{ color: captionColor }]}>{side === 'front' ? lt.card.figureFront : lt.card.figureBack}</Text>
     </View>
   );
 }
 
 /** The body from the front and from the back. A picture: the screen reader gets `label` (one sentence) and the drawing is hidden from it. */
 export function RegionFigure({ front, back, label, empty, outline }: { front: RegionStyle[]; back: RegionStyle[]; label: string; empty: string; outline: string }) {
-  const { name } = useTheme();
-  const captionColor = name === 'dark' ? '#A8B0BC' : '#4B5563';
+  const captionColor = useTokens().color.textMuted;
   return (
     <View role="img" accessible accessibilityLabel={label} style={styles.row}>
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden style={styles.row}>
@@ -60,8 +61,7 @@ export function RegionFigure({ front, back, label, empty, outline }: { front: Re
 
 /** The exercise card's figure: main muscles strong with a thick outline, helping muscles paler with a thin one. */
 export function MuscleFigure({ muscles }: { muscles: MuscleInput[] }) {
-  const { name } = useTheme();
-  const c = FIGURE_COLORS[name];
+  const c = figureColors(useTokens());
   const figure = figureFor(muscles);
   const names = (level: 'main' | 'helping') => muscles.filter((m) => (m.share >= 1) === (level === 'main')).map((m) => nameOf(m.muscle)).join(', ');
   const style = (side: 'front' | 'back'): RegionStyle[] => figure[side].map((p) => (p.level === 'main'
@@ -73,5 +73,4 @@ export function MuscleFigure({ muscles }: { muscles: MuscleInput[] }) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'flex-start', gap: 8 },
   one: { alignItems: 'center', gap: 4 },
-  caption: { fontSize: 13 },
 });

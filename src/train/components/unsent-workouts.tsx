@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { copyText } from '@/platform/clipboard';
-import { useTheme } from '@/theme/use-theme';
 import { formatVilniusDateTime, type ExerciseName } from '../domain/history';
 import { draftFromDetail, finalizeEdit } from '../domain/workout-edit-flow';
 import { loadExerciseNames } from '../data/history-client';
@@ -15,9 +14,10 @@ import { WorkoutConflict } from './workout-conflict';
 import { useRouter } from 'expo-router';
 import { trainLt as lt } from '../i18n/lt';
 import { Btn, Card, Muted, SectionTitle } from './ui';
+import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 
 function Row({ w }: { w: StoredWorkout }) {
-  const { colors } = useTheme();
   const ws = useWorkoutsOptional()!;
   const [copied, setCopied] = useState<'none' | 'ok' | 'failed'>('none');
   const router = useRouter();
@@ -31,7 +31,7 @@ function Row({ w }: { w: StoredWorkout }) {
   }
   return (
     <Card label={w.name || 'Treniruotė'}>
-      <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>{`${w.name || 'Treniruotė'} · ${formatVilniusDateTime(w.endedAt ?? w.startedAt)}`}</Text>
+      <Text variant="bodyStrong">{`${w.name || 'Treniruotė'} · ${formatVilniusDateTime(w.endedAt ?? w.startedAt)}`}</Text>
       <Muted>{lt.work.rowSub(countDone(w), w.exercises.filter((e) => e.sets.some((s) => s.done)).length)}</Muted>
       {isEdit ? <Muted>{lt.edit.pendingTag}</Muted> : null}
       {canEdit ? <Btn label={lt.edit.openUnsent} icon="taisyti" onPress={() => router.navigate({ pathname: '/train/taisyti', params: { id: w.id } })} /> : null}
@@ -39,23 +39,23 @@ function Row({ w }: { w: StoredWorkout }) {
         <WorkoutConflict w={w} />
       ) : rejected ? (
         <View style={{ gap: 6 }}>
-          <Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: 15, fontWeight: '700' }}>{'⚠ ' + lt.work.rejectedTitle}</Text>
-          <Text style={{ color: colors.text }}>{lt.work.code(w.send?.code ?? 'ERR')}</Text>
+          <Notice tone="error" variant="smallStrong" role="alert">{lt.work.rejectedTitle}</Notice>
+          <Text>{lt.work.code(w.send?.code ?? 'ERR')}</Text>
           <Muted>{lt.work.rejectedBody}</Muted>
           <Btn label={lt.work.copy} onPress={() => void copy()} />
           <Btn label={lt.work.retry} variant="primary" disabled={ws.sending} onPress={() => void ws.retry(w.id)} />
-          {copied === 'ok' ? <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>{lt.work.copied}</Text> : null}
+          {copied === 'ok' ? <Text accessibilityLiveRegion="polite">{lt.work.copied}</Text> : null}
           {copied === 'failed' ? (
             <View style={{ gap: 6 }}>
-              <Text accessibilityLiveRegion="polite" style={{ color: colors.danger }}>{'⚠ ' + lt.work.copyFailed}</Text>
-              <Text selectable style={{ color: colors.text, fontSize: 12 }}>{text}</Text>
+              <Notice tone="error" role="status">{lt.work.copyFailed}</Notice>
+              <Text variant="micro" selectable>{text}</Text>
             </View>
           ) : null}
         </View>
       ) : (
         <View style={{ gap: 4 }}>
-          <Text style={{ color: colors.text }}>{'✓ ' + lt.work.savedOnPhone + ' · ' + (ws.sending ? lt.work.sending : lt.work.waiting)}</Text>
-          {ws.needsSignIn ? <Text accessibilityRole="alert" style={{ color: colors.danger, fontWeight: '700' }}>{'⚠ ' + lt.work.needsSignIn}</Text> : null}
+          <Notice tone="ok">{lt.work.savedOnPhone + ' · ' + (ws.sending ? lt.work.sending : lt.work.waiting)}</Notice>
+          {ws.needsSignIn ? <Notice tone="error" variant="bodyStrong" role="alert">{lt.work.needsSignIn}</Notice> : null}
           {trouble ? <Muted>{trouble === 'auth' ? lt.work.whyAuth : trouble === 'schema' ? lt.work.whySchema : lt.work.whyNetwork}</Muted> : null}
         </View>
       )}
@@ -65,7 +65,6 @@ function Row({ w }: { w: StoredWorkout }) {
 
 /** The versions the owner did not keep after a conflict: 30 days on the phone. */
 function RejectedList({ userId }: { userId: string | null }) {
-  const { colors } = useTheme();
   const list = useRejectedVersions(userId);
   const [copied, setCopied] = useState<string | null>(null);
   const ws = useWorkoutsOptional();
@@ -98,14 +97,14 @@ function RejectedList({ userId }: { userId: string | null }) {
       <Muted>{lt.conflict.rejectedHint}</Muted>
       {list.map((v) => (
         <Card key={v.key} label={lt.conflict.line(v.summary.name, v.summary.localDate)}>
-          <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>{v.side === 'mine' ? lt.conflict.sideMine : lt.conflict.sideServer}</Text>
-          <Text style={{ color: colors.text }}>{lt.conflict.line(v.summary.name, formatVilniusDateTime(v.summary.startedAt))}</Text>
+          <Text variant="bodyStrong">{v.side === 'mine' ? lt.conflict.sideMine : lt.conflict.sideServer}</Text>
+          <Text>{lt.conflict.line(v.summary.name, formatVilniusDateTime(v.summary.startedAt))}</Text>
           <Muted>{lt.work.rowSub(v.summary.sets, v.summary.exercises)}</Muted>
           <Muted>{lt.conflict.until(expiresOn(v))}</Muted>
           {v.record || v.detail ? (
             ask === v.key ? (
               <View style={{ gap: 6 }}>
-                <Text accessibilityRole="alert" style={{ color: colors.text, fontWeight: '700' }}>{'⚠ ' + lt.conflict.restoreAsk}</Text>
+                <Notice tone="unclear" variant="bodyStrong" role="alert">{lt.conflict.restoreAsk}</Notice>
                 <Btn label={lt.conflict.restoreYes} variant="primary" onPress={() => void restore(v)} />
                 <Btn label={lt.conflict.restoreNo} onPress={() => setAsk(null)} />
               </View>
@@ -113,9 +112,9 @@ function RejectedList({ userId }: { userId: string | null }) {
               <Btn label={lt.conflict.restore} onPress={() => { setMsg(null); setAsk(v.key); }} />
             )
           ) : null}
-          {msg && msg.key === v.key ? <Text accessibilityRole="alert" style={{ color: colors.text }}>{msg.text}</Text> : null}
+          {msg && msg.key === v.key ? <Text accessibilityRole="alert">{msg.text}</Text> : null}
           <Btn label={lt.work.copy} onPress={() => void copyText(v.text).then((ok) => setCopied(ok ? v.key : null))} />
-          {copied === v.key ? <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>{lt.work.copied}</Text> : <Text selectable style={{ color: colors.textMuted, fontSize: 12 }}>{v.text}</Text>}
+          {copied === v.key ? <Text accessibilityLiveRegion="polite">{lt.work.copied}</Text> : <Text variant="micro" tone="textMuted" selectable>{v.text}</Text>}
         </Card>
       ))}
     </View>
@@ -126,14 +125,13 @@ function RejectedList({ userId }: { userId: string | null }) {
 function EditDrafts() {
   const ws = useWorkoutsOptional()!;
   const router = useRouter();
-  const { colors } = useTheme();
   if (ws.edits.length === 0) return null;
   return (
     <View style={{ gap: 8 }}>
       <SectionTitle>{lt.edit.draftTitle}</SectionTitle>
       {ws.edits.map((d) => (
         <Card key={d.id} label={lt.edit.draftOf(d.name, formatVilniusDateTime(d.startedAt))}>
-          <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>{lt.edit.draftOf(d.name, formatVilniusDateTime(d.startedAt))}</Text>
+          <Text variant="bodyStrong">{lt.edit.draftOf(d.name, formatVilniusDateTime(d.startedAt))}</Text>
           <Btn label={lt.edit.draftContinue} variant="primary" onPress={() => router.navigate({ pathname: '/train/taisyti', params: { id: d.id } })} />
           <Btn label={lt.edit.draftDiscard} variant="plain" onPress={() => void (async () => { const cur = await ws.drafts?.get(d.id); if (cur) await ws.drafts?.remove(d.id, cur.version); ws.reload(); })()} />
         </Card>
@@ -145,7 +143,6 @@ function EditDrafts() {
 /** What is on the phone and not on the server: every finished workout that waits, and any the server refused. Shows nothing when there is none. */
 export function UnsentWorkouts() {
   const ws = useWorkoutsOptional();
-  const { colors } = useTheme();
   if (!ws || !ws.ready) return null;
   const waiting = ws.unsent.some((u) => u.send?.status === 'waiting') && !ws.needsSignIn;
   return (
@@ -154,7 +151,7 @@ export function UnsentWorkouts() {
       <EditDrafts />
       {ws.storageFailed ? (
         <Card label={lt.work.storageFailedTitle}>
-          <Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: 16, fontWeight: '700' }}>{'⚠ ' + lt.work.storageFailedTitle}</Text>
+          <Notice tone="error" variant="bodyStrong" role="alert">{lt.work.storageFailedTitle}</Notice>
           <Muted>{lt.work.storageFailedBody}</Muted>
           <Btn label={lt.work.retry} variant="primary" onPress={ws.reload} />
         </Card>
@@ -167,8 +164,8 @@ export function UnsentWorkouts() {
           {waiting ? <Btn label={ws.sending ? lt.work.sending : lt.work.sendNow} disabled={ws.sending} onPress={() => void ws.sendNow()} /> : null}
         </>
       ) : null}
-      {ws.unreadable > 0 ? <Text accessibilityRole="alert" style={{ fontSize: 14 }}>{'⚠ ' + lt.work.unreadable(ws.unreadable)}</Text> : null}
-      {!ws.durable ? <Muted>{'⚠ ' + lt.work.notDurable}</Muted> : null}
+      {ws.unreadable > 0 ? <Notice tone="unclear" variant="small" role="alert">{lt.work.unreadable(ws.unreadable)}</Notice> : null}
+      {!ws.durable ? <Notice tone="unclear" variant="small">{lt.work.notDurable}</Notice> : null}
     </View>
   );
 }

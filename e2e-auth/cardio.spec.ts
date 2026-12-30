@@ -153,7 +153,7 @@ test('another device changed the record meanwhile: the owner decides, nothing is
   await field(page, lt.cardio.duration).fill('45:00');
   await btn(page, lt.cardio.save).click();
   await btn(page, lt.edit.toHistory).click();
-  await expect(page.getByText('⚠ ' + lt.del.conflictTitle)).toBeVisible({ timeout: 20_000 });
+  await expectNotice(page.getByText(lt.del.conflictTitle), 'unclear', undefined, 20_000);
   expect((await rows(u.userId))[0].duration_s).toBe(2000); // theirs stays until the owner chooses
   await btn(page, lt.cardio.keepMine).click();
   await expect.poll(async () => (await rows(u.userId))[0].duration_s, { timeout: 20_000 }).toBe(2700);

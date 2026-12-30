@@ -5,7 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { trainLt as lt } from '../src/train/i18n/lt';
 import { uuidV5 } from '../src/train/domain/uuid-v5';
-import { assertFits, SHOT_DIR } from '../e2e/helpers';
+import { assertFits, SHOT_DIR, expectNotice } from '../e2e/helpers';
 
 // The "no connection" of these tests is `page.route(...abort)`. Playwright's routes do not see the requests of a page that the service worker has
 // taken over (found with test Nr. 6), so the service worker is not allowed here unless a test needs it (offline start): those contexts say
@@ -113,7 +113,7 @@ test('a Hevy workout that overlaps a TRAIN one (server or still on the phone) is
     await expect(page.getByText(lt.hevy.summaryNew(1, 4))).toBeVisible(); // only C by default
     await expect(page.getByText(lt.hevy.summarySkipped(3))).toBeVisible();
     await expect(page.getByText(/\(telefone, dar neišsiųsta\)/)).toBeVisible();
-    await expect(page.getByText(lt.hevy.overlapWillSkip)).toHaveCount(3);
+    await expect(page.getByText(lt.hevy.overlapWillSkip, { exact: true })).toHaveCount(3);
     await assertFits(page, 44);
     await page.screenshot({ path: `${SHOT_DIR}/tr-1.4-hevy-persidengia-${scheme}.png`, fullPage: true });
 
@@ -122,12 +122,12 @@ test('a Hevy workout that overlaps a TRAIN one (server or still on the phone) is
     await btn(page, lt.hevy.overlapImport).nth(1).click();
     await expect(page.getByText(lt.hevy.summaryNew(2, 4))).toBeVisible();
     await expect(page.getByText(lt.hevy.summarySkipped(2))).toBeVisible();
-    await expect(page.getByText(lt.hevy.overlapWillImport)).toHaveCount(1);
+    await expect(page.getByText(lt.hevy.overlapWillImport, { exact: true })).toHaveCount(1);
 
     await btn(page, lt.hevy.importButton).click();
-    await expect(page.getByText('✓ ' + lt.hevy.doneTitle)).toBeVisible({ timeout: 30_000 });
+    await expectNotice(page.getByText(lt.hevy.doneTitle), 'ok', undefined, 30_000);
     await expect(page.getByText(lt.hevy.verifyOk)).toBeVisible(); // skipped ones are not a difference
-    await expect(page.getByText('✗', { exact: false })).toHaveCount(0);
+    await expect(page.getByText(lt.hevy.verifyBad)).toHaveCount(0);
     await expect(page.getByText(lt.hevy.skippedNote(2))).toBeVisible();
     const keys = await hevyKeys();
     expect(keys).toHaveLength(2);

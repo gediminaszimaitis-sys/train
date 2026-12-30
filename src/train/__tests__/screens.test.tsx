@@ -7,6 +7,8 @@ import ProgressScreen from '../../../app/train/pazanga';
 import WorkoutScreen from '../../../app/train/treniruote';
 import { trainLt } from '@/train/i18n/lt';
 
+jest.mock('@/components/icon', () => jest.requireActual('@/train/test-support/icon-probe').iconModule);
+
 jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: jest.fn(), push: jest.fn() }) }));
 jest.mock('@/train/data/supabase', () => ({ getSupabase: () => null, SESSION_KEY: 'train.auth.session' }));
 
@@ -29,7 +31,8 @@ describe.each(cases)('%s screen without a database', (key, Component) => {
 describe.each(cases)('%s screen says that nothing is connected', (_key, Component) => {
   it('and offers nothing to record', async () => {
     await render(<Component />);
-    expect(screen.getByText('⚠ ' + trainLt.notConnected.title)).toBeTruthy();
+    expect(screen.getByText(trainLt.notConnected.title)).toBeTruthy();
+    expect(screen.getByTestId('icon:klaida')).toBeTruthy(); // the problem icon, not a typed sign
     expect(screen.queryByText(trainLt.workout.startEmpty)).toBeNull();
   });
 });

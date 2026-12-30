@@ -1,16 +1,16 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { useTheme } from '@/theme/use-theme';
 import { useAuthOptional } from '../data/auth';
 import { useChangeQueueOptional } from '../data/change-queue';
 import { useWorkoutsOptional } from '../data/workouts';
 import { trainLt as lt } from '../i18n/lt';
 import { Btn, Card, Muted, SectionTitle } from './ui';
+import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 
 /** Shown only when the app is connected to a database. */
 export function AccountSection() {
-  const { colors } = useTheme();
   const auth = useAuthOptional();
   const [confirm, setConfirm] = useState(false);
   const ws = useWorkoutsOptional();
@@ -21,22 +21,22 @@ export function AccountSection() {
     <View style={{ gap: 10 }}>
       <SectionTitle>{lt.auth.account}</SectionTitle>
       <Card label={lt.auth.account}>
-        {auth.email && auth.email.includes('@') ? <Text style={{ color: colors.text, fontSize: 16 }}>{lt.auth.signedInAs(auth.email)}</Text> : null}
+        {auth.email && auth.email.includes('@') ? <Text>{lt.auth.signedInAs(auth.email)}</Text> : null}
         {auth.status === 'needsSignIn' ? (
           <>
-            <Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: 15, fontWeight: '600' }}>{'⚠ ' + lt.auth.stateNeedsSignIn}</Text>
+            <Notice tone="error" variant="smallStrong" role="alert">{lt.auth.stateNeedsSignIn}</Notice>
             <Btn variant="primary" label={lt.auth.reloginButton} onPress={auth.openLogin} />
           </>
         ) : (
-          <Text style={{ color: colors.text, fontSize: 15 }}>{'✓ ' + lt.auth.stateSignedIn}</Text>
+          <Notice tone="ok" variant="small">{lt.auth.stateSignedIn}</Notice>
         )}
         {confirm ? (
           <View style={{ gap: 8 }}>
-            <Text accessibilityRole="header" style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>{lt.auth.signOutTitle}</Text>
+            <Text variant="bodyStrong" accessibilityRole="header">{lt.auth.signOutTitle}</Text>
             <Muted>{lt.auth.signOutBody}</Muted>
-            {unsent > 0 ? <Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: 15, fontWeight: '600' }}>{'⚠ ' + lt.auth.signOutUnsent(unsent)}</Text> : null}
-            {queued > 0 ? <Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: 15, fontWeight: '600' }}>{'⚠ ' + lt.queue.signOutWaiting(queued)}</Text> : null}
-            {ws?.active ? <Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: 15, fontWeight: '600' }}>{'⚠ ' + lt.auth.signOutActive}</Text> : null}
+            {unsent > 0 ? <Notice tone="error" variant="smallStrong" role="alert">{lt.auth.signOutUnsent(unsent)}</Notice> : null}
+            {queued > 0 ? <Notice tone="error" variant="smallStrong" role="alert">{lt.queue.signOutWaiting(queued)}</Notice> : null}
+            {ws?.active ? <Notice tone="error" variant="smallStrong" role="alert">{lt.auth.signOutActive}</Notice> : null}
             <Btn label={lt.auth.signOutYes} onPress={() => void auth.signOut()} />
             <Btn label={lt.auth.signOutNo} onPress={() => setConfirm(false)} />
           </View>

@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
-import type { Tokens } from '../src/theme/tokens';
+import { tokens, type Tokens } from '../src/theme/tokens';
 
 export const SHOT_DIR = process.env.SCREENSHOT_DIR ?? 'test-results/screens';
 
@@ -141,7 +141,9 @@ export const rgbOf = (hex: string): string => `rgb(${[1, 3, 5].map((i) => parseI
  * them inside the same message. `tone`: 'error' (error colour) | 'unclear' (amber) | 'ok' | 'text' (the plain text colour; the neutral note).
  * Pass the tokens of the theme the page is in (`tokens.light` or `tokens.dark`).
  */
-export async function expectNotice(words: Locator, tone: 'error' | 'unclear' | 'ok' | 'text', theme: Tokens, timeout?: number): Promise<void> {
+export async function expectNotice(words: Locator, tone: 'error' | 'unclear' | 'ok' | 'text', themeArg?: Tokens, timeout?: number): Promise<void> {
+  // no tokens given: the theme the page is in (light or dark) is read from the page itself
+  const theme = themeArg ?? ((await words.page().evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches)) ? tokens.dark : tokens.light);
   const want = rgbOf(tone === 'error' ? theme.state.error.text : tone === 'unclear' ? theme.state.unclear.text : theme.color.text /* 'ok' and 'text': the plain colour, told apart by the icon and never the error colour */);
   await expect(words).toBeVisible(timeout ? { timeout } : undefined);
   const got = await words.evaluate((el) => getComputedStyle(el).color);

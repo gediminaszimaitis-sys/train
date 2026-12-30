@@ -1,13 +1,14 @@
+import { Icon } from '@/components/icon';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { notifyChanged } from '../data/data-changed';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { TrainScreenState as ScreenState } from '@/train/components/train-screen-state';
 import { acquireWakeLock, onVisibility } from '@/platform/capabilities';
 import { onOnline } from '@/platform/network';
 import { pickTextFile } from '@/platform/file-io';
-import { useTheme } from '@/theme/use-theme';
+import { useTokens } from '@/theme/theme-override';
 import {
   countSaved, createExercise, currentUserId, DataError, hevySummary, linkAlias, listImports, loadCatalogue, loadExercise, loadExisting, loadTrainSpans, pickUnfinished,
   sendWorkouts, setImportCounts, startImport, undoImport, type Catalogue, type ExerciseOption, type ImportRow,
@@ -26,6 +27,8 @@ import { localDateOf } from '../domain/vilnius-time';
 import { lt as lt0 } from '@/i18n/lt';
 import { trainLt as lt } from '../i18n/lt';
 import { Btn, Card, Chip, Muted, SectionTitle } from './ui';
+import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 
 const PREVIEW_ID = '00000000-0000-4000-8000-000000000000';
 const MAX_LINES = 20;
@@ -50,7 +53,6 @@ function planChoices(m: Record<string, Mapping>): Record<string, ExerciseChoice>
 }
 
 export function ImportScreen() {
-  const { colors } = useTheme();
   const sb = getSupabase();
   const [phase, setPhase] = useState<Phase>('checking');
   const [imports, setImports] = useState<ImportRow[]>([]);
@@ -301,17 +303,17 @@ export function ImportScreen() {
   if (!sb) return <ScreenState kind="empty" title={lt.hevy.notConfiguredTitle} hint={lt.hevy.notConfiguredHint} />;
   if (phase === 'checking') return <ScreenState kind="loading" />;
   if (phase === 'reading') return <ScreenState kind="empty" title={lt.hevy.reading} hint="" />;
-  if (phase === 'offline') return <><ScreenState kind="empty" title={'⚠ ' + lt.hevy.offlineTitle} hint={lt.hevy.offlineHint} /><Btn label={lt0.states.retry} onPress={() => { setPhase('checking'); void refresh(); }} /></>;
+  if (phase === 'offline') return <><ScreenState kind="empty" icon="klaida" title={lt.hevy.offlineTitle} hint={lt.hevy.offlineHint} /><Btn label={lt0.states.retry} onPress={() => { setPhase('checking'); void refresh(); }} /></>;
   if (phase === 'error') return <ScreenState kind="error" onRetry={() => { setPhase('checking'); void refresh(); }} />;
 
   if (phase === 'sending') {
     return (
       <Card label={lt.hevy.sendingTitle}>
         <SectionTitle>{lt.hevy.sendingTitle}</SectionTitle>
-        <Text accessibilityLiveRegion="polite" style={[styles.big, { color: colors.text }]}>{lt.hevy.sendingProgress(progress.done, progress.total)}</Text>
+        <Text variant="bodyStrong" accessibilityLiveRegion="polite">{lt.hevy.sendingProgress(progress.done, progress.total)}</Text>
         <Bar done={progress.done} total={progress.total} />
         <Muted>{lt.hevy.sendingKeepOpen}</Muted>
-        {wakeLost ? <Text accessibilityRole="alert" style={{ color: colors.danger, fontWeight: '600' }}>{'⚠ ' + lt.hevy.wakeLost}</Text> : null}
+        {wakeLost ? <Notice tone="error" variant="bodyStrong" role="alert">{lt.hevy.wakeLost}</Notice> : null}
       </Card>
     );
   }
@@ -320,7 +322,7 @@ export function ImportScreen() {
     return (
       <View style={{ gap: 12 }}>
         <Card label={lt.hevy.interruptedTitle}>
-          <Text accessibilityRole="alert" style={[styles.big, { color: colors.danger }]}>{'⚠ ' + lt.hevy.interruptedTitle}</Text>
+          <Notice tone="error" variant="bodyStrong" role="alert">{lt.hevy.interruptedTitle}</Notice>
           <Muted>{lt.hevy.interruptedBody(saved, unfinished?.row.counts?.planned ?? progress.total)}</Muted>
           <Btn variant="primary" label={lt.hevy.continueNow} onPress={() => void run()} />
           {activeId ? <Btn label={lt.hevy.cancelImport} onPress={() => setUndoTarget(activeId)} /> : null}
@@ -334,13 +336,13 @@ export function ImportScreen() {
     return (
       <View style={{ gap: 12 }}>
         <Card label={lt.hevy.incompleteTitle}>
-          <Text accessibilityRole="alert" style={[styles.big, { color: colors.danger }]}>{'⚠ ' + lt.hevy.incompleteTitle}</Text>
+          <Notice tone="error" variant="bodyStrong" role="alert">{lt.hevy.incompleteTitle}</Notice>
           <Muted>{lt.hevy.incompleteBody}</Muted>
           <Muted>{lt.hevy.interruptedBody(saved, unfinished?.row.counts?.planned ?? progress.total)}</Muted>
         </Card>
         {failed.length > 0 ? (
           <Card label={lt.hevy.failedTitle(failed.length)}>
-            <Text accessibilityRole="alert" style={{ color: colors.danger, fontWeight: '700' }}>{'⚠ ' + lt.hevy.failedTitle(failed.length)}</Text>
+            <Notice tone="error" variant="bodyStrong" role="alert">{lt.hevy.failedTitle(failed.length)}</Notice>
             {failed.slice(0, MAX_LINES).map((f) => <Muted key={f.key}>{`${f.key}: ${f.reason}`}</Muted>)}
             {failed.length > MAX_LINES ? <Muted>{lt.hevy.moreLines(failed.length - MAX_LINES)}</Muted> : null}
           </Card>
@@ -357,14 +359,14 @@ export function ImportScreen() {
     return (
       <View style={{ gap: 12 }}>
         <Card label={lt.hevy.doneTitle}>
-          <Text accessibilityRole="header" style={[styles.big, { color: colors.text }]}>{'✓ ' + lt.hevy.doneTitle}</Text>
-          <Text style={{ color: colors.text }}>{lt.hevy.doneBody(saved)}</Text>
+          <Notice tone="ok" variant="bodyStrong">{lt.hevy.doneTitle}</Notice>
+          <Text>{lt.hevy.doneBody(saved)}</Text>
           <Muted>{lt.hevy.historyNote}</Muted>
           {frozenSkip && frozenSkip.length > 0 ? <Muted>{lt.hevy.skippedNote(frozenSkip.length)}</Muted> : null}
         </Card>
         {failed.length > 0 ? (
           <Card label={lt.hevy.failedTitle(failed.length)}>
-            <Text accessibilityRole="alert" style={{ color: colors.danger, fontWeight: '700' }}>{'⚠ ' + lt.hevy.failedTitle(failed.length)}</Text>
+            <Notice tone="error" variant="bodyStrong" role="alert">{lt.hevy.failedTitle(failed.length)}</Notice>
             {failed.slice(0, MAX_LINES).map((f) => <Muted key={f.key}>{`${f.key}: ${f.reason}`}</Muted>)}
           </Card>
         ) : null}
@@ -403,14 +405,14 @@ export function ImportScreen() {
     <View style={{ gap: 12 }}>
       {undoNote ? (
         <Card label={undoNote.text}>
-          <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>{'✓ ' + undoNote.text}</Text>
+          <Notice tone="ok" role="status">{undoNote.text}</Notice>
           {undoNote.kept > 0 ? <Btn label={lt.hevy.undoEdited} onPress={() => void undo(undoNote.id, true)} /> : null}
         </Card>
       ) : null}
       {unfinished ? (
         <Card label={lt.hevy.unfinishedTitle}>
-          <Text accessibilityRole="alert" style={[styles.big, { color: colors.danger }]}>{'⚠ ' + lt.hevy.unfinishedTitle}</Text>
-          <Text style={{ color: colors.text }}>
+          <Notice tone="error" variant="bodyStrong" role="alert">{lt.hevy.unfinishedTitle}</Notice>
+          <Text>
             {unfinished.saved === null
               ? lt.hevy.unfinishedBodyNoCount(dateOf(unfinished.row.created_at), unfinished.row.counts?.planned ?? 0)
               : lt.hevy.unfinishedBody(dateOf(unfinished.row.created_at), unfinished.saved, unfinished.row.counts?.planned ?? 0)}
@@ -427,14 +429,14 @@ export function ImportScreen() {
           <Btn variant="primary" label={lt.hevy.pickFile} onPress={() => void pick('any')} />
         </Card>
       )}
-      {notice ? <Text accessibilityRole="alert" style={{ color: colors.danger, fontWeight: '600' }}>{'⚠ ' + notice}</Text> : null}
+      {notice ? <Notice tone="error" variant="bodyStrong" role="alert">{notice}</Notice> : null}
       {undoTarget ? <UndoConfirm onYes={() => void undo(undoTarget, false)} onNo={() => setUndoTarget(null)} /> : null}
       {imports.length > 0 ? (
         <View style={{ gap: 8 }}>
           <SectionTitle>{lt.hevy.importsTitle}</SectionTitle>
           {imports.slice(0, 10).map((i) => (
             <Card key={i.id} label={`${dateOf(i.created_at)} ${i.id}`}>
-              <Text style={{ color: colors.text }}>{lt.hevy.importLine(dateOf(i.created_at), i.counts?.saved ?? null, statusText(i))}</Text>
+              <Text>{lt.hevy.importLine(dateOf(i.created_at), i.counts?.saved ?? null, statusText(i))}</Text>
               {i.undone_at === null && i.counts?.status !== 'running' ? <Btn label={lt.hevy.cancelImport} onPress={() => setUndoTarget(i.id)} /> : null}
             </Card>
           ))}
@@ -461,20 +463,19 @@ function statusText(i: ImportRow): string {
 }
 
 function Bar({ done, total }: { done: number; total: number }) {
-  const { colors } = useTheme();
+  const tok = useTokens();
   const pct = total <= 0 ? 0 : Math.min(100, Math.round((done / total) * 100));
   return (
-    <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: pct }} style={[styles.bar, { borderColor: colors.border }]}>
-      <View style={{ width: `${pct}%`, height: '100%', backgroundColor: colors.primary }} />
+    <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: pct }} style={[styles.bar, { borderColor: tok.color.lineStrong }]}>
+      <View style={{ width: `${pct}%`, height: '100%', backgroundColor: tok.color.primary }} />
     </View>
   );
 }
 
 function UndoConfirm({ onYes, onNo }: { onYes: () => void; onNo: () => void }) {
-  const { colors } = useTheme();
   return (
     <Card label={lt.hevy.undoTitle}>
-      <Text accessibilityRole="header" style={[styles.big, { color: colors.text }]}>{lt.hevy.undoTitle}</Text>
+      <Text variant="bodyStrong" accessibilityRole="header">{lt.hevy.undoTitle}</Text>
       <Muted>{lt.hevy.undoBody}</Muted>
       <Btn variant="primary" label={lt.hevy.undoYes} onPress={onYes} />
       <Btn label={lt.hevy.undoNo} onPress={onNo} />
@@ -483,13 +484,13 @@ function UndoConfirm({ onYes, onNo }: { onYes: () => void; onNo: () => void }) {
 }
 
 function VerifyTable({ verify, onRetry }: { verify: Verify | null; onRetry: () => void }) {
-  const { colors } = useTheme();
+  const tok = useTokens();
   if (!verify) return null;
   if (verify.state === 'checking') return <Muted>{lt.hevy.verifyChecking}</Muted>;
   if (verify.state === 'error') {
     return (
       <Card label={lt.hevy.verifyTitle}>
-        <Text accessibilityRole="alert" style={{ color: colors.danger, fontWeight: '600' }}>{'⚠ ' + lt.hevy.verifyError}</Text>
+        <Notice tone="error" variant="bodyStrong" role="alert">{lt.hevy.verifyError}</Notice>
         <Btn label={lt.hevy.verifyRetry} onPress={onRetry} />
       </Card>
     );
@@ -498,15 +499,15 @@ function VerifyTable({ verify, onRetry }: { verify: Verify | null; onRetry: () =
   return (
     <Card label={lt.hevy.verifyTitle}>
       <SectionTitle>{lt.hevy.verifyTitle}</SectionTitle>
-      <View style={styles.row}>{lt.hevy.verifyColumns.map((c, i) => <Text key={c} style={[styles.cell, i === 0 ? styles.cellWide : null, styles.head, { color: colors.textMuted }]}>{c}</Text>)}</View>
+      <View style={styles.row}>{lt.hevy.verifyColumns.map((c, i) => <Text variant="smallStrong" tone="textMuted" key={c} style={[styles.cell, i === 0 ? styles.cellWide : null]}>{c}</Text>)}</View>
       {verify.lines.map((l) => (
-        <View key={l.field} style={styles.row} accessible accessibilityLabel={`${lt.hevy.field[l.field]}: ${trim(l.expected)} / ${trim(l.server)} ${l.ok ? '✓' : '✗'}`}>
-          <Text style={[styles.cell, styles.cellWide, { color: colors.text }]}>{(l.ok ? '✓ ' : '✗ ') + lt.hevy.field[l.field]}</Text>
-          <Text style={[styles.cell, { color: colors.text }]}>{trim(l.expected)}</Text>
-          <Text style={[styles.cell, { color: l.ok ? colors.text : colors.danger, fontWeight: l.ok ? '400' : '700' }]}>{trim(l.server)}</Text>
+        <View key={l.field} style={styles.row} accessible accessibilityLabel={`${lt.hevy.field[l.field]}: ${trim(l.expected)} / ${trim(l.server)} ${l.ok ? lt.hevy.lineOk : lt.hevy.lineBad}`}>
+          <View style={[styles.cell, styles.cellWide, styles.lineName]}><Icon name={l.ok ? 'patikrinta' : 'klaida'} size={16} color={l.ok ? tok.color.text : tok.state.error.text} /><Text variant="small" style={styles.lineText}>{lt.hevy.field[l.field]}</Text></View>
+          <Text variant="small" style={styles.cell}>{trim(l.expected)}</Text>
+          <Text variant="small" style={[styles.cell, { color: l.ok ? tok.color.text : tok.state.error.text }]}>{trim(l.server)}</Text>
         </View>
       ))}
-      <Text accessibilityLiveRegion="polite" style={{ color: ok ? colors.text : colors.danger, fontWeight: '700' }}>{ok ? lt.hevy.verifyOk : lt.hevy.verifyBad}</Text>
+      <Notice tone={ok ? 'ok' : 'error'} variant="bodyStrong" role="status">{ok ? lt.hevy.verifyOk : lt.hevy.verifyBad}</Notice>
     </Card>
   );
 }
@@ -516,7 +517,6 @@ function Preview(props: {
   plan: ImportPlan; whole: ImportPlan; unmatched: ImportPlan['unmatched']; mode: Mode; mapping: Record<string, Mapping>; setMapping: (m: Record<string, Mapping>) => void; options: ExerciseOption[];
   markWarm: boolean; setMarkWarm: (v: boolean) => void; overlaps: Overlap[]; include: Record<string, boolean>; setInclude: (v: Record<string, boolean>) => void; notice: string | null; onImport: () => void; onBack: () => void;
 }) {
-  const { colors } = useTheme();
   const { plan, mapping } = props;
   const [showWarnings, setShowWarnings] = useState(false);
   if (!plan.header.ok) {
@@ -524,7 +524,7 @@ function Preview(props: {
     return (
       <View style={{ gap: 12 }}>
         <Card label={lt.hevy.previewTitle}>
-          <Text accessibilityRole="alert" style={{ color: colors.danger, fontWeight: '700', fontSize: 16 }}>{'⚠ ' + lt.hevy.fileProblem[h.code]}</Text>
+          <Notice tone="error" variant="bodyStrong" role="alert">{lt.hevy.fileProblem[h.code]}</Notice>
           {'columns' in h ? <Muted>{h.columns.join(', ')}</Muted> : null}
         </Card>
         <Btn label={lt.hevy.againButton} onPress={props.onBack} />
@@ -542,17 +542,17 @@ function Preview(props: {
     <View style={{ gap: 12 }}>
       <Card label={lt.hevy.previewTitle}>
         <SectionTitle>{lt.hevy.previewTitle}</SectionTitle>
-        <Text style={[styles.big, { color: colors.text }]}>{[lt.hevy.summaryWorkouts(sum.workouts), lt.hevy.summarySets(sum.sets), lt.hevy.summaryCardio(sum.cardio)].join(' · ')}</Text>
-        {sum.period ? <Text style={{ color: colors.text }}>{lt.hevy.summaryPeriod(sum.period.from, sum.period.to)}</Text> : null}
-        <Text style={{ color: colors.text, fontWeight: '700' }}>{lt.hevy.summaryNew(sum.newCount, sum.workouts)}</Text>
+        <Text variant="bodyStrong">{[lt.hevy.summaryWorkouts(sum.workouts), lt.hevy.summarySets(sum.sets), lt.hevy.summaryCardio(sum.cardio)].join(' · ')}</Text>
+        {sum.period ? <Text>{lt.hevy.summaryPeriod(sum.period.from, sum.period.to)}</Text> : null}
+        <Text variant="bodyStrong">{lt.hevy.summaryNew(sum.newCount, sum.workouts)}</Text>
         {sum.presentCount > 0 ? <Muted>{lt.hevy.summaryPresent(sum.presentCount)}</Muted> : null}
         {sum.ownerDeletedCount > 0 ? <Muted>{lt.hevy.summaryOwnerDeleted(sum.ownerDeletedCount)}</Muted> : null}
         {sum.blockedCount > 0 ? <Muted>{lt.hevy.summaryBlocked(sum.blockedCount)}</Muted> : null}
         {sum.skippedCount > 0 ? <Muted>{lt.hevy.summarySkipped(sum.skippedCount)}</Muted> : null}
         {props.mode.kind === 'continue' ? <Muted>{lt.hevy.continuesNote(sum.presentCount)}</Muted> : null}
         <Btn variant="primary" label={lt.hevy.importButton} disabled={reason !== null} onPress={props.onImport} />
-        {reason ? <Text accessibilityLiveRegion="polite" style={{ color: colors.textMuted }}>{reason}</Text> : null}
-        {props.notice ? <Text accessibilityRole="alert" style={{ color: colors.danger, fontWeight: '600' }}>{'⚠ ' + props.notice}</Text> : null}
+        {reason ? <Text tone="textMuted" accessibilityLiveRegion="polite">{reason}</Text> : null}
+        {props.notice ? <Notice tone="error" variant="bodyStrong" role="alert">{props.notice}</Notice> : null}
       </Card>
 
       {props.overlaps.length > 0 ? (
@@ -564,9 +564,9 @@ function Preview(props: {
             const when = (a: string, b: string | null) => formatVilniusDateTime(a) + (b ? ' – ' + formatVilniusDateTime(b).slice(11) : '');
             return (
               <Card key={o.key} label={o.title || 'Treniruotė'}>
-                <Text style={{ color: colors.text, fontWeight: '700' }}>{lt.hevy.overlapHevy(o.title, when(o.startedAt, o.endedAt))}</Text>
+                <Text variant="bodyStrong">{lt.hevy.overlapHevy(o.title, when(o.startedAt, o.endedAt))}</Text>
                 {o.train.map((t) => <Muted key={t.id}>{lt.hevy.overlapTrain(t.name, when(t.startedAt, t.endedAt), t.where === 'phone')}</Muted>)}
-                <Text style={{ color: colors.text }}>{on ? lt.hevy.overlapWillImport : lt.hevy.overlapWillSkip}</Text>
+                {on ? <Notice tone="ok">{lt.hevy.overlapWillImport}</Notice> : <Text>{lt.hevy.overlapWillSkip}</Text>}
                 <Btn label={on ? lt.hevy.overlapSkip : lt.hevy.overlapImport} onPress={() => props.setInclude({ ...props.include, [o.key]: !on })} />
               </Card>
             );
@@ -586,7 +586,7 @@ function Preview(props: {
 
       {blocked ? (
         <Card label={lt.hevy.problemsTitle(problems.length)}>
-          <Text accessibilityRole="alert" style={{ color: colors.danger, fontWeight: '700' }}>{'⚠ ' + lt.hevy.problemsTitle(problems.length)}</Text>
+          <Notice tone="error" variant="bodyStrong" role="alert">{lt.hevy.problemsTitle(problems.length)}</Notice>
           <Muted>{lt.hevy.problemsHint}</Muted>
           <IssueList issues={problems} labels={lt.hevy.problem} />
         </Card>
@@ -601,7 +601,7 @@ function Preview(props: {
 
       {warnings.length > 0 ? (
         <Card label={lt.hevy.warningsTitle(warnings.length)}>
-          <Text style={{ color: colors.text, fontWeight: '600' }}>{lt.hevy.warningsTitle(warnings.length)}</Text>
+          <Text variant="bodyStrong">{lt.hevy.warningsTitle(warnings.length)}</Text>
           <Btn label={showWarnings ? lt.hevy.hide : lt.hevy.show} onPress={() => setShowWarnings(!showWarnings)} />
           {showWarnings ? <IssueList issues={warnings} labels={lt.hevy.warning} /> : null}
         </Card>
@@ -623,17 +623,16 @@ function IssueList({ issues, labels }: { issues: Issue<string>[]; labels: Record
 }
 
 function MappingCard(props: { name: string; rows: number; workouts: number; guess: Kind; value: Mapping | undefined; options: ExerciseOption[]; onChange: (m: Mapping) => void }) {
-  const { colors } = useTheme();
   const [searching, setSearching] = useState(false);
   const items = useMemo<ExerciseName[]>(() => props.options.map((o) => ({ id: o.id, name: o.nameLt, nameEn: o.nameEn, category: o.category, aliases: o.aliases, kind: o.kind, loadKind: o.loadKind, stepKg: null })), [props.options]);
   const v = props.value;
   return (
     <Card label={props.name}>
-      <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>{props.name}</Text>
+      <Text variant="bodyStrong">{props.name}</Text>
       <Muted>{lt.hevy.mappingRows(props.rows, props.workouts)}</Muted>
-      {v?.type === 'existing' ? <Text style={{ color: colors.text }}>{'✓ ' + lt.hevy.mapChosen(v.option.nameLt)}</Text> : null}
-      {v?.type === 'new' ? <Text style={{ color: colors.text }}>{'✓ ' + lt.hevy.mapWillCreate(lt.hevy.mapKind[v.kind])}</Text> : null}
-      {v?.type === 'skip' ? <Text style={{ color: colors.text }}>{'✓ ' + lt.hevy.mapSkipped}</Text> : null}
+      {v?.type === 'existing' ? <Notice tone="ok">{lt.hevy.mapChosen(v.option.nameLt)}</Notice> : null}
+      {v?.type === 'new' ? <Notice tone="ok">{lt.hevy.mapWillCreate(lt.hevy.mapKind[v.kind])}</Notice> : null}
+      {v?.type === 'skip' ? <Notice tone="ok">{lt.hevy.mapSkipped}</Notice> : null}
       <View style={styles.wrap}>
         <Chip label={lt.hevy.mapExisting} selected={v?.type === 'existing' || searching} onPress={() => setSearching(!searching)} />
         <Chip label={lt.hevy.mapNew} selected={v?.type === 'new'} onPress={() => { setSearching(false); props.onChange({ type: 'new', kind: props.guess }); }} />
@@ -668,12 +667,12 @@ function MappingCard(props: { name: string; rows: number; workouts: number; gues
 }
 
 const styles = StyleSheet.create({
-  big: { fontSize: 17, fontWeight: '700' },
+  lineName: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  lineText: { flexShrink: 1 },
   bar: { height: 14, borderWidth: 1, borderRadius: 7, overflow: 'hidden' },
   row: { flexDirection: 'row', gap: 6, alignItems: 'center', paddingVertical: 2 },
-  cell: { flex: 1, fontSize: 14, textAlign: 'right' },
+  cell: { flex: 1, textAlign: 'right' },
   cellWide: { flex: 2.2, textAlign: 'left' },
-  head: { fontWeight: '700' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   input: { minHeight: 48, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, fontSize: 16 },
 });

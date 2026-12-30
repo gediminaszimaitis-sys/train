@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { trainLt as lt } from '../src/train/i18n/lt';
 import { uuidV5 } from '../src/train/domain/uuid-v5';
+import { expectNotice } from '../e2e/helpers';
 
 // The "no connection" of these tests is `page.route(...abort)`. Playwright's routes do not see the requests of a page that the service worker has
 // taken over (found with test Nr. 6), so the service worker is not allowed here unless a test needs it (offline start): those contexts say
@@ -73,7 +74,7 @@ async function makeConflict(page: Page) {
   await expect.poll(async () => (await rows()).length, { timeout: 15_000 }).toBeGreaterThan(0);
   await page.getByRole('tab', { name: lt.tabs.today }).click();
   await btn(page, lt.work.sendNow).click();
-  await expect(page.getByText('⚠ ' + lt.conflict.title)).toBeVisible({ timeout: 20_000 });
+  await expectNotice(page.getByText(lt.conflict.title), 'error', undefined, 20_000);
 }
 
 test('a conflict shows both versions and three choices, and changes nothing by itself', async ({ page }) => {
@@ -87,7 +88,7 @@ test('a conflict shows both versions and three choices, and changes nothing by i
   const [w] = await rows();
   expect(w).toMatchObject({ name: SERVER_NAME, revision: 1 });
   await page.reload(); // still there after closing and opening the app
-  await expect(page.getByText('⚠ ' + lt.conflict.title)).toBeVisible();
+  await expectNotice(page.getByText(lt.conflict.title), 'error');
   expect(await rows()).toHaveLength(1);
 });
 
@@ -100,7 +101,7 @@ test('keep mine: the server gets the phone\'s version as revision 2 and the serv
   await expect.poll(async () => (await rows()).find((r) => r.id === theirs.id)?.revision, { timeout: 20_000 }).toBe(2);
   expect(await rows()).toHaveLength(before.length + 1); // still one workout, not two
   expect((await rows()).find((r) => r.id === theirs.id)!.name).not.toBe(SERVER_NAME);
-  await expect(page.getByText('⚠ ' + lt.conflict.title)).toHaveCount(0);
+  await expect(page.getByText(lt.conflict.title)).toHaveCount(0);
   await expect(page.getByText(lt.conflict.rejectedTitle)).toBeVisible();
   await expect(page.getByText(lt.conflict.sideServer)).toBeVisible();
   await expect(page.getByText(/Laikoma iki \d{4}-\d{2}-\d{2}/)).toBeVisible();
@@ -115,7 +116,7 @@ test('keep the server\'s: nothing is sent, the phone\'s version stays readable f
   const mid = await rows();
   expect(mid).toHaveLength(before.length + 1);
   await btn(page, lt.conflict.keepTheirs).click();
-  await expect(page.getByText('⚠ ' + lt.conflict.title)).toHaveCount(0);
+  await expect(page.getByText(lt.conflict.title)).toHaveCount(0);
   await expect(page.getByText(lt.conflict.sideMine)).toBeVisible();
   expect(await rows()).toEqual(mid); // the server is exactly as the other device left it
   await page.reload();
@@ -130,7 +131,7 @@ test('keep both: first says that day will have two workouts; only then the phone
   const mid = await rows();
   expect(mid).toHaveLength(before.length + 1);
   await btn(page, lt.conflict.keepBoth).click();
-  await expect(page.getByText(/^⚠ Tą dieną \(\d{4}-\d{2}-\d{2}\) bus dvi treniruotės/)).toBeVisible();
+  await expectNotice(page.getByText(/^Tą dieną \(\d{4}-\d{2}-\d{2}\) bus dvi treniruotės/), 'unclear');
   expect(await rows()).toEqual(mid); // asking is not doing
   await btn(page, lt.conflict.bothNo).click();
   await expect(btn(page, lt.conflict.keepBoth)).toBeVisible();
@@ -156,7 +157,7 @@ test('restore the rejected version: it becomes a NEW workout marked as a copy; t
   await btn(page, lt.conflict.keepTheirs).click();
   await expect(page.getByText(lt.conflict.sideMine)).toBeVisible();
   await btn(page, lt.conflict.restore).click();
-  await expect(page.getByText('⚠ ' + lt.conflict.restoreAsk)).toBeVisible();
+  await expectNotice(page.getByText(lt.conflict.restoreAsk), 'unclear');
   expect(await rows()).toEqual(mid); // asking is not doing
   await btn(page, lt.conflict.restoreYes).click();
   await expect.poll(async () => (await rows()).length, { timeout: 20_000 }).toBe(mid.length + 1);

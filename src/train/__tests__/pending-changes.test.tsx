@@ -5,6 +5,8 @@ import type { SavePayload } from '../domain/routines';
 import { PendingChanges } from '../components/pending-changes';
 import { trainLt as lt } from '../i18n/lt';
 
+jest.mock('@/components/icon', () => jest.requireActual('@/train/test-support/icon-probe').iconModule);
+
 const R = '00000000-0000-4000-8000-0000000000a1';
 const doc = (): QueueDoc =>
   enqueue(emptyQueue(), {
@@ -22,11 +24,12 @@ describe('waiting changes', () => {
     mockState = { doc: doc(), durable: false, sending: false, flush: async () => undefined };
     await render(<PendingChanges scope="routines" describe={describe_} />);
     expect(screen.getByText(lt.queue.waitingTitle(1))).toBeTruthy();
-    expect(screen.getByText('⚠ ' + lt.queue.notDurable)).toBeTruthy();
+    expect(screen.getByText(lt.queue.notDurable)).toBeTruthy();
+    expect(screen.getByTestId('icon:ispejimas')).toBeTruthy();
   });
   test('a durable store shows no such warning', async () => {
     mockState = { doc: doc(), durable: true, sending: false, flush: async () => undefined };
     await render(<PendingChanges scope="routines" describe={describe_} />);
-    expect(screen.queryByText('⚠ ' + lt.queue.notDurable)).toBeNull();
+    expect(screen.queryByText(lt.queue.notDurable)).toBeNull();
   });
 });

@@ -33,7 +33,7 @@ const BENCH_NAME = 'Štangos spaudimas gulint';
 // A change is written on the phone first (the message), then sent by the queue (the waiting card disappears).
 const sentAll = (page: Page) => expect(page.getByText(/Laukia išsiuntimo/)).toHaveCount(0, { timeout: 20_000 });
 const savedAndSent = async (page: Page) => {
-  await expect(page.getByText(/^(✓ )?Išsaugota (telefone|ir išsiųsta)/)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/^Išsaugota (telefone|ir išsiųsta)/)).toBeVisible({ timeout: 15_000 });
   await sentAll(page);
 };
 const btn = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
@@ -264,7 +264,7 @@ test('the same routine changed on another device: the owner is asked which versi
 
       // device A saves on top of an older revision: it is on A's phone, the server refuses to overwrite, the owner is asked
       await btn(pa, lt.rout.save).click();
-      await expect(pa.getByText('⚠ ' + lt.rout.conflictTitle)).toBeVisible();
+      await expectNotice(pa.getByText(lt.rout.conflictTitle), 'unclear');
       // both versions are on screen and the server still has the other device's
       await expect(pa.getByText(`A ${keep} · `)).toBeVisible();
       await expect(pa.getByText(`B ${keep} · `)).toBeVisible();

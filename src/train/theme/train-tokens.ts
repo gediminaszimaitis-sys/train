@@ -43,7 +43,7 @@ export function trainColors(t: Tokens): TrainColors {
     record: { bg: c.accentSoft, text: c.text, icon: c.primary },
     chartLine: m.protein.fill,
     muscle: dark
-      ? { low: mixHex(base, c.surface, 0.35), mid: base, high: mixHex(base, c.text, 0.5), lagging: c.over, lowWidth: 1, midWidth: 2, highWidth: 3, empty: mixHex(c.surface, c.text, 0.18), outline: c.lineStrong }
+      ? { low: mixHex(base, c.surface, 0.35), mid: base, high: mixHex(base, c.text, 0.85), lagging: c.over, lowWidth: 1, midWidth: 2, highWidth: 3, empty: mixHex(c.surface, c.text, 0.18), outline: c.lineStrong }
       : { low: base, mid: mixHex(base, c.text, 0.35), high: mixHex(base, c.text, 0.7), lagging: c.over, lowWidth: 1, midWidth: 2, highWidth: 3, empty: mixHex(c.surface, c.text, 0.1), outline: c.lineStrong },
     pain: { text: s.error.text, bg: s.error.bg },
     suggestion: { text: s.estimated.text, bg: s.estimated.bg },

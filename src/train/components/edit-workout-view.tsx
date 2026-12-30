@@ -1,9 +1,9 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 
 import { TrainScreenState as ScreenState } from '@/train/components/train-screen-state';
-import { useTheme } from '@/theme/use-theme';
+import { useTokens } from '@/theme/theme-override';
 import { displayNames } from '../domain/exercise-names';
 import { loadDetail, loadExerciseNames } from '../data/history-client';
 import { getSupabase } from '../data/supabase';
@@ -30,7 +30,9 @@ import { LiveExerciseCard } from './live-exercise-card';
 import { LivePicker } from './live-picker';
 import type { BarField } from './live-set-row';
 import { TextField } from './text-field';
-import { Btn, Card, Chip, Muted, SectionTitle } from './ui';
+import { Btn, Card, Chip, Muted, SectionTitle, useInputType } from './ui';
+import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 
 const RPE = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
@@ -80,7 +82,7 @@ export function EditWorkoutView({ id }: { id: string }) {
   };
   const back = <Btn label={lt.edit.back} icon="atgal" onPress={() => router.navigate('/train/istorija')} style={styles.back} />;
 
-  if (pendingDelete) return <View style={styles.gap}>{back}<ScreenState kind="empty" title={'⚠ ' + lt.edit.deletedTitle} hint={lt.edit.deletedBody} /></View>;
+  if (pendingDelete) return <View style={styles.gap}>{back}<ScreenState kind="empty" icon="ispejimas" title={lt.edit.deletedTitle} hint={lt.edit.deletedBody} /></View>;
   if (!ws.ready || outcome === 'loading' || !namesReady) return <View style={styles.gap}>{back}<ScreenState kind="loading" /></View>;
   if (!haveNames && outcome.kind !== 'ok') {
     return (
@@ -94,18 +96,18 @@ export function EditWorkoutView({ id }: { id: string }) {
     return (
       <View style={styles.gap}>
         {back}
-        <ScreenState kind="empty" title={'⚠ ' + lt.edit.offlineTitle} hint={lt.edit.offlineHint} />
+        <ScreenState kind="empty" icon="klaida" title={lt.edit.offlineTitle} hint={lt.edit.offlineHint} />
         <Btn label={lt.edit.retry} variant="primary" onPress={retry} />
       </View>
     );
   }
   if (outcome.kind === 'gone') return <View style={styles.gap}>{back}<ScreenState kind="empty" title={lt.edit.goneTitle} hint={lt.edit.goneHint} /></View>;
-  if (outcome.kind === 'blocked') return <View style={styles.gap}>{back}<ScreenState kind="empty" title={'⚠ ' + lt.edit.blockedTitle} hint={lt.edit.blockedBody} /></View>;
+  if (outcome.kind === 'blocked') return <View style={styles.gap}>{back}<ScreenState kind="empty" icon="klaida" title={lt.edit.blockedTitle} hint={lt.edit.blockedBody} /></View>;
   if (outcome.kind === 'conflict') {
     return (
       <View style={styles.gap}>
         {back}
-        <ScreenState kind="empty" title={'⚠ ' + lt.edit.conflictTitle} hint={lt.edit.conflictBody} />
+        <ScreenState kind="empty" icon="ispejimas" title={lt.edit.conflictTitle} hint={lt.edit.conflictBody} />
         <Btn label={lt.edit.toToday} variant="primary" onPress={() => router.navigate('/train')} />
       </View>
     );
@@ -114,7 +116,7 @@ export function EditWorkoutView({ id }: { id: string }) {
     return (
       <View style={styles.gap}>
         {back}
-        <ScreenState kind="empty" title={'⚠ ' + lt.edit.storageTitle} hint={lt.edit.storageBody} />
+        <ScreenState kind="empty" icon="klaida" title={lt.edit.storageTitle} hint={lt.edit.storageBody} />
         <Btn label={lt.edit.retry} variant="primary" onPress={retry} />
       </View>
     );
@@ -125,7 +127,8 @@ export function EditWorkoutView({ id }: { id: string }) {
 type PendingSwap = { exId: string; info: ExerciseInfo };
 
 function Editor({ draft, resumed, nameById, namesRes }: { draft: StoredWorkout; resumed: boolean; nameById: Map<string, ExerciseName>; namesRes: ReturnType<typeof useCachedResource<ExerciseName[]>> }) {
-  const { colors } = useTheme();
+  const tok = useTokens();
+  const inputType = useInputType('body');
   const router = useRouter();
   const ws = useWorkouts();
   const { nameLang } = usePrefs();
@@ -165,7 +168,7 @@ function Editor({ draft, resumed, nameById, namesRes }: { draft: StoredWorkout; 
   if (done) {
     return (
       <Card label={lt.edit.savedTitle}>
-        <Text accessibilityRole="alert" style={[styles.h, { color: colors.text }]}>{done === 'saved' ? lt.edit.savedTitle : lt.edit.unchanged}</Text>
+        <Text variant="bodyStrong" accessibilityRole="alert">{done === 'saved' ? lt.edit.savedTitle : lt.edit.unchanged}</Text>
         {done === 'saved' ? <Muted>{lt.edit.savedBody}</Muted> : null}
         <Btn label={lt.edit.toHistory} variant="primary" onPress={() => router.navigate('/train/istorija')} />
         <Btn label={lt.edit.toToday} onPress={() => router.navigate('/train')} />
@@ -277,7 +280,7 @@ function Editor({ draft, resumed, nameById, namesRes }: { draft: StoredWorkout; 
 
       {removeSet ? (
         <Card label={lt.edit.removeSetTitle}>
-          <Text accessibilityRole="alert" style={[styles.h, { color: colors.text }]}>{'⚠ ' + lt.edit.removeSetTitle}</Text>
+          <Notice tone="unclear" variant="bodyStrong" role="alert">{lt.edit.removeSetTitle}</Notice>
           <Muted>{lt.edit.removeSetBody}</Muted>
           <Btn label={lt.edit.removeSetYes} onPress={() => { apply((x) => removeSetForce(x, removeSet.exId, removeSet.setId)); setRemoveSet(null); }} />
           <Btn label={lt.edit.removeSetNo} variant="primary" onPress={() => setRemoveSet(null)} />
@@ -285,7 +288,7 @@ function Editor({ draft, resumed, nameById, namesRes }: { draft: StoredWorkout; 
       ) : null}
       {swap ? (
         <Card label={lt.edit.swapClearTitle}>
-          <Text accessibilityRole="alert" style={[styles.h, { color: colors.text }]}>{'⚠ ' + lt.edit.swapClearTitle}</Text>
+          <Notice tone="unclear" variant="bodyStrong" role="alert">{lt.edit.swapClearTitle}</Notice>
           <Muted>{lt.edit.swapClearBody}</Muted>
           <Btn label={lt.edit.swapYes} onPress={() => { apply((x) => { const s = swapExerciseInEdit(x, swap.exId, swap.info); return s.ok ? s.next : x; }); setSwap(null); }} />
           <Btn label={lt.edit.swapNo} variant="primary" onPress={() => setSwap(null)} />
@@ -293,7 +296,7 @@ function Editor({ draft, resumed, nameById, namesRes }: { draft: StoredWorkout; 
       ) : null}
       {swapKind ? (
         <Card label={lt.edit.swapKind}>
-          <Text accessibilityRole="alert" style={{ color: colors.text }}>{'⚠ ' + lt.edit.swapKind}</Text>
+          <Notice tone="unclear" role="alert">{lt.edit.swapKind}</Notice>
           <Btn label={lt.edit.swapNo} onPress={() => setSwapKind(false)} />
         </Card>
       ) : null}
@@ -311,23 +314,23 @@ function Editor({ draft, resumed, nameById, namesRes }: { draft: StoredWorkout; 
         value={note}
         onChangeText={(t) => { setNote(t); apply((x) => setSessionNote(x, t)); }}
         placeholder={lt.live.notePlaceholder}
-        placeholderTextColor={colors.textMuted}
+        placeholderTextColor={tok.color.textMuted}
         multiline
-        style={[styles.note, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]}
+        style={[styles.note, inputType, { color: tok.color.text, borderColor: tok.color.lineStrong, backgroundColor: tok.color.surface }]}
       />
 
       {loose > 0 ? <Muted>{lt.edit.unticked(loose)}</Muted> : null}
       {problems.map((p, i) => (
-        <Text key={i} accessibilityRole="alert" style={{ color: colors.danger, fontWeight: '700' }}>
-          {p.code === 'no_sets' ? '⚠ ' + lt.edit.problemNoSets : p.code === 'end_before_start' ? '⚠ ' + lt.edit.problemEnd : lt.edit.problemSet(nameOf(p.exerciseId))}
-        </Text>
+        <Notice tone="error" variant="bodyStrong" key={i} role="alert">
+          {p.code === 'no_sets' ? lt.edit.problemNoSets : p.code === 'end_before_start' ? lt.edit.problemEnd : lt.edit.problemSet(nameOf(p.exerciseId))}
+        </Notice>
       ))}
-      {message ? <Text accessibilityRole="alert" style={{ color: colors.danger, fontWeight: '700' }}>{'⚠ ' + message}</Text> : null}
+      {message ? <Notice tone="error" variant="bodyStrong" role="alert">{message}</Notice> : null}
       <Btn label={busy ? lt.edit.saving : lt.edit.save} variant="primary" size={56} disabled={busy || !parsed} onPress={() => void save()} />
 
       {discardAsk ? (
         <Card label={lt.edit.discardTitle}>
-          <Text accessibilityRole="alert" style={[styles.h, { color: colors.text }]}>{'⚠ ' + lt.edit.discardTitle}</Text>
+          <Notice tone="unclear" variant="bodyStrong" role="alert">{lt.edit.discardTitle}</Notice>
           <Muted>{lt.edit.discardBody}</Muted>
           <Btn label={lt.edit.discardYes} onPress={() => { session.close(); void discardEdit(ws.drafts!, draft.id).then(() => { ws.reload(); router.navigate('/train/istorija'); }); }} />
           <Btn label={lt.edit.discardNo} variant="primary" onPress={() => setDiscardAsk(false)} />
@@ -343,7 +346,6 @@ function Editor({ draft, resumed, nameById, namesRes }: { draft: StoredWorkout; 
 const styles = StyleSheet.create({
   gap: { gap: 12 },
   back: { alignSelf: 'flex-start' },
-  h: { fontSize: 17, fontWeight: '700' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  note: { minHeight: 72, borderWidth: 1, borderRadius: 10, padding: 10, fontSize: 16, textAlignVertical: 'top' },
+  note: { minHeight: 72, borderWidth: 1, borderRadius: 10, padding: 10, textAlignVertical: 'top' },
 });
