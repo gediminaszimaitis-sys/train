@@ -507,3 +507,10 @@ Rezultatas: visi 12 failų praeina (94 + 14 testų), jautriausi pakartoti su apk
 - **Tonų pataisos:** paaiškėjo, kad „kitas įrenginys pakeitė“, „Ištrinti?“, „sustojimas“, „spėtas“ yra neaiškumas (gintaras), o ne klaida – testai taip ir tikrina.
 - **Saugyklos kodas** (`workout-store`, `workout-session`, `platform`, duomenų sinchronizavimas) neliestas; migracijų nėra.
 - **Dydis** (`expo export`, visas JS): po PR 2 2 716 258 B (gzip 765 398 B), dabar 2 245 685 B (gzip 628 298 B): −470 573 B (−17 %).
+
+### Filtras „Kardio“: pirma jau daryti pratimai
+
+- **Priežastis:** sąrašų tvarkai (daryti pratimai pirma, paskui rutinų, paskui pagal abėcėlę) „paskutinį kartą daryta“ datos buvo imamos tik iš serijų (`train_last_sets`), kardio į jas nepatekdavo. Todėl filtras „Kardio“ rodė kardio abėcėlės tvarka, nors paieška daryti rodė pirma. Kitų filtrų pickeryje nėra (vienintelis – „Kardio“); jis ir kiti sąrašai naudoja tą pačią tvarką.
+- **Pataisa:** `loadCardioStarts` (tik skaitymas, `train_cardio`, be ištrintų) sujungiamas su serijų datomis (`latestStartByExercise`) ir telefono kopijoje `order.last` įrašomas fone; be ryšio ar nepavykus lieka serijų tvarka. Dar neišsiųstas kardio telefone į tvarką patenka po išsiuntimo ir kito atnaujinimo. Migracijų nėra, saugyklos/siuntimo kodas neliestas.
+- **Testai:** vienetiniai (`exercise-names`) ir e2e `cardio-filter-order` (be pataisos krenta: pirmas „Bėgimas“, su pataisa – „Ėjimas“, kurį savininkas darė).
+

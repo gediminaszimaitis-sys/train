@@ -11,7 +11,8 @@ import { groupServerRows, lastFromWorkouts, mergeLast, type LastRow, type LastTi
 import { newWorkout, type StoredExercise, type StoredWorkout } from '../domain/workout-record';
 import { localStore } from '@/platform/local-store';
 import { prefetchCards } from './exercise-card-client';
-import { loadLastSets } from './last-sets-client';
+import { loadCardioStarts, loadLastSets } from './last-sets-client';
+import { latestStartByExercise } from '../domain/exercise-names';
 import { currentUserId } from './use-history';
 import { rememberOrder } from './use-exercise-order';
 import { useCachedResource, type Resource } from './use-cached-resource';
@@ -222,9 +223,8 @@ async function loadLastAndKeepCards(sb: SupabaseClient): Promise<LastRow[]> {
   const rows = (await loadLastSets(sb)) as LastRow[];
   const userId = currentUserId();
   if (userId) {
-    const latest: Record<string, string> = {};
-    for (const r of rows) if ((latest[r.exercise_id] ?? '') < r.started_at) latest[r.exercise_id] = r.started_at;
-    void rememberOrder(userId, 'last', latest);
+    // cardio is read apart (best effort: without it the order still has the sets)
+    void loadCardioStarts(sb).catch(() => []).then((cardio) => rememberOrder(userId, 'last', latestStartByExercise([...rows, ...cardio])));
   }
   if (userId) void prefetchCards(sb, localStore, userId, rows.map((r) => r.exercise_id), new Date().toISOString()).catch(() => undefined);
   return rows;

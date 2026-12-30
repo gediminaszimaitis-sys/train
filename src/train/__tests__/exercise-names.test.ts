@@ -1,4 +1,4 @@
-import { buildSearchIndex, displayNames, isHiddenByDefault, searchNames } from '../domain/exercise-names';
+import { buildSearchIndex, displayNames, isHiddenByDefault, latestStartByExercise, searchNames } from '../domain/exercise-names';
 import type { ExerciseName } from '../domain/history';
 
 const ex = (id: string, name: string, nameEn: string | null, category: string | null, aliases: string[] = []): ExerciseName =>
@@ -45,5 +45,25 @@ describe('exercise names', () => {
   it('sorts by the main name of the chosen language', () => {
     expect(buildSearchIndex(list, 'en').entries.map((e) => e.main)).toEqual(['Nežinomas', 'Pull-Up', 'Push-Up', 'Quad Stretch']);
     expect(buildSearchIndex(list, 'lt').entries.map((e) => e.main)).toEqual(['Atsispaudimai', 'Nežinomas', 'Prisitraukimai', 'Šlaunų tempimas']);
+  });
+});
+
+describe('done exercises come first, also under the "Kardio" filter', () => {
+  const cardio = (id: string, name: string): ExerciseName => ({ id, name, nameEn: null, category: 'cardio', aliases: [], kind: 'cardio', loadKind: 'none', stepKg: null });
+  const runs = [cardio('c1', 'Dviračio mynimas'), cardio('c2', 'Bėgimas'), cardio('c3', 'Irklavimas')];
+  it('the latest start of an exercise wins, sets and cardio together', () => {
+    expect(latestStartByExercise([
+      { exercise_id: 'c3', started_at: '2026-12-01T10:00:00Z' },
+      { exercise_id: 'c3', started_at: '2026-12-20T10:00:00Z' },
+      { exercise_id: '1', started_at: '2026-12-05T10:00:00Z' },
+    ])).toEqual({ c3: '2026-12-20T10:00:00Z', '1': '2026-12-05T10:00:00Z' });
+  });
+  it('the cardio list starts with the cardio the owner did (the latest first), the rest stays alphabetical', () => {
+    const last = latestStartByExercise([{ exercise_id: 'c3', started_at: '2026-12-20T10:00:00Z' }, { exercise_id: 'c1', started_at: '2026-12-25T10:00:00Z' }]);
+    const order = { lastDone: new Map(Object.entries(last)), inRoutine: new Set<string>() };
+    const names = searchNames(buildSearchIndex(runs, 'lt'), '', true, order).found.map((e) => e.item.name);
+    expect(names).toEqual(['Dviračio mynimas', 'Irklavimas', 'Bėgimas']);
+    // and with no copy of what was done: the plain order, nothing breaks
+    expect(searchNames(buildSearchIndex(runs, 'lt'), '', true, null).found).toHaveLength(3);
   });
 });
