@@ -5,6 +5,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 
 import { trainLt as lt } from '../src/train/i18n/lt';
 import { serveCopyOfDist } from '../e2e/static-server';
+import { expectNotice } from '../e2e/helpers';
 
 const admin = createClient(process.env.EXPO_PUBLIC_SUPABASE_URL!, process.env.TRAIN_TEST_SUPABASE_SECRET_KEY!, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -25,7 +26,7 @@ test.afterAll(async () => {
 const emailField = (page: Page) => page.getByRole('textbox', { name: lt.auth.email, exact: true });
 const passwordField = (page: Page) => page.getByLabel(lt.auth.password, { exact: true });
 const signInButton = (page: Page) => page.getByRole('button', { name: lt.auth.submit, exact: true });
-const reloginBanner = (page: Page) => page.getByText('⚠ ' + lt.auth.reloginBanner);
+const reloginBanner = (page: Page) => page.getByText(lt.auth.reloginBanner);
 const SESSION_KEY = 'train.auth.session';
 const readSession = (page: Page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? 'null') as { expires_at: number; refresh_token: string } | null, SESSION_KEY);
 const changeSession = (page: Page, patch: Record<string, unknown>) =>
@@ -50,11 +51,11 @@ test('without signing in only the sign-in screen is shown', async ({ page }) => 
 test('a wrong password and an empty form are refused with a clear message', async ({ page }) => {
   await page.goto('/train');
   await signInButton(page).click();
-  await expect(page.getByText('⚠ ' + lt.auth.errors.email)).toBeVisible();
+  await expectNotice(page.getByText(lt.auth.errors.email), 'error');
   await emailField(page).fill(email);
   await passwordField(page).fill('netinkamas-slaptazodis');
   await signInButton(page).click();
-  await expect(page.getByText('⚠ ' + lt.auth.errors.invalid)).toBeVisible();
+  await expectNotice(page.getByText(lt.auth.errors.invalid), 'error');
   await expect(page.getByRole('button', { name: lt.live.startEmpty, exact: true })).toHaveCount(0);
 });
 
@@ -151,8 +152,8 @@ test('the server refuses the refresh token: the app and a workout stay, a banner
 
   // Settings → Account shows the true state.
   await page.getByRole('tab', { name: lt.tabs.settings }).click();
-  await expect(page.getByText('⚠ ' + lt.auth.stateNeedsSignIn)).toBeVisible();
-  await expect(page.getByText('✓ ' + lt.auth.stateSignedIn)).toHaveCount(0);
+  await expectNotice(page.getByText(lt.auth.stateNeedsSignIn), 'error');
+  await expect(page.getByText(lt.auth.stateSignedIn)).toHaveCount(0);
 
   // The sign-in screen opens on top, can be closed, and the workout is still there.
   await page.getByRole('button', { name: lt.auth.reloginButton, exact: true }).first().click();
@@ -171,7 +172,7 @@ test('the server refuses the refresh token: the app and a workout stay, a banner
   await expect(page.getByRole('button', { name: lt.live.finish, exact: true })).toBeVisible();
   expect((await readSession(page))!.refresh_token).not.toBe('neegzistuoja');
   await page.getByRole('tab', { name: lt.tabs.settings }).click();
-  await expect(page.getByText('✓ ' + lt.auth.stateSignedIn)).toBeVisible();
+  await expectNotice(page.getByText(lt.auth.stateSignedIn), 'ok');
 });
 
 test('no saved session but the phone has signed in before: same banner, app stays open', async ({ page }) => {

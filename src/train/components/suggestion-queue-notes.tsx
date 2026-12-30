@@ -20,7 +20,7 @@ export function SuggestionQueueNotes() {
   if (mine.length === 0) return null;
   return (
     <View style={styles.gap}>
-      {waiting.length > 0 ? <Muted>{lt.suggestBar.queueWaiting}</Muted> : null}
+      {waiting.length > 0 ? <Notice tone="unclear" variant="small">{lt.suggestBar.queueWaiting}</Notice> : null}
       {conflicts.slice(0, 1).map((e) => (
         <Card key={e.id} label={lt.suggestBar.queueConflictTitle}>
           <Notice tone="unclear" variant="bodyStrong" role="alert">{lt.suggestBar.queueConflictTitle}</Notice>

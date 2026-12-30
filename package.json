@@ -25,7 +25,6 @@
     "suggest:history": "node scripts/suggest-history.mjs"
   },
   "dependencies": {
-    "@expo/vector-icons": "^15.1.1",
     "@supabase/supabase-js": "^2.120.1",
     "expo": "~58.1.4",
     "expo-constants": "~58.0.16",

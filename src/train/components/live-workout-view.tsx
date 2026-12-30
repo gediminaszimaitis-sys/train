@@ -93,7 +93,7 @@ export function LiveWorkoutView() {
   if (live.justFinished) {
     return (
       <Card label={lt.live.doneTitle}>
-        <Text variant="bodyStrong" accessibilityRole="alert">{lt.live.doneTitle}</Text>
+        <Notice tone="ok" variant="bodyStrong" role="alert">{lt.live.doneTitle}</Notice>
         <Muted>{lt.live.doneBody}</Muted>
         <DoneText w={live.justFinished} />
         <Btn label={lt.live.doneHistory} variant="primary" onPress={() => { live.dismissDone(); router.navigate('/train/istorija'); }} />
@@ -265,9 +265,17 @@ function Running() {
         <Text variant="h2" accessibilityRole="header">{w.name || lt.live.unnamed}</Text>
         <Muted>{`${lt.live.elapsed} ${formatClock(Math.max(0, Math.floor((now - new Date(w.startedAt).getTime()) / 1000)))}`}</Muted>
         {status ? (
-          <Text variant="small" accessibilityLiveRegion="polite" accessibilityRole={view.status === 'failed' || view.status === 'taken' || view.status === 'slow' ? 'alert' : undefined} tone={view.status === 'saved' ? 'textMuted' : 'error'}>
-            {status}
-          </Text>
+          view.status === 'saving' ? (
+            <Text variant="small" tone="textMuted" accessibilityLiveRegion="polite">{status}</Text>
+          ) : (
+            <Notice
+              tone={view.status === 'saved' ? 'ok' : view.status === 'slow' ? 'unclear' : 'error'}
+              variant="small"
+              role={view.status === 'saved' ? 'status' : 'alert'}
+            >
+              {status}
+            </Notice>
+          )
         ) : null}
         {view.status === 'failed' || view.status === 'slow' ? <Btn label={lt.live.retrySave} onPress={() => session.retry()} /> : null}
         {rest.awakeFailed ? <Notice tone="unclear" variant="small">{lt.live.awakeFailed}</Notice> : null}
@@ -406,7 +414,7 @@ function Finish({ onBack }: { onBack: () => void }) {
       ) : undone > 0 ? (
         <Card><Notice tone="unclear" variant="small" role="alert">{lt.live.finishUndone(undone)}</Notice></Card>
       ) : null}
-      {typedCards ? <Card><Text variant="small" accessibilityRole="alert">{lt.live.finishCardioTyped(typedCards)}</Text></Card> : null}
+      {typedCards ? <Card><Notice tone="unclear" variant="small" role="alert">{lt.live.finishCardioTyped(typedCards)}</Notice></Card> : null}
       {emptyCards ? <Card><Notice tone="text" variant="small">{lt.live.finishCardioEmpty(emptyCards)}</Notice></Card> : null}
       {suggestion ? (
         <Card label={lt.live.endTitle}>

@@ -69,7 +69,7 @@ function CardBody({ card, fromPhone, extra, onOpenOther }: { card: CardData; fro
         {card.muscles.length === 0 ? <Muted>{lt.card.musclesNone}</Muted> : null}
         {main.length > 0 ? <Row label={lt.card.musclesMain} value={muscleText(main)} /> : null}
         {helping.length > 0 ? <Row label={lt.card.musclesHelping} value={muscleText(helping)} /> : null}
-        {card.muscles.some((m) => m.needsReview) ? <Muted>{lt.card.figureGuessed + lt.card.musclesAuto}</Muted> : null}
+        {card.muscles.some((m) => m.needsReview) ? <Notice tone="unclear" variant="small">{lt.card.figureGuessed + lt.card.musclesAuto}</Notice> : null}
         {card.muscles.length > 0 ? (
           <>
             <MuscleFigure muscles={card.muscles} />

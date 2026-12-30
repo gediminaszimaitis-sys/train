@@ -1,3 +1,4 @@
+import { Notice } from '@/components/notice';
 
 
 import { isOnline } from '@/platform/network';
@@ -5,7 +6,6 @@ import type { Entry } from '../domain/change-queue';
 import { savedNotice } from '../domain/save-flow';
 import { useChangeQueue } from '../data/change-queue';
 import { trainLt as lt } from '../i18n/lt';
-import { Text } from '@/components/text';
 
 /**
  * The line after "Išsaugoti". It is written from the queue as it is now: "saved on the phone, will be sent" only while
@@ -22,5 +22,5 @@ export function SavedNotice({ replaced, mine }: { replaced: boolean; mine: (e: E
   });
   if (notice === null) return null;
   const text = notice === 'offline' ? lt.queue.savedOnPhone : notice === 'sending' ? lt.queue.savedSending : lt.queue.savedSent;
-  return <Text accessibilityLiveRegion="polite">{text + (replaced ? lt.queue.savedReplacedSuffix : '')}</Text>;
+  return <Notice tone={notice === 'offline' ? 'unclear' : 'ok'} role="status">{text + (replaced ? lt.queue.savedReplacedSuffix : '')}</Notice>;
 }

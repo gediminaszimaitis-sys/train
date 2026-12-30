@@ -89,7 +89,7 @@ test('the server refuses the saved session: workouts stay on screen, recording g
   // the unsent one is listed with the reason; the other is still the one in progress
   await tab(page, lt.tabs.today);
   await expect(page.getByText(lt.work.unsentTitle)).toBeVisible();
-  await expect(page.getByText('⚠ ' + lt.work.needsSignIn)).toBeVisible();
+  await expectNotice(page.getByText(lt.work.needsSignIn, { exact: true }), 'error');
   // history, from the phone's copy, not "something failed"
   await tab(page, lt.tabs.history);
   await expect(page.getByText('Bandymo treniruotė').first()).toBeVisible({ timeout: 15_000 });
@@ -106,7 +106,7 @@ test('the server refuses the saved session: workouts stay on screen, recording g
   // after a reload everything is still there
   await page.reload();
   await tab(page, lt.tabs.today);
-  await expect(page.getByText('⚠ ' + lt.work.needsSignIn)).toBeVisible({ timeout: 20_000 });
+  await expectNotice(page.getByText(lt.work.needsSignIn, { exact: true }), 'error', undefined, 20_000);
   expect(await serverWorkouts(ids[0])).toHaveLength(1); // the waiting one never reached the server (only the earlier test's is there)
 
   // sign in again: what waited is sent
@@ -169,7 +169,7 @@ test('a busy server (503, PGRST002) is "later": the workout is not refused and g
   await tab(page, lt.tabs.today);
   await expect(page.getByText(lt.work.unsentTitle)).toBeVisible();
   await page.waitForTimeout(1500);
-  await expect(page.getByText('⚠ ' + lt.work.rejectedTitle)).toHaveCount(0);
+  await expect(page.getByText(lt.work.rejectedTitle)).toHaveCount(0);
   await page.unroute('**/rest/v1/rpc/train_save_workout');
   await btn(page, lt.work.sendNow).click();
   await expect.poll(async () => (await serverWorkouts(ids[1])).length, { timeout: 15_000 }).toBe(1);
@@ -191,13 +191,13 @@ test('the phone storage does not answer: a clear warning with "try again", and t
   await page.evaluate(() => sessionStorage.setItem('failStore', '1'));
   await page.reload();
   await tab(page, lt.tabs.today);
-  await expect(page.getByText('⚠ ' + lt.work.storageFailedTitle)).toBeVisible({ timeout: 15_000 });
+  await expectNotice(page.getByText(lt.work.storageFailedTitle), 'error', undefined, 15_000);
   await tab(page, lt.tabs.settings);
   await btn(page, lt.hevy.backupPrepare).click();
   await expect(page.getByText(lt.hevy.backupReady)).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText('⚠ ' + lt.work.phoneBackupFailed)).toBeVisible();
+  await expectNotice(page.getByText(lt.work.phoneBackupFailed), 'error');
   await page.evaluate(() => sessionStorage.setItem('failStore', '0'));
   await tab(page, lt.tabs.today);
   await btn(page, lt.work.retry).click();
-  await expect(page.getByText('⚠ ' + lt.work.storageFailedTitle)).toHaveCount(0);
+  await expect(page.getByText(lt.work.storageFailedTitle)).toHaveCount(0);
 });

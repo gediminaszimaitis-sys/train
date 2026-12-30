@@ -1,10 +1,11 @@
 import { ChangeQueueProvider } from '@/train/data/change-queue';
-import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import { View } from 'react-native';
+import { Text } from '@/components/text';
 
 import { MIN_TOUCH } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { useTokens } from '@/theme/theme-override';
+import { GlyphIcon, type GlyphName } from '@/train/components/train-icon';
 import { ImportBanner } from '@/train/components/import-banner';
 import { ReloginBanner } from '@/train/components/relogin-banner';
 import { AuthGate } from '@/train/components/auth-gate';
@@ -20,18 +21,16 @@ import { UpdateBanner } from '@/train/components/update-banner';
 import { trainLt } from '@/train/i18n/lt';
 const lt = trainLt;
 
-type IconName = keyof typeof Ionicons.glyphMap;
-
-const tabs: { name: string; title: string; icon: IconName }[] = [
-  { name: 'index', title: trainLt.tabs.today, icon: 'today-outline' },
-  { name: 'treniruote', title: trainLt.tabs.workout, icon: 'barbell-outline' },
-  { name: 'istorija', title: trainLt.tabs.history, icon: 'calendar-outline' },
-  { name: 'pazanga', title: trainLt.tabs.progress, icon: 'trending-up-outline' },
-  { name: 'nustatymai', title: trainLt.tabs.settings, icon: 'settings-outline' },
+const tabs: { name: string; title: string; icon: GlyphName }[] = [
+  { name: 'index', title: trainLt.tabs.today, icon: 'diena' },
+  { name: 'treniruote', title: trainLt.tabs.workout, icon: 'treniruote' },
+  { name: 'istorija', title: trainLt.tabs.history, icon: 'istorija' },
+  { name: 'pazanga', title: trainLt.tabs.progress, icon: 'pokytis' },
+  { name: 'nustatymai', title: trainLt.tabs.settings, icon: 'nustatymai' },
 ];
 
 function TrainTabs() {
-  const { colors } = useTheme();
+  const tok = useTokens();
   const guard = useUnsaved();
   return (
     <>
@@ -39,10 +38,9 @@ function TrainTabs() {
       <Tabs
         screenOptions={{
           headerShown: false,
-          tabBarActiveTintColor: colors.primary,
-          tabBarInactiveTintColor: colors.textMuted,
-          tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border, minHeight: MIN_TOUCH + 20 },
-          tabBarLabelStyle: { fontSize: 10 },
+          tabBarActiveTintColor: tok.color.primary,
+          tabBarInactiveTintColor: tok.color.textMuted,
+          tabBarStyle: { backgroundColor: tok.color.surface, borderTopColor: tok.color.lineStrong, minHeight: MIN_TOUCH + 20 },
           tabBarItemStyle: { paddingHorizontal: 0 },
           tabBarLabelPosition: 'below-icon',
         }}
@@ -62,7 +60,9 @@ function TrainTabs() {
             })}
             options={{
               title: t.title,
-              tabBarIcon: ({ color, size }) => <Ionicons name={t.icon} size={size} color={color as string} />,
+              tabBarIcon: ({ color, size }) => <GlyphIcon name={t.icon} size={size} color={color as string} />,
+              // one line, never wrapped: the button around it keeps 5 px padding on each side, so the longest word ("Nustatymai") needs a little tighter letters to fit 360 px / 5 tabs.
+              tabBarLabel: ({ color }) => <Text variant="tab" numberOfLines={1} style={{ color: color as string, flexShrink: 0, letterSpacing: -0.4 }}>{t.title}</Text>,
             }}
           />
         ))}

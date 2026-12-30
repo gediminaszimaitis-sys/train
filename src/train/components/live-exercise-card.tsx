@@ -86,7 +86,7 @@ export function LiveExerciseCard(p: Props) {
             : p.lastState === 'loading' ? lt.live.lastLoading : p.lastState === 'missing' ? lt.live.lastMissing : lt.live.lastNone}
         </Muted>
       )}
-      {e.pain ? <Text variant="smallStrong" tone="error" accessibilityRole="alert">{lt.live.painOn}</Text> : null}
+      {e.pain ? <Notice tone="error" variant="smallStrong" role="alert">{lt.live.painOn}</Notice> : null}
 
       {menuOpen ? (
         <View style={[styles.menu, { borderColor: tok.color.lineStrong, backgroundColor: tok.color.bg }]} role="group" aria-label={lt.live.exerciseMenu}>

@@ -4,7 +4,8 @@ import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Page } from '@playwright/test';
 
 import { trainLt as lt } from '../src/train/i18n/lt';
-import { FIGURE_COLORS } from '../src/train/domain/muscle-figure';
+import { tokens } from '../src/theme/tokens';
+import { figureColors } from '../src/train/theme/figure-colors';
 import { assertFits, SHOT_DIR } from '../e2e/helpers';
 
 // TR-1.8 PR 1: the muscle figure on the exercise card. Local Supabase, a fictional user only.
@@ -52,7 +53,7 @@ const painted = (page: Page, fill: string) =>
 for (const scheme of ['light', 'dark'] as const) {
   test(`card of a bench press and of a lateral raise: the figure marks the muscles, in words too, at 360 px (${scheme})`, async ({ browser }) => {
     test.setTimeout(120_000);
-    const c = FIGURE_COLORS[scheme];
+    const c = figureColors(tokens[scheme]);
     const context = await browser.newContext({ viewport: { width: 360, height: 740 }, colorScheme: scheme });
     const page = await context.newPage();
     try {

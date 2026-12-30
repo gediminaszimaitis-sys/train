@@ -1,12 +1,15 @@
+import { Notice } from '@/components/notice';
 import { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { useTheme } from '@/theme/use-theme';
-import { FIGURE_COLORS, WEEK_COLORS, weekFigureFor, weekLevel, type WeekLevel } from '../domain/muscle-figure';
+import { useTokens } from '@/theme/theme-override';
+import { weekFigureFor, weekLevel, type WeekLevel } from '../domain/muscle-figure';
 import type { MuscleRow } from '../domain/progress';
 import { trainLt as lt } from '../i18n/lt';
 import { RegionFigure, type RegionStyle } from './muscle-figure';
 import { Chip, Muted } from './ui';
+import { figureColors, weekColors } from '@/train/theme/figure-colors';
+import { Text } from '@/components/text';
 
 const muscleName = (code: string): string => (lt.muscles as Record<string, string>)[code] ?? code;
 const LEVELS: WeekLevel[] = ['none', 'low', 'mid', 'high'];
@@ -23,10 +26,10 @@ function Swatch({ fill, width, dashed, color }: { fill: string; width: number; d
  * the legend names the bands, a line names the lagging muscles, a line names the muscles that have no region on the drawing.
  */
 export function WeeklyFigure({ rows }: { rows: MuscleRow[] }) {
-  const { name: theme, colors } = useTheme();
+  const tok = useTokens();
   const [pick, setPick] = useState<'last' | 'now'>('last');
-  const w = WEEK_COLORS[theme];
-  const f = FIGURE_COLORS[theme];
+  const w = weekColors(tok);
+  const f = figureColors(tok);
   const lastFull = (rows[0]?.weeks.length ?? 2) - 2;
   const idx = pick === 'last' ? lastFull : lastFull + 1;
 
@@ -52,7 +55,7 @@ export function WeeklyFigure({ rows }: { rows: MuscleRow[] }) {
     .map((x) => `${levelName[x.l]}: ${x.names.join(', ')}.`);
   if (pick === 'last') parts.push(laggingLine);
   const label = lt.progress.figLabel((pick === 'last' ? lt.progress.figPickLast : lt.progress.figPickNow).toLowerCase(), parts.join(' '));
-  const text = { color: colors.text };
+  const text = { color: tok.color.text };
 
   return (
     <View style={styles.gap} testID="weekly-figure">
@@ -66,15 +69,15 @@ export function WeeklyFigure({ rows }: { rows: MuscleRow[] }) {
         {LEVELS.map((l) => (
           <View key={l} style={styles.legendRow}>
             <Swatch fill={colorOf(l)} width={l === 'none' ? 1 : widthOf(l)} color={l === 'none' ? f.outline : colorOf(l)} />
-            <Text style={[styles.legendText, text]}>{lt.progress.legendLine(levelName[l], levelRange[l])}</Text>
+            <Text variant="small" style={[styles.legendText, text]}>{lt.progress.legendLine(levelName[l], levelRange[l])}</Text>
           </View>
         ))}
         <View style={styles.legendRow}>
           <Swatch fill="transparent" width={2} dashed color={w.lagging} />
-          <Text style={[styles.legendText, text]}>{lt.progress.figLaggingLegend}</Text>
+          <Text variant="small" style={[styles.legendText, text]}>{lt.progress.figLaggingLegend}</Text>
         </View>
       </View>
-      {pick === 'last' ? <Text style={[text, { fontWeight: lagging.length > 0 ? '700' : '400' }]}>{laggingLine}</Text> : <Muted>{lt.progress.figNowNotJudged}</Muted>}
+      {pick === 'last' ? (lagging.length > 0 ? <Notice tone="error">{laggingLine}</Notice> : <Text style={text}>{laggingLine}</Text>) : <Muted>{lt.progress.figNowNotJudged}</Muted>}
       {fig.noRegion.length > 0 ? <Text style={text}>{lt.progress.figNoRegion(fig.noRegion.map((n) => lt.progress.figNoRegionItem(muscleName(n.muscle), levelName[n.level])).join(', '))}</Text> : null}
       {fig.hasDeltoid ? <Muted>{lt.progress.figDeltoid}</Muted> : null}
       <Muted>{lt.progress.figFraction}</Muted>
@@ -86,6 +89,6 @@ const styles = StyleSheet.create({
   gap: { gap: 10 },
   chips: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  legendText: { flex: 1, fontSize: 15 },
+  legendText: { flex: 1 },
   swatch: { width: 24, height: 24, borderRadius: 5 },
 });

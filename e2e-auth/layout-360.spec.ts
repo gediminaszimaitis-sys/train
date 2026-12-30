@@ -188,7 +188,7 @@ test('the − / + bar opens on the first touch without the keyboard; the second 
 
 // Backup reminder (TR-1.4 PR 7): shown when no copy was saved from this phone for over 7 days, or never.
 test.describe('backup reminder on Today', () => {
-  const reminder = (page: Page) => page.getByText('⚠ ' + lt.backupReminder.title, { exact: true });
+  const reminder = (page: Page) => page.getByText(lt.backupReminder.title, { exact: true });
 
   test('shown when never saved; "Vėliau" hides it; it stays hidden after a reload', async ({ browser }) => {
     test.setTimeout(90_000);

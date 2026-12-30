@@ -1,9 +1,9 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { TrainScreenState as ScreenState } from '@/train/components/train-screen-state';
-import { useTheme } from '@/theme/use-theme';
+import { useTokens } from '@/theme/theme-override';
 import { formatVilniusDateTime, type Detail, type DetailCardio, type DetailExercise, type DetailSet, type HistoryRow, type NameIndex, type WorkoutDetail } from '../domain/history';
 import { formatDecimal } from '../domain/numbers';
 import { setRoutineSeed } from '../data/routine-seed';
@@ -21,6 +21,8 @@ import { trainLt as lt } from '../i18n/lt';
 import { ReadError } from './read-error';
 import { useExerciseCard } from './exercise-card-host';
 import { Btn, Card, Muted } from './ui';
+import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 
 const minutes = (s: number | null): number | null => (s === null ? null : Math.round(s / 60));
 
@@ -68,20 +70,19 @@ export function cardioText(c: DetailCardio, names: NameIndex): string {
 }
 
 function Exercise({ e, names }: { e: DetailExercise; names: NameIndex }) {
-  const { colors } = useTheme();
   const name = names.get(e.exercise_id)?.name ?? lt.hist.unknownExercise;
   const loadKind = names.get(e.exercise_id)?.loadKind;
   const card = useExerciseCard();
   return (
     <Card label={name}>
-      <Text style={[styles.exName, { color: colors.text }]}>{name}</Text>
+      <Text variant="bodyStrong">{name}</Text>
       <Btn label={lt.card.open} icon="informacija" accessibilityLabel={lt.card.openLabel(name)} onPress={() => card.openCard(e.exercise_id)} />
       {loadNote(loadKind) ? <Muted>{loadNote(loadKind)}</Muted> : null}
       {e.superset_group !== null ? <Muted>{lt.hist.superset(e.superset_group)}</Muted> : null}
-      {e.pain ? <Text style={[styles.pain, { color: colors.danger }]}>{lt.hist.pain}</Text> : null}
+      {e.pain ? <Notice tone="error" variant="smallStrong">{lt.hist.pain}</Notice> : null}
       {e.sets.length === 0 ? <Muted>{lt.hist.noSets}</Muted> : null}
       {e.sets.map((s, i) => (
-        <Text key={s.id} style={[styles.line, { color: colors.text }]}>{lt.hist.setLine(i + 1, setText(s, loadKind))}</Text>
+        <Text variant="small" key={s.id}>{lt.hist.setLine(i + 1, setText(s, loadKind))}</Text>
       ))}
       {e.note ? <Muted>{`${lt.history.note}: ${e.note}`}</Muted> : null}
     </Card>
@@ -89,7 +90,6 @@ function Exercise({ e, names }: { e: DetailExercise; names: NameIndex }) {
 }
 
 function WorkoutBody({ d, names }: { d: WorkoutDetail; names: NameIndex }) {
-  const { colors } = useTheme();
   const dur = d.ended_at ? minutes(Math.round((Date.parse(d.ended_at) - Date.parse(d.started_at)) / 1000)) : null;
   return (
     <View style={styles.gap}>
@@ -99,14 +99,14 @@ function WorkoutBody({ d, names }: { d: WorkoutDetail; names: NameIndex }) {
           d.session_rpe === null ? null : lt.hist.sessionRpe(formatDecimal(d.session_rpe)),
         ].filter(Boolean).join(' · ') || ' '}
       </Muted>
-      {d.note ? <Text style={[styles.line, { color: colors.text }]}>{`${lt.history.note}: ${d.note}`}</Text> : null}
+      {d.note ? <Text variant="small">{`${lt.history.note}: ${d.note}`}</Text> : null}
       {d.exercises.map((e) => (
         <Exercise key={e.id} e={e} names={names} />
       ))}
       {d.cardio.map((c) => (
         <Card key={c.id} label={lt.hist.cardioInside}>
-          <Text style={[styles.exName, { color: colors.text }]}>{lt.hist.cardioInside}</Text>
-          <Text style={[styles.line, { color: colors.text }]}>{cardioText(c, names)}</Text>
+          <Text variant="bodyStrong">{lt.hist.cardioInside}</Text>
+          <Text variant="small">{cardioText(c, names)}</Text>
         </Card>
       ))}
     </View>
@@ -115,7 +115,7 @@ function WorkoutBody({ d, names }: { d: WorkoutDetail; names: NameIndex }) {
 
 /** One workout or cardio record, read only. Shows the phone's copy when the server cannot be reached; never an empty workout. */
 export function HistoryDetail({ row, names, onBack }: { row: HistoryRow; names: NameIndex; onBack: () => void }) {
-  const { colors } = useTheme();
+  const tok = useTokens();
   const loaded = useDetail(row);
   const router = useRouter();
   const ws = useWorkoutsOptional();
@@ -138,7 +138,7 @@ export function HistoryDetail({ row, names, onBack }: { row: HistoryRow; names: 
     return (
       <View style={styles.gap}>
         {back}
-        <ScreenState kind="empty" title={'⚠ ' + lt.hist.detailNoConnTitle} hint={lt.hist.detailNoConnHint} />
+        <ScreenState kind="empty" icon="klaida" title={lt.hist.detailNoConnTitle} hint={lt.hist.detailNoConnHint} />
         <Btn label={lt.hist.retry} onPress={state.retry} />
       </View>
     );
@@ -164,25 +164,25 @@ export function HistoryDetail({ row, names, onBack }: { row: HistoryRow; names: 
   return (
     <View style={styles.gap}>
       {back}
-      <Text accessibilityRole="header" style={[styles.h, { color: colors.text }]}>{`${title} · ${d.local_date}`}</Text>
+      <Text variant="h2" accessibilityRole="header">{`${title} · ${d.local_date}`}</Text>
       {d.source === 'hevy' ? (
-        <View style={[styles.badge, { borderColor: colors.border }]}>
-          <Text style={[styles.badgeText, { color: colors.textMuted }]}>{lt.hist.hevy}</Text>
+        <View style={[styles.badge, { borderColor: tok.color.lineStrong }]}>
+          <Text variant="smallStrong" tone="textMuted">{lt.hist.hevy}</Text>
         </View>
       ) : null}
-      {state.saveFailed ? <Muted>{'⚠ ' + lt.hist.saveFailed}</Muted> : null}
-      {state.fromPhone && state.savedAt ? <Muted>{'⚠ ' + lt.hist.fromPhone(formatVilniusDateTime(state.savedAt))}</Muted> : null}
+      {state.saveFailed ? <Notice tone="unclear" variant="small">{lt.hist.saveFailed}</Notice> : null}
+      {state.fromPhone && state.savedAt ? <Notice tone="unclear" variant="small">{lt.hist.fromPhone(formatVilniusDateTime(state.savedAt))}</Notice> : null}
       {d.kind === 'workout' ? (
         <WorkoutBody d={d} names={names} />
       ) : (
         <Card label={lt.hist.cardioInside}>
-          <Text style={[styles.line, { color: colors.text }]}>{cardioText(d, names)}</Text>
+          <Text variant="small">{cardioText(d, names)}</Text>
         </Card>
       )}
-      {pendingCardio ? <Text accessibilityRole="alert" style={[styles.line, { color: colors.text }]}>{'⚠ ' + lt.cardio.pendingNote}</Text> : null}
+      {pendingCardio ? <Notice tone="unclear" variant="small" role="alert">{lt.cardio.pendingNote}</Notice> : null}
       {d.kind === 'cardio' ? <Btn label={lt.cardio.edit} icon="taisyti" onPress={() => router.navigate({ pathname: '/train/kardio', params: { id: d.id } })} /> : null}
       {d.kind === 'workout' && ws?.unsent.some((u) => u.id === d.id && u.send?.baseRevision !== undefined && u.send.baseRevision !== null) ? (
-        <Text accessibilityRole="alert" style={[styles.line, { color: colors.text }]}>{'⚠ ' + lt.edit.pendingNote}</Text>
+        <Notice tone="unclear" variant="small" role="alert">{lt.edit.pendingNote}</Notice>
       ) : null}
       {d.kind === 'workout' ? <CopyWorkoutText text={workoutText(textFromDetail(d, names))} /> : null}
       {d.kind === 'workout' ? (
@@ -195,7 +195,7 @@ export function HistoryDetail({ row, names, onBack }: { row: HistoryRow; names: 
       {queue ? (
         ask ? (
           <Card label={lt.del.confirmTitle}>
-            <Text accessibilityRole="alert" style={[styles.h, { color: colors.text }]}>{'⚠ ' + lt.del.confirmTitle}</Text>
+            <Notice tone="unclear" variant="h2" role="alert">{lt.del.confirmTitle}</Notice>
             <Muted>{lt.del.confirmBody}</Muted>
             <Btn
               label={lt.del.confirmYes}
@@ -205,8 +205,8 @@ export function HistoryDetail({ row, names, onBack }: { row: HistoryRow; names: 
                   const confirmed = d.kind === 'workout' ? await ws?.repo?.confirmedRevision(d.id).catch(() => null) ?? null : null;
                   const out = await queue.enqueueDelete(d.kind, d.id, true, baseForDelete(d.revision, confirmed), label);
                   setAsk(false);
-                  if (out === 'storageFailed') setNote('⚠ ' + lt.queue.noStorage);
-                  else if (out === 'blocked') setNote('⚠ ' + lt.queue.blocked);
+                  if (out === 'storageFailed') setNote(lt.queue.noStorage);
+                  else if (out === 'blocked') setNote(lt.queue.blocked);
                   else onBack();
                 })();
               }}
@@ -218,15 +218,15 @@ export function HistoryDetail({ row, names, onBack }: { row: HistoryRow; names: 
             label={d.kind === 'workout' ? lt.del.delete : lt.del.deleteCardio}
             icon="istrinti"
             onPress={() => {
-              if (d.kind === 'workout' && ws?.unsent.some((u) => u.id === d.id)) return setNote('⚠ ' + lt.del.blockedUnsent);
-              if (d.kind === 'workout' && ws?.edits.some((x) => x.id === d.id)) return setNote('⚠ ' + lt.del.blockedDraft);
+              if (d.kind === 'workout' && ws?.unsent.some((u) => u.id === d.id)) return setNote(lt.del.blockedUnsent);
+              if (d.kind === 'workout' && ws?.edits.some((x) => x.id === d.id)) return setNote(lt.del.blockedDraft);
               setNote(null);
               setAsk(true);
             }}
           />
         )
       ) : null}
-      {note ? <Text accessibilityRole="alert" style={[styles.line, { color: colors.danger, fontWeight: '700' }]}>{note}</Text> : null}
+      {note ? <Notice tone="error" variant="smallStrong" role="alert">{note}</Notice> : null}
       {d.kind === 'workout' ? (
         <Btn
           label={lt.rout.fromWorkout}
@@ -248,10 +248,5 @@ export function HistoryDetail({ row, names, onBack }: { row: HistoryRow; names: 
 const styles = StyleSheet.create({
   gap: { gap: 12 },
   back: { alignSelf: 'flex-start' },
-  h: { fontSize: 20, fontWeight: '700' },
-  exName: { fontSize: 16, fontWeight: '600' },
-  line: { fontSize: 15 },
-  pain: { fontSize: 15, fontWeight: '700' },
   badge: { alignSelf: 'flex-start', borderWidth: 1, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 },
-  badgeText: { fontSize: 13, fontWeight: '600' },
 });

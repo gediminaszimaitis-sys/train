@@ -1,8 +1,7 @@
 import { useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { canShareFile, saveTextFile, type SaveMethod } from '@/platform/file-io';
-import { useTheme } from '@/theme/use-theme';
 import { readBackup } from '../data/backup-client';
 import { setBackupState } from '../data/backup-state';
 import { currentUserId } from '../data/hevy-import-client';
@@ -12,6 +11,8 @@ import { backupFileName, type BackupFile, type CountLine } from '../domain/backu
 import { buildCsv, csvFileName } from '../domain/export-csv';
 import { trainLt as lt } from '../i18n/lt';
 import { Btn, Card, Muted, SectionTitle } from './ui';
+import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 
 type State =
   | { kind: 'idle' }
@@ -22,7 +23,6 @@ type State =
 
 /** Downloadable copy of all the owner's data. "Ready" is shown only after every table's row count matched the server. */
 export function BackupSection() {
-  const { colors } = useTheme();
   const [state, setState] = useState<State>({ kind: 'idle' });
   const [saveNote, setSaveNote] = useState<string | null>(null);
   const [phoneCount, setPhoneCount] = useState<number | null>(null);
@@ -85,27 +85,27 @@ export function BackupSection() {
       <SectionTitle>{lt.hevy.backupTitle}</SectionTitle>
       <Card label={lt.hevy.backupTitle}>
         <Muted>{lt.hevy.backupBody}</Muted>
-        {state.kind === 'reading' ? <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>{state.text || lt.hevy.reading}</Text> : null}
-        {state.kind === 'error' ? <Text accessibilityRole="alert" style={{ color: colors.danger, fontWeight: '600' }}>{'⚠ ' + lt.hevy.backupError}</Text> : null}
+        {state.kind === 'reading' ? <Text accessibilityLiveRegion="polite">{state.text || lt.hevy.reading}</Text> : null}
+        {state.kind === 'error' ? <Notice tone="error" variant="bodyStrong" role="alert">{lt.hevy.backupError}</Notice> : null}
         {state.kind === 'mismatch' ? (
           <View accessibilityRole="alert" style={{ gap: 4 }}>
-            <Text style={{ color: colors.danger, fontWeight: '700' }}>{lt.hevy.backupMismatch}</Text>
+            <Text variant="bodyStrong" tone="error">{lt.hevy.backupMismatch}</Text>
             {state.lines.map((l) => <Muted key={l.table}>{lt.hevy.backupMismatchLine(l.table, l.read.total, l.server.total)}</Muted>)}
           </View>
         ) : null}
         {state.kind === 'ready' ? (
           <View style={{ gap: 8 }}>
-            <Text accessibilityLiveRegion="polite" style={{ color: colors.text, fontWeight: '700', fontSize: 16 }}>{lt.hevy.backupReady}</Text>
+            <Notice tone="ok" variant="bodyStrong" role="status">{lt.hevy.backupReady}</Notice>
             <Muted>{lt.hevy.backupReadyBody(state.rows, state.version)}</Muted>
             {phoneCount !== null ? <Muted>{lt.work.phoneBackup(phoneCount)}</Muted> : null}
-            {phoneFailed ? <Text accessibilityRole="alert" style={{ color: colors.danger, fontWeight: '600' }}>{'⚠ ' + lt.work.phoneBackupFailed}</Text> : null}
+            {phoneFailed ? <Notice tone="error" variant="bodyStrong" role="alert">{lt.work.phoneBackupFailed}</Notice> : null}
             {canShare ? <Btn variant="primary" label={lt.hevy.backupShare} onPress={() => void save(state.name, 'share')} /> : null}
             <Btn variant={canShare ? 'secondary' : 'primary'} label={lt.hevy.backupDownload} onPress={() => void save(state.name, 'download')} />
             <Muted>{lt.hevy.backupShareHint}</Muted>
             <Muted>{lt.hevy.csvBody}</Muted>
             {canShare ? <Btn label={lt.hevy.csvShare} onPress={() => void save(state.name, 'share', 'csv')} /> : null}
             <Btn label={lt.hevy.csvDownload} onPress={() => void save(state.name, 'download', 'csv')} />
-            {saveNote ? <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>{saveNote}</Text> : null}
+            {saveNote ? <Text accessibilityLiveRegion="polite">{saveNote}</Text> : null}
           </View>
         ) : null}
         <Btn label={lt.hevy.backupPrepare} disabled={state.kind === 'reading'} onPress={() => void prepare()} />

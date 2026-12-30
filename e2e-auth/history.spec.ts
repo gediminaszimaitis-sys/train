@@ -6,7 +6,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 
 import { trainLt as lt } from '../src/train/i18n/lt';
 import { uuidV5 } from '../src/train/domain/uuid-v5';
-import { assertFits, SHOT_DIR } from '../e2e/helpers';
+import { assertFits, SHOT_DIR, expectNotice } from '../e2e/helpers';
 import { diag, trackLoads } from './diag';
 
 // The "no connection" of these tests is `page.route(...abort)`. Playwright's routes do not see the requests of a page that the service worker has
@@ -244,7 +244,7 @@ for (const expired of [false, true]) {
       await expect(page.getByText(lt.auth.reloginBanner)).toHaveCount(0); // no connection is not a refused sign-in
       await openHistory(page);
       // the list is there from the phone's copy, labelled as such
-      await expect(page.getByText(/^⚠ Rodoma iš telefono, atnaujinta \d{4}-\d{2}-\d{2} \d{2}:\d{2}$/)).toBeVisible({ timeout: 5000 });
+      await expectNotice(page.getByText(/^Rodoma iš telefono, atnaujinta \d{4}-\d{2}-\d{2} \d{2}:\d{2}$/), 'error', undefined, 5000);
       await expect(page.getByText(lt.hist.refreshFailed)).toBeVisible({ timeout: 20_000 });
       await btn(page, '2025').click();
       await btn(page, /^birželis/).click();
@@ -255,12 +255,12 @@ for (const expired of [false, true]) {
       // opened before: shown, labelled as the phone's copy
       await listRow(page, '2025-06-14', 'Kojų diena').click();
       await expect(page.getByText('Pritūpimai su štanga').first()).toBeVisible();
-      await expect(page.getByText(/^⚠ Rodoma iš telefono, atnaujinta /)).toBeVisible();
+      await expectNotice(page.getByText(/^Rodoma iš telefono, atnaujinta /), 'error');
       await btn(page, lt.hist.detailBack).click();
 
       // never opened: "no connection", not an empty workout
       await listRow(page, '2025-06-20', 'Spaudimo A').click();
-      await expect(page.getByText('⚠ ' + lt.hist.detailNoConnTitle)).toBeVisible({ timeout: 20_000 });
+      await expectNotice(page.getByText(lt.hist.detailNoConnTitle), 'error', undefined, 20_000);
       await expect(page.getByText(lt.hist.detailNoConnHint)).toBeVisible();
       await expect(page.getByText(lt.hist.noSets)).toHaveCount(0);
       await expect(page.getByText('Štangos spaudimas gulint')).toHaveCount(0);

@@ -1,15 +1,16 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { applyUpdate } from "@/platform/pwa";
-import { useTheme } from "@/theme/use-theme";
+import { useTokens } from '@/theme/theme-override';
 import { useUpdate } from "@/train/data/update";
 import { shouldOfferUpdate } from "@/train/domain/update-policy";
 import { trainLt as lt } from "@/train/i18n/lt";
 import { Btn } from "./ui";
+import { Text } from '@/components/text';
 
 /** Offers the new app version, but never in the middle of a workout. */
 export function UpdateBanner() {
-  const { colors } = useTheme();
+  const tok = useTokens();
   const { available, workoutActive } = useUpdate();
   if (!shouldOfferUpdate(available, workoutActive)) return null;
   return (
@@ -17,7 +18,7 @@ export function UpdateBanner() {
       accessibilityRole="alert"
       style={[
         styles.box,
-        { backgroundColor: colors.surface, borderColor: colors.primary },
+        { backgroundColor: tok.color.surface, borderColor: tok.color.primary },
       ]}
     >
       <Btn
@@ -26,7 +27,7 @@ export function UpdateBanner() {
         onPress={applyUpdate}
         grow
       />
-      <Text style={[styles.hint, { color: colors.textMuted }]}>
+      <Text variant="micro" tone="textMuted">
         {lt.update.hint}
       </Text>
     </View>
@@ -35,5 +36,4 @@ export function UpdateBanner() {
 
 const styles = StyleSheet.create({
   box: { padding: 8, gap: 4, borderBottomWidth: 2 },
-  hint: { fontSize: 12 },
 });

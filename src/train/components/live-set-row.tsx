@@ -237,7 +237,7 @@ export function LiveSetRow(p: Props) {
         </View>
       ) : null}
 
-      {waiting ? <Text variant="small" accessibilityRole="status" accessibilityLiveRegion="polite">{lt.live.waitingLast}</Text> : null}
+      {waiting ? <Notice tone="unclear" variant="small" role="status">{lt.live.waitingLast}</Notice> : null}
       {need ? <Notice tone="error" variant="small" role="alert">{time ? lt.live.needDuration : lt.workout.needReps}</Notice> : null}
 
       {typeOpen ? (

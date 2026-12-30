@@ -5,7 +5,6 @@
  * regions do not match one to one: the figure has ONE deltoid region (front, side and rear deltoids all use it, in the view
  * where that part is visible), and has none for hip flexors and abductors. Those are told in words, never guessed onto the drawing.
  */
-import type { ThemeName } from '@/theme/colors';
 
 export type FigureSlug =
   | 'abs' | 'adductors' | 'biceps' | 'calves' | 'chest' | 'deltoids' | 'forearm' | 'gluteal' | 'hamstring' | 'lower-back'
@@ -80,17 +79,6 @@ export function figureFor(muscles: MuscleInput[]): Figure {
   return out;
 }
 
-export type FigureColors = { main: string; helping: string; empty: string; outline: string; mainStroke: string; helpingStroke: string; mainWidth: number; helpingWidth: number };
-
-/**
- * The figure's own colours (the theme has no such shades). Main: the strong shade with a thick outline; helping: a paler shade with a
- * thin outline, so the two differ in more than colour. A test keeps both at least 3:1 against the card in both themes.
- */
-export const FIGURE_COLORS: Record<ThemeName, FigureColors & { surface: string }> = {
-  light: { surface: '#FFFFFF', main: '#0F3D22', helping: '#3F9C68', empty: '#E3E7EC', outline: '#8A94A3', mainStroke: '#0F3D22', helpingStroke: '#2A7A4D', mainWidth: 3, helpingWidth: 1 },
-  dark: { surface: '#1A2028', main: '#8FE0B1', helping: '#3F8F63', empty: '#2B343F', outline: '#66727F', mainStroke: '#CFF5DF', helpingStroke: '#2F7A4F', mainWidth: 3, helpingWidth: 1 },
-};
-
 /** WCAG contrast ratio of two #RRGGBB colours. */
 export function contrast(a: string, b: string): number {
   const lum = (hex: string): number => {
@@ -151,9 +139,3 @@ export function weekFigureFor(muscles: WeekMuscle[]): WeekFigure {
   return out;
 }
 
-export type WeekColors = { low: string; mid: string; high: string; lagging: string; lowWidth: number; midWidth: number; highWidth: number };
-/** Three steps of one hue, each at least 3:1 against the card in its theme, with outlines 1 / 2 / 3 wide as a second cue. Lagging: a dashed outline in the theme's danger colour. */
-export const WEEK_COLORS: Record<ThemeName, WeekColors> = {
-  light: { low: '#42A06F', mid: '#266F47', high: '#0F3D22', lagging: '#B42318', lowWidth: 1, midWidth: 2, highWidth: 3 },
-  dark: { low: '#3F8F63', mid: '#62BE8A', high: '#A8EAC6', lagging: '#F97066', lowWidth: 1, midWidth: 2, highWidth: 3 },
-};

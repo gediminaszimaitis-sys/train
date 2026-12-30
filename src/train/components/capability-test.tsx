@@ -1,5 +1,6 @@
+import { Notice } from '@/components/notice';
 import { useCallback, useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, TextInput, View } from "react-native";
 
 import {
   acquireWakeLock,
@@ -13,7 +14,7 @@ import {
   type CheckId,
 } from "@/platform/capabilities";
 import { checkForUpdate, getRunningVersion } from "@/platform/pwa";
-import { useTheme } from "@/theme/use-theme";
+import { useTokens } from '@/theme/theme-override';
 import {
   buildReport,
   OWNER_QUESTION_IDS,
@@ -27,7 +28,8 @@ import { WAKE_TEST_S, wakeTestAt, wakeTestLost, type WakeTestState } from '../do
 import { formatClock, remainingSeconds } from "../domain/rest-timer";
 import { trainLt as lt } from "../i18n/lt";
 import { useNow } from "./use-now";
-import { Btn, Card, Chip, Muted, SectionTitle } from "./ui";
+import { Btn, Card, Chip, Muted, SectionTitle, useInputType } from "./ui";
+import { Text } from '@/components/text';
 
 const t = lt.phoneTest;
 const TIMER_S = 30;
@@ -48,7 +50,8 @@ const reportLabels = {
 
 /** Separates what the program can see (top) from what only the owner can confirm on the real phone (bottom). */
 export function CapabilityTest() {
-  const { colors } = useTheme();
+  const tok = useTokens();
+  const inputType = useInputType('body');
   const [results, setResults] = useState<StoredResults>(() =>
     parseStored(loadStored()),
   );
@@ -166,26 +169,27 @@ export function CapabilityTest() {
       <SectionTitle>{t.title}</SectionTitle>
       <Muted>{t.intro}</Muted>
 
-      <Text style={[styles.label, { color: colors.text }]}>{t.iosLabel}</Text>
+      <Text variant="smallStrong">{t.iosLabel}</Text>
       <TextInput
         accessibilityLabel={t.iosLabel}
         aria-label={t.iosLabel}
         value={results.iosVersion}
         onChangeText={(v) => update({ ...results, iosVersion: v.slice(0, 20) })}
         placeholder={t.iosPlaceholder}
-        placeholderTextColor={colors.textMuted}
+        placeholderTextColor={tok.color.textMuted}
         style={[
           styles.input,
+          inputType,
           {
-            color: colors.text,
-            borderColor: colors.border,
-            backgroundColor: colors.surface,
+            color: tok.color.text,
+            borderColor: tok.color.lineStrong,
+            backgroundColor: tok.color.surface,
           },
         ]}
       />
 
       <Card label={t.programTitle}>
-        <Text style={[styles.heading, { color: colors.text }]}>
+        <Text variant="bodyStrong">
           {t.programTitle}
         </Text>
         <Muted>{t.programHint}</Muted>
@@ -199,37 +203,30 @@ export function CapabilityTest() {
           const c = checks[id];
           return (
             <View key={id} style={styles.checkRow}>
-              <Text style={[styles.checkName, { color: colors.text }]}>
+              <Text variant="small" style={styles.checkName}>
                 {t.checks[id]}
               </Text>
-              <Text
-                style={[
-                  styles.checkStatus,
-                  { color: c?.status === "fail" ? colors.danger : colors.text },
-                ]}
-              >
-                {c
-                  ? `${c.status === "ok" ? "✓" : c.status === "fail" ? "✗" : "–"} ${t.statuses[c.status]}`
-                  : t.notChecked}
-              </Text>
+              {c ? (
+                <Notice tone={c.status === "ok" ? "ok" : c.status === "fail" ? "error" : "unclear"} variant="smallStrong">{t.statuses[c.status]}</Notice>
+              ) : (
+                <Text variant="smallStrong" tone="textMuted">{t.notChecked}</Text>
+              )}
             </View>
           );
         })}
         <View style={styles.checkRow}>
-          <Text
-            style={[styles.checkName, { color: colors.text }]}
-          >{`${t.versionLabel}: ${version ?? t.notEntered}`}</Text>
+          <Text variant="small" style={styles.checkName}>{`${t.versionLabel}: ${version ?? t.notEntered}`}</Text>
         </View>
         <Btn label={t.checkUpdate} onPress={() => void searchUpdate()} />
         {updateMsg ? (
-          <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>
+          <Text accessibilityLiveRegion="polite">
             {updateMsg}
           </Text>
         ) : null}
       </Card>
 
       <Card label={t.wakeTitle}>
-        <Text style={[styles.heading, { color: colors.text }]}>{t.wakeTitle}</Text>
+        <Text variant="bodyStrong">{t.wakeTitle}</Text>
         <Muted>{t.wakeBody}</Muted>
         {wakeView.phase === 'running' ? (
           <Btn
@@ -243,21 +240,21 @@ export function CapabilityTest() {
           <Btn variant="primary" label={t.wakeStart} onPress={() => void startWake()} />
         )}
         {wakeView.phase === 'running' ? (
-          <Text accessibilityLiveRegion="polite" style={[styles.clock, { color: colors.text }]}>
+          <Text variant="h1" accessibilityLiveRegion="polite" style={styles.clock}>
             {t.wakeLeft(formatClock(wakeLeft))}
           </Text>
         ) : null}
-        {wakeView.phase === 'done' ? <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>{t.wakeDone}</Text> : null}
-        {wakeView.phase === 'lost' ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger }}>{`✗ ${t.wakeLost(wakeView.afterS)}`}</Text> : null}
+        {wakeView.phase === 'done' ? <Text accessibilityLiveRegion="polite">{t.wakeDone}</Text> : null}
+        {wakeView.phase === 'lost' ? <Notice tone="error" role="status">{t.wakeLost(wakeView.afterS)}</Notice> : null}
         {wakeView.phase === 'failed' ? (
-          <Text accessibilityLiveRegion="polite" style={{ color: colors.danger }}>
+          <Text tone="error" accessibilityLiveRegion="polite">
             {wakeView.detail === 'unsupported' ? t.wakeUnsupported : t.wakeFailed(wakeView.detail)}
           </Text>
         ) : null}
       </Card>
 
       <Card label={t.timerTitle}>
-        <Text style={[styles.heading, { color: colors.text }]}>
+        <Text variant="bodyStrong">
           {t.timerTitle}
         </Text>
         <Muted>{t.timerBody}</Muted>
@@ -271,10 +268,7 @@ export function CapabilityTest() {
           <Btn label={t.beepNow} onPress={() => scheduleBeep(0)} grow />
         </View>
         {left !== null ? (
-          <Text
-            accessibilityLiveRegion="polite"
-            style={[styles.clock, { color: colors.text }]}
-          >
+          <Text variant="h1" accessibilityLiveRegion="polite" style={styles.clock}>
             {left === 0 ? t.timerDone : t.timerLeft(formatClock(left))}
           </Text>
         ) : null}
@@ -285,7 +279,7 @@ export function CapabilityTest() {
       </Card>
 
       <Card label={t.ownerTitle}>
-        <Text style={[styles.heading, { color: colors.text }]}>
+        <Text variant="bodyStrong">
           {t.ownerTitle}
         </Text>
         <Muted>{t.ownerHint}</Muted>
@@ -300,7 +294,7 @@ export function CapabilityTest() {
               aria-label={t.questions[id]}
               style={styles.question}
             >
-              <Text style={[styles.checkName, { color: colors.text }]}>
+              <Text variant="small" style={styles.checkName}>
                 {t.questions[id]}
               </Text>
               {hint ? <Muted>{hint}</Muted> : null}
@@ -321,7 +315,7 @@ export function CapabilityTest() {
             </View>
           );
         })}
-        <Text style={[styles.label, { color: colors.text }]}>
+        <Text variant="smallStrong">
           {t.noteLabel}
         </Text>
         <TextInput
@@ -332,13 +326,14 @@ export function CapabilityTest() {
             update({ ...results, testNote: v.slice(0, 200) })
           }
           placeholder={t.notePlaceholder}
-          placeholderTextColor={colors.textMuted}
+          placeholderTextColor={tok.color.textMuted}
           style={[
             styles.input,
+            inputType,
             {
-              color: colors.text,
-              borderColor: colors.border,
-              backgroundColor: colors.surface,
+              color: tok.color.text,
+              borderColor: tok.color.lineStrong,
+              backgroundColor: tok.color.surface,
             },
           ]}
         />
@@ -346,21 +341,14 @@ export function CapabilityTest() {
 
       <Btn label={t.copy} onPress={() => void copy()} />
       {copyMsg ? (
-        <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>
+        <Text accessibilityLiveRegion="polite">
           {copyMsg}
         </Text>
       ) : null}
-      <Text style={[styles.heading, { color: colors.text }]}>
+      <Text variant="bodyStrong">
         {t.reportHeading}
       </Text>
-      <Text
-        selectable
-        testID="phone-test-report"
-        style={[
-          styles.report,
-          { color: colors.text, borderColor: colors.border },
-        ]}
-      >
+      <Text variant="micro" selectable testID="phone-test-report" style={[styles.report, { borderColor: tok.color.lineStrong }]}>
         {reportText}
       </Text>
       <Muted>{t.publicNote}</Muted>
@@ -370,14 +358,11 @@ export function CapabilityTest() {
 
 const styles = StyleSheet.create({
   wrap: { gap: 10 },
-  label: { fontSize: 14, fontWeight: "600" },
-  heading: { fontSize: 16, fontWeight: "700" },
   input: {
     minHeight: 48,
     borderWidth: 1,
     borderRadius: 10,
     paddingHorizontal: 12,
-    fontSize: 16,
   },
   checkRow: {
     flexDirection: "row",
@@ -385,9 +370,8 @@ const styles = StyleSheet.create({
     gap: 8,
     flexWrap: "wrap",
   },
-  checkName: { fontSize: 14, flexShrink: 1, flexGrow: 1 },
-  checkStatus: { fontSize: 14, fontWeight: "600" },
+  checkName: { flexShrink: 1, flexGrow: 1 },
   question: { gap: 6, paddingVertical: 4 },
-  clock: { fontSize: 28, fontWeight: "700", textAlign: "center" },
-  report: { fontSize: 12, borderWidth: 1, borderRadius: 8, padding: 8 },
+  clock: { textAlign: "center" },
+  report: { borderWidth: 1, borderRadius: 8, padding: 8 },
 });

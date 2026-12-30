@@ -82,11 +82,11 @@ test('a slow storage: a set is not shown as done until it is stored, and then sc
   await tick(page, '1.2');
   await expect(page.getByText('Serija 1.1: –')).toBeVisible(); // not yet stored: no tick
   await expect(page.getByText('Būsena: slow')).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByText('⚠ Nepavyko išsaugoti telefone')).toBeVisible();
+  await expect(page.getByText('Nepavyko išsaugoti telefone', { exact: true })).toBeVisible();
   await expect(page.getByText('Serija 1.1: ✓')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText('Serija 1.2: ✓')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText('Būsena: saved')).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByText('⚠ Nepavyko išsaugoti telefone')).toHaveCount(0);
+  await expect(page.getByText('Nepavyko išsaugoti telefone', { exact: true })).toHaveCount(0);
   const shown = await doneOf(page);
   await open(page);
   await expect(page.getByText('Būsena: saved')).toBeVisible();
@@ -102,7 +102,7 @@ test('a storage that fails: the tick is not shown, the owner is told, and it is 
   await expect(page.getByText('Serija 1.1: ✓')).toBeVisible();
   await tick(page, '1.2');
   await expect(page.getByText('Būsena: failed')).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByText('⚠ Nepavyko išsaugoti telefone')).toBeVisible();
+  await expect(page.getByText('Nepavyko išsaugoti telefone', { exact: true })).toBeVisible();
   await expect(page.getByText('Serija 1.2: –')).toBeVisible(); // not shown as done
   await page.getByRole('button', { name: 'Taisyti saugyklą', exact: true }).click();
   await expect(page.getByText('Serija 1.2: ✓')).toBeVisible({ timeout: 10_000 });

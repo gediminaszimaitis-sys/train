@@ -1,3 +1,4 @@
+import { Notice } from '@/components/notice';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -53,7 +54,7 @@ export function LiveCardioCard({ card, savedDone, shownName, onPatch, onTick, on
       <Muted>{lt.live.cardioTag}</Muted>
       {card.done && savedDone && v ? (
         <View style={styles.gap}>
-          <Text variant="bodyStrong" accessibilityLiveRegion="polite">{lt.live.cardioDone}</Text>
+          <Notice tone="ok" variant="bodyStrong" role="status">{lt.live.cardioDone}</Notice>
           <Text>
             {[
               v.durationS !== null ? formatDuration(v.durationS) : null,

@@ -8,7 +8,7 @@ import { trainLt as lt } from '../src/train/i18n/lt';
 import { assertFits, expectNotice, SHOT_DIR } from '../e2e/helpers';
 import { lt as common } from '../src/i18n/lt';
 import { tokens } from '../src/theme/tokens';
-import { WEEK_COLORS } from '../src/train/domain/muscle-figure';
+import { weekColors } from '../src/train/theme/figure-colors';
 
 // The "no connection" of these tests is `page.route(...abort)`. Playwright's routes do not see the requests of a page that the service worker has
 // taken over (found with test Nr. 6), so the service worker is not allowed here unless a test needs it (offline start): those contexts say
@@ -294,7 +294,7 @@ test('weeks: the table says "atsilieka" in words, the current week is "iki šiol
   void chest;
   await expect(page.getByText(lt.progress.unassignedTitle, { exact: true })).toBeVisible();
   await expect(page.getByLabel(lt.progress.cellA11y(lt.progress.unassignedTitle, `${lt.progress.weekOf(dateOfWeek(0))}, ${lt.progress.weekNow}`, '4'))).toBeVisible();
-  await expect(page.getByText('⚠ ' + lt.progress.guessed).first()).toBeVisible();
+  await expectNotice(page.getByText(lt.progress.guessed).first(), 'unclear');
   await assertFits(page, 44);
   await shot(page, 'savaites', 'light');
 });
@@ -341,7 +341,7 @@ test('weeks: dark theme fits 360 px', async ({ browser }) => {
 for (const scheme of ['light', 'dark'] as const) {
   test(`weeks figure: bands in words, "atsilieka" as a dashed outline AND text, this week is not judged, fits 360 px (${scheme})`, async ({ browser }) => {
     test.setTimeout(90_000);
-    const c = WEEK_COLORS[scheme];
+    const c = weekColors(tokens[scheme]);
     const context = await browser.newContext({ viewport: { width: 360, height: 740 }, colorScheme: scheme });
     const page = await context.newPage();
     try {
@@ -398,7 +398,7 @@ test('weeks figure: all four bands are painted (none / 1-4 / 5-9 / 10+), the che
   await saveAt(u.client, 'Kojos 1', inWeek(1), SQUAT, normal(12)); // quads 12 = 10+
   await saveAt(u.client, 'Nugara 1', inWeek(1), ROW, normal(2)); // back 2 = 1-4
   for (const scheme of ['light', 'dark'] as const) {
-    const c = WEEK_COLORS[scheme];
+    const c = weekColors(tokens[scheme]);
     const context = await browser.newContext({ viewport: { width: 360, height: 740 }, colorScheme: scheme });
     const page = await context.newPage();
     try {
@@ -406,7 +406,7 @@ test('weeks figure: all four bands are painted (none / 1-4 / 5-9 / 10+), the che
       await openWeeks(page);
       const fig = page.getByTestId('weekly-figure');
       // the chest (8 of a usual 20) and the muscles that help it (half of that) all lagged
-      await expect(fig.getByText(/^⚠ Atsilieka: .*Krūtinė/)).toBeVisible({ timeout: 20_000 });
+      await expectNotice(fig.getByText(/^Atsilieka: .*Krūtinė/), 'error', undefined, 20_000);
       const painted = (fill: string, side: 'front' | 'back') => page.evaluate(([f, sd]) => Array.from(document.querySelectorAll(`[data-testid="muscle-figure-${sd}"] path`)).filter((p) => (p.getAttribute('fill') ?? '').toLowerCase() === f.toLowerCase()).length, [fill, side] as const);
       expect(await painted(c.high, 'front')).toBeGreaterThan(0); // quads
       expect(await painted(c.mid, 'front')).toBeGreaterThan(0); // chest

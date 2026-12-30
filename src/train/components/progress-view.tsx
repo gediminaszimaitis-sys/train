@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { TrainScreenState as ScreenState } from '@/train/components/train-screen-state';
-import { useTheme } from '@/theme/use-theme';
+import { useTokens } from '@/theme/theme-override';
 
 import { loadExerciseNames } from '../data/history-client';
 import { useCachedResource } from '../data/use-cached-resource';
@@ -21,6 +21,8 @@ import { ProgressChart } from './progress-chart';
 import { WeeklyMusclesView } from './weekly-muscles-view';
 import { ReadError } from './read-error';
 import { Btn, Card, Chip, Muted, SectionTitle } from './ui';
+import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 
 const rangeLabel: Record<Range, string> = { '3m': lt.progress.range3, '6m': lt.progress.range6, all: lt.progress.rangeAll };
 
@@ -34,7 +36,7 @@ const chartTitle = (m: Metric): string => (m === 'e1rm' ? lt.progress.chartTitle
 
 /** The exercises that have progress, and one exercise's best sets, chart and table. Works from the copy on the phone without a connection. */
 export function ProgressView() {
-  const { colors } = useTheme();
+  const tok = useTokens();
   const res = useProgress();
   const exercises = useCachedResource<ExerciseName[]>('exercises', loadExerciseNames);
   const [selected, setSelected] = useState<string | null>(null);
@@ -51,13 +53,13 @@ export function ProgressView() {
 
   const when = res.savedAt ? formatVilniusDateTime(res.savedAt) : '';
   const stale = res.fromPhone || res.refreshFailed;
-  const status = res.refreshing && !res.fromPhone ? lt.progress.refreshing : stale ? '⚠ ' + lt.progress.fromPhone(when) : lt.progress.fresh(when);
+  const status = res.refreshing && !res.fromPhone ? lt.progress.refreshing : lt.progress.fresh(when);
   const chosen = selected ? progress.get(selected) : undefined;
 
   return (
     <View style={styles.gap}>
-      <Muted>{status}</Muted>
-      {res.saveFailed ? <Text accessibilityRole="alert" style={{ color: colors.danger, fontWeight: '700' }}>{'⚠ ' + lt.progress.saveFailed}</Text> : null}
+      {stale && !(res.refreshing && !res.fromPhone) ? <Notice tone="unclear" variant="small">{lt.progress.fromPhone(when)}</Notice> : <Muted>{status}</Muted>}
+      {res.saveFailed ? <Notice tone="error" variant="bodyStrong" role="alert">{lt.progress.saveFailed}</Notice> : null}
       {!chosen ? (
         <View style={styles.chips} accessibilityRole="tablist">
           <Chip label={lt.progress.tabExercises} selected={tab === 'exercises'} onPress={() => setTab('exercises')} minWidth={110} />
@@ -83,13 +85,13 @@ export function ProgressView() {
                 accessibilityRole="button"
                 accessibilityLabel={lt.progress.openLabel(n.main)}
                 onPress={() => setSelected(e.id)}
-                style={({ pressed }) => [styles.row, { borderColor: colors.border, backgroundColor: pressed ? colors.border : colors.surface }]}
+                style={({ pressed }) => [styles.row, { borderColor: tok.color.lineStrong, backgroundColor: pressed ? tok.color.lineStrong : tok.color.surface }]}
               >
-                <Text style={[styles.rowTitle, { color: colors.text }]}>{n.main}</Text>
+                <Text variant="bodyStrong">{n.main}</Text>
                 {n.sub ? <Muted>{n.sub}</Muted> : null}
-                <Text style={{ color: colors.text }}>{rowLine(p)}</Text>
+                <Text>{rowLine(p)}</Text>
                 <Muted>{lt.progress.rowCount(p.points.length)}</Muted>
-                {stalls.has(e.id) ? <Text style={{ color: colors.text, fontWeight: '700' }}>{'⚠ ' + lt.stall.rowMark}</Text> : null}
+                {stalls.has(e.id) ? <Notice tone="unclear" variant="bodyStrong">{lt.stall.rowMark}</Notice> : null}
               </Pressable>
             );
           }}
@@ -100,7 +102,7 @@ export function ProgressView() {
 }
 
 function Detail({ p, info, stall, onBack }: { p: ExerciseProgress; info: ExerciseName | undefined; stall: Stall | undefined; onBack: () => void }) {
-  const { colors } = useTheme();
+  const tok = useTokens();
   const [range, setRange] = useState<Range>('all');
   const today = localDateOf(new Date().toISOString());
   const shown = useMemo(() => inRange(p.points, range, today), [p.points, range, today]);
@@ -114,19 +116,19 @@ function Detail({ p, info, stall, onBack }: { p: ExerciseProgress; info: Exercis
   return (
     <View style={styles.gap}>
       <Btn label={lt.progress.back} icon="atgal" onPress={onBack} style={styles.back} />
-      <Text accessibilityRole="header" style={[styles.h1, { color: colors.text }]}>{name}</Text>
+      <Text variant="h2" accessibilityRole="header">{name}</Text>
 
       {stall ? <StallNotice stall={stall} name={name} /> : null}
 
       <Card label={lt.progress.bestSet}>
         <SectionTitle>{p.metric === 'e1rm' ? lt.progress.bestSet : p.metric === 'reps' ? lt.progress.mostReps : p.metric === 'assist' ? lt.progress.leastAssist : lt.progress.longest}</SectionTitle>
-        <Text style={[styles.big, { color: colors.text }]}>{p.best.best ? setText(p.best.best) : val(p.best.value)}</Text>
-        {p.metric === 'e1rm' ? <Text style={{ color: colors.text }}>{`${lt.progress.e1rmWord} ${val(p.best.value)}${p.best.lowAccuracy ? ` (${lt.progress.lowAccuracy})` : ''}`}</Text> : null}
+        <Text variant="h2">{p.best.best ? setText(p.best.best) : val(p.best.value)}</Text>
+        {p.metric === 'e1rm' ? <Text>{`${lt.progress.e1rmWord} ${val(p.best.value)}${p.best.lowAccuracy ? ` (${lt.progress.lowAccuracy})` : ''}`}</Text> : null}
         <Muted>{[p.best.localDate, p.best.best?.rpe != null ? lt.progress.rpe(formatDecimal(p.best.best.rpe)) : null].filter(Boolean).join(' · ')}</Muted>
         {heaviest ? (
           <>
             <SectionTitle>{p.metric === 'e1rm' ? lt.progress.heaviestSet : lt.progress.mostAdded}</SectionTitle>
-            <Text style={[styles.big, { color: colors.text }]}>{p.metric === 'e1rm' ? setText(heaviest.ref) : `${lt.progress.added(formatDecimal(heaviest.ref.weight ?? 0))} × ${heaviest.ref.reps ?? '–'}`}</Text>
+            <Text variant="h2">{p.metric === 'e1rm' ? setText(heaviest.ref) : `${lt.progress.added(formatDecimal(heaviest.ref.weight ?? 0))} × ${heaviest.ref.reps ?? '–'}`}</Text>
             <Muted>{[heaviest.point.localDate, heaviest.ref.rpe !== null ? lt.progress.rpe(formatDecimal(heaviest.ref.rpe)) : null].filter(Boolean).join(' · ')}</Muted>
           </>
         ) : null}
@@ -147,9 +149,9 @@ function Detail({ p, info, stall, onBack }: { p: ExerciseProgress; info: Exercis
           <ProgressChart points={shown} metric={p.metric} title={chartTitle(p.metric)} />
           <SectionTitle>{lt.progress.tableTitle}</SectionTitle>
           {[...shown].reverse().map((pt) => (
-            <View key={pt.workoutId} testID={`progress-row-${pt.localDate}`} style={[styles.tr, { borderColor: colors.border }]}>
-              <Text style={[styles.td, { color: colors.text, fontWeight: '700' }]}>{pt.localDate}</Text>
-              <Text style={{ color: colors.text, flex: 1 }}>
+            <View key={pt.workoutId} testID={`progress-row-${pt.localDate}`} style={[styles.tr, { borderColor: tok.color.lineStrong }]}>
+              <Text variant="bodyStrong" style={styles.td}>{pt.localDate}</Text>
+              <Text style={{ flex: 1 }}>
                 {[val(pt.value), sets(pt), pt.isRecord ? lt.progress.record : null, pt.lowAccuracy ? lt.progress.lowAccuracy : null].filter(Boolean).join(' · ')}
               </Text>
             </View>
@@ -164,9 +166,6 @@ const styles = StyleSheet.create({
   gap: { gap: 12 },
   back: { alignSelf: 'flex-start' },
   row: { minHeight: 56, borderWidth: 1, borderRadius: 10, padding: 12, gap: 2 },
-  rowTitle: { fontSize: 16, fontWeight: '700' },
-  h1: { fontSize: 20, fontWeight: '700' },
-  big: { fontSize: 22, fontWeight: '700' },
   chips: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   tr: { flexDirection: 'row', gap: 10, borderBottomWidth: 1, paddingVertical: 8 },
   td: { width: 92 },

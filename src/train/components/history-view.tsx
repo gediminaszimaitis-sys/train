@@ -1,12 +1,12 @@
 import { UnsentWorkouts } from './unsent-workouts';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { Screen } from '@/components/screen';
 import { TrainScreenState as ScreenState } from '@/train/components/train-screen-state';
 import { MIN_TOUCH } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { useTokens } from '@/theme/theme-override';
 import {
   calendarWeeks, dateOf, dayCounts, formatVilniusDateTime, latestMonth, monthsWithRows, rowsOfDay, rowsOfMonth, searchRows, yearsWithRows,
   type HistoryRow, type NameIndex,
@@ -18,7 +18,9 @@ import { useLocalizedNames } from '../data/use-localized-names';
 import { ReadError } from './read-error';
 import { HistoryDetail } from './history-detail';
 import { HistoryPending } from './deleted-view';
-import { Btn, Chip, Muted, SectionTitle } from './ui';
+import { Btn, Chip, Muted, SectionTitle, useInputType } from './ui';
+import { Notice } from '@/components/notice';
+import { Text } from '@/components/text';
 
 const PAGE = 40;
 
@@ -59,13 +61,13 @@ function Rows({ rows, names, onOpen }: { rows: HistoryRow[]; names: NameIndex; o
 }
 
 function Calendar({ rows, year, month, day, onDay }: { rows: HistoryRow[]; year: number; month: number; day: number | null; onDay: (d: number | null) => void }) {
-  const { colors } = useTheme();
+  const tok = useTokens();
   const counts = dayCounts(rows, year, month);
   return (
     <View style={styles.gap} accessibilityLabel={lt.hist.monthOf(year, lt.hist.monthsLong[month - 1])}>
       <View style={styles.week}>
         {lt.hist.weekdays.map((w) => (
-          <Text key={w} style={[styles.weekday, { color: colors.textMuted }]}>{w}</Text>
+          <Text variant="smallStrong" tone="textMuted" key={w} style={styles.weekday}>{w}</Text>
         ))}
       </View>
       {calendarWeeks(year, month).map((week, i) => (
@@ -77,7 +79,7 @@ function Calendar({ rows, year, month, day, onDay }: { rows: HistoryRow[]; year:
             if (n === 0) {
               return (
                 <View key={j} style={styles.cell} accessibilityLabel={lt.hist.dayNone(date)}>
-                  <Text style={[styles.dayNum, { color: colors.textMuted }]}>{d}</Text>
+                  <Text variant="small" tone="textMuted">{d}</Text>
                 </View>
               );
             }
@@ -89,10 +91,10 @@ function Calendar({ rows, year, month, day, onDay }: { rows: HistoryRow[]; year:
                 accessibilityLabel={lt.hist.dayWith(date, n)}
                 accessibilityState={{ selected: picked }}
                 onPress={() => onDay(picked ? null : d)}
-                style={[styles.cell, styles.cellOn, { borderColor: picked ? colors.primary : colors.border, backgroundColor: picked ? colors.primary : colors.surface }]}
+                style={[styles.cell, styles.cellOn, { borderColor: picked ? tok.color.primary : tok.color.lineStrong, backgroundColor: picked ? tok.color.primary : tok.color.surface }]}
               >
-                <Text style={[styles.dayNum, { color: picked ? colors.onPrimary : colors.text, fontWeight: '700' }]}>{d}</Text>
-                <Text style={[styles.dayMark, { color: picked ? colors.onPrimary : colors.text }]}>{`● ${n}`}</Text>
+                <Text variant="smallStrong" style={[{ color: picked ? tok.color.onPrimary : tok.color.text }]}>{d}</Text>
+                <Text variant="micro" style={[{ color: picked ? tok.color.onPrimary : tok.color.text }]}>{`● ${n}`}</Text>
               </Pressable>
             );
           })}
@@ -104,7 +106,8 @@ function Calendar({ rows, year, month, day, onDay }: { rows: HistoryRow[]; year:
 
 /** The real history (when the app is connected to a database). */
 export function HistoryView() {
-  const { colors } = useTheme();
+  const tok = useTokens();
+  const inputType = useInputType('body');
   const h = useHistory();
   const router = useRouter();
   const shownNames = useLocalizedNames(h.names);
@@ -162,7 +165,7 @@ export function HistoryView() {
 
   const stale = h.fromPhone || h.refreshFailed;
   const when = h.savedAt ? formatVilniusDateTime(h.savedAt) : '';
-  const status = h.refreshing && !h.fromPhone ? lt.hist.refreshing : stale ? '⚠ ' + lt.hist.fromPhone(when) : lt.hist.fresh(when);
+  const status = h.refreshing && !h.fromPhone ? lt.hist.refreshing : lt.hist.fresh(when);
 
   return (
     <Screen title={lt.screens.history.title}>
@@ -171,15 +174,15 @@ export function HistoryView() {
         <HistoryPending scope="cardio" />
         <Btn label={lt.cardio.add} icon="irasyti" size={MIN_TOUCH} onPress={() => router.navigate('/train/kardio')} style={styles.back} />
         <Btn label={lt.del.open} icon="istrinti" size={MIN_TOUCH} onPress={() => router.navigate('/train/istrintos')} style={styles.back} />
-        <Muted>{status}</Muted>
+        {stale && !(h.refreshing && !h.fromPhone) ? <Notice tone="unclear" variant="small">{lt.hist.fromPhone(when)}</Notice> : <Muted>{status}</Muted>}
         {h.refreshing && stale ? <Muted>{lt.hist.refreshing}</Muted> : null}
-        {h.saveFailed ? <Muted>{'⚠ ' + lt.hist.saveFailed}</Muted> : null}
-        {h.refreshFailed ? <Muted>{'⚠ ' + lt.hist.refreshFailed}</Muted> : null}
+        {h.saveFailed ? <Notice tone="unclear" variant="small">{lt.hist.saveFailed}</Notice> : null}
+        {h.refreshFailed ? <Notice tone="unclear" variant="small">{lt.hist.refreshFailed}</Notice> : null}
         {!h.refreshing ? <Btn label={stale ? lt.hist.retry : lt.hist.refresh} size={MIN_TOUCH} onPress={h.refresh} style={styles.back} /> : null}
         <TextInput
           accessibilityLabel={lt.hist.searchLabel}
           placeholder={lt.hist.searchPlaceholder}
-          placeholderTextColor={colors.textMuted}
+          placeholderTextColor={tok.color.textMuted}
           value={query}
           onChangeText={(t) => {
             setQuery(t);
@@ -187,7 +190,7 @@ export function HistoryView() {
           }}
           autoCapitalize="none"
           autoCorrect={false}
-          style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]}
+          style={[styles.input, inputType, { color: tok.color.text, borderColor: tok.color.lineStrong, backgroundColor: tok.color.surface }]}
         />
         {searching ? <Btn label={lt.hist.searchClear} size={MIN_TOUCH} onPress={() => setQuery('')} style={styles.back} /> : null}
       </View>
@@ -256,11 +259,9 @@ const styles = StyleSheet.create({
   gap: { gap: 12 },
   back: { alignSelf: 'flex-start' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  input: { minHeight: 48, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, fontSize: 16 },
+  input: { minHeight: 48, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12 },
   week: { flexDirection: 'row', gap: 4 },
-  weekday: { flex: 1, textAlign: 'center', fontSize: 13, fontWeight: '600' },
+  weekday: { flex: 1, textAlign: 'center' },
   cell: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
   cellOn: { borderWidth: 1 },
-  dayNum: { fontSize: 15 },
-  dayMark: { fontSize: 12 },
 });

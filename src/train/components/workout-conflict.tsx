@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { workoutStore } from '@/platform/local-store';
-import { useTheme } from '@/theme/use-theme';
 import { formatVilniusDateTime, type WorkoutDetail } from '../domain/history';
 import { newId } from '../domain/ids';
 import {
@@ -15,6 +14,8 @@ import { getSupabase } from '../data/supabase';
 import { useWorkoutsOptional } from '../data/workouts';
 import { trainLt as lt } from '../i18n/lt';
 import { Btn, Card, Muted } from './ui';
+import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 
 type Load = { phase: 'loading' } | { phase: 'offline' } | { phase: 'gone' } | { phase: 'ready'; detail: WorkoutDetail };
 type Step = 'choose' | 'confirmBoth' | 'working' | 'failed';
@@ -24,7 +25,6 @@ type Step = 'choose' | 'confirmBoth' | 'working' | 'failed';
  * the owner chooses: keep mine, keep the server's, or keep both (then that day has two workouts, and says so first).
  */
 export function WorkoutConflict({ w }: { w: StoredWorkout }) {
-  const { colors } = useTheme();
   const ws = useWorkoutsOptional();
   const [load, setLoad] = useState<Load>({ phase: 'loading' });
   const [step, setStep] = useState<Step>('choose');
@@ -105,33 +105,33 @@ export function WorkoutConflict({ w }: { w: StoredWorkout }) {
 
   return (
     <View style={{ gap: 8 }}>
-      <Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: 15, fontWeight: '700' }}>{'⚠ ' + lt.conflict.title}</Text>
+      <Notice tone="error" variant="smallStrong" role="alert">{lt.conflict.title}</Notice>
       <Muted>{lt.conflict.body}</Muted>
       <Card label={lt.conflict.mine}>
-        <Text style={{ color: colors.text, fontSize: 15, fontWeight: '700' }}>{lt.conflict.mine}</Text>
-        <Text style={{ color: colors.text }}>{line(mine)}</Text>
+        <Text variant="smallStrong">{lt.conflict.mine}</Text>
+        <Text>{line(mine)}</Text>
         <Muted>{lt.work.rowSub(mine.sets, mine.exercises)}</Muted>
       </Card>
       {load.phase === 'loading' ? <Muted>{lt.conflict.loading}</Muted> : null}
       {load.phase === 'offline' || load.phase === 'gone' ? (
         <View style={{ gap: 6 }}>
-          <Text accessibilityRole="alert" style={{ color: colors.danger }}>{'⚠ ' + (load.phase === 'gone' ? lt.conflict.gone : lt.conflict.offline)}</Text>
+          <Notice tone="error" role="alert">{load.phase === 'gone' ? lt.conflict.gone : lt.conflict.offline}</Notice>
           <Btn label={lt.work.retry} onPress={() => { setLoad({ phase: 'loading' }); setTick((t) => t + 1); }} />
         </View>
       ) : null}
       {theirs ? (
         <Card label={lt.conflict.theirs}>
-          <Text style={{ color: colors.text, fontSize: 15, fontWeight: '700' }}>{lt.conflict.theirs}</Text>
-          <Text style={{ color: colors.text }}>{line(theirs)}</Text>
+          <Text variant="smallStrong">{lt.conflict.theirs}</Text>
+          <Text>{line(theirs)}</Text>
           <Muted>{lt.work.rowSub(theirs.sets, theirs.exercises)}</Muted>
         </Card>
       ) : null}
 
       {theirs && step === 'confirmBoth' ? (
         <Card label={lt.conflict.bothTitle(mine.localDate)}>
-          <Text accessibilityRole="alert" style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>{'⚠ ' + lt.conflict.bothTitle(mine.localDate)}</Text>
-          <Text style={{ color: colors.text }}>{`1. ${lt.conflict.theirs}: ${line(theirs)}`}</Text>
-          <Text style={{ color: colors.text }}>{`2. ${lt.conflict.mine}: ${line({ ...mine, name: mine.name + lt.conflict.nameSuffix })}`}</Text>
+          <Notice tone="unclear" variant="bodyStrong" role="alert">{lt.conflict.bothTitle(mine.localDate)}</Notice>
+          <Text>{`1. ${lt.conflict.theirs}: ${line(theirs)}`}</Text>
+          <Text>{`2. ${lt.conflict.mine}: ${line({ ...mine, name: mine.name + lt.conflict.nameSuffix })}`}</Text>
           {!sameDay(mine, theirs) ? <Muted>{`(${lt.conflict.theirs}: ${theirs.localDate})`}</Muted> : null}
           <Muted>{lt.conflict.bothBody}</Muted>
           <Btn label={lt.conflict.bothYes} variant="primary" disabled={busy} onPress={() => void keepBoth()} />
@@ -148,7 +148,7 @@ export function WorkoutConflict({ w }: { w: StoredWorkout }) {
           <Btn label={lt.conflict.keepBoth} disabled={busy} onPress={() => setStep('confirmBoth')} />
           <Muted>{lt.conflict.keepBothHint}</Muted>
           {busy ? <Muted>{lt.conflict.working}</Muted> : null}
-          {step === 'failed' ? <Text accessibilityRole="alert" style={{ color: colors.danger }}>{'⚠ ' + lt.conflict.failed}</Text> : null}
+          {step === 'failed' ? <Notice tone="error" role="alert">{lt.conflict.failed}</Notice> : null}
         </View>
       ) : null}
     </View>

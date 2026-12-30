@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { trainLt as lt } from '../src/train/i18n/lt';
 import { uuidV5 } from '../src/train/domain/uuid-v5';
+import { expectNotice } from '../e2e/helpers';
 
 // TR-1.6 PR 4 (L10): the text of a workout, copied with one button. LOCAL Supabase, fictional data only.
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL!;
@@ -54,7 +55,7 @@ test('one button copies the text of the workout, with unknown values left out an
   const page = await context.newPage();
   await openDetail(page, email);
   await btn(page, lt.workoutText.copy).click();
-  await expect(page.getByText('✓ ' + lt.workoutText.copied)).toBeVisible();
+  await expectNotice(page.getByText(lt.workoutText.copied), 'ok');
   const text = await page.evaluate(() => navigator.clipboard.readText());
   expect(text).toContain('Treniruotė: Stūmimo diena');
   expect(text).toContain('2026-12-22 (antradienis) · 18:05–19:02 · 57 min · sesijos RPE 8');
@@ -77,7 +78,7 @@ test('where copying does not work the text is shown to select by hand', async ({
   });
   await openDetail(page, email);
   await btn(page, lt.workoutText.copy).click();
-  await expect(page.getByText('⚠ ' + lt.workoutText.copyFailed)).toBeVisible();
+  await expectNotice(page.getByText(lt.workoutText.copyFailed), 'error');
   await expect(page.getByText(/Treniruotė: Stūmimo diena/)).toBeVisible();
-  await expect(page.getByText('✓ ' + lt.workoutText.copied)).toHaveCount(0);
+  await expect(page.getByText(lt.workoutText.copied)).toHaveCount(0);
 });

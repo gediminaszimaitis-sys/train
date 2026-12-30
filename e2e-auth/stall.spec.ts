@@ -112,7 +112,7 @@ test('stall: the Progress screen marks the exercise in the list and shows the no
   try {
     await signIn(page, u);
     await openProgress(page);
-    await expect(page.getByText('⚠ ' + lt.stall.rowMark)).toBeVisible({ timeout: 20_000 });
+    await expectNotice(page.getByText(lt.stall.rowMark), 'unclear', undefined, 20_000);
     await assertFits(page, 44);
     await openBench(page);
     await expect(notice(page)).toBeVisible();
@@ -120,7 +120,7 @@ test('stall: the Progress screen marks the exercise in the list and shows the no
     await btn(page, lt.stall.dismissLabel(BENCH_NAME)).click();
     await expect(notice(page)).toHaveCount(0);
     await btn(page, lt.progress.back).click();
-    await expect(page.getByText('⚠ ' + lt.stall.rowMark)).toHaveCount(0);
+    await expect(page.getByText(lt.stall.rowMark)).toHaveCount(0);
   } finally {
     await context.close();
   }
@@ -152,7 +152,7 @@ test('airplane mode: the warning is there from the phone\'s copy without a conne
   try {
     await signIn(first, u);
     await openProgress(first);
-    await expect(first.getByText('⚠ ' + lt.stall.rowMark)).toBeVisible({ timeout: 20_000 });
+    await expectNotice(first.getByText(lt.stall.rowMark), 'unclear', undefined, 20_000);
     await first.waitForTimeout(1500); // the phone keeps its copy
     await first.evaluate(() => navigator.serviceWorker.ready);
     await first.goto('/train');
@@ -162,7 +162,7 @@ test('airplane mode: the warning is there from the phone\'s copy without a conne
     const page = await context.newPage();
     await page.goto('/train');
     await openProgress(page);
-    await expect(page.getByText('⚠ ' + lt.stall.rowMark)).toBeVisible({ timeout: 15_000 });
+    await expectNotice(page.getByText(lt.stall.rowMark), 'unclear', undefined, 15_000);
     await openBench(page);
     await expect(notice(page)).toBeVisible();
   } finally {

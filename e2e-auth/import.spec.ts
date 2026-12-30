@@ -6,7 +6,7 @@ import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Page } from '@playwright/test';
 
 import { trainLt as lt } from '../src/train/i18n/lt';
-import { assertFits, SHOT_DIR } from '../e2e/helpers';
+import { assertFits, SHOT_DIR, expectNotice } from '../e2e/helpers';
 
 // The "no connection" of these tests is `page.route(...abort)`. Playwright's routes do not see the requests of a page that the service worker has
 // taken over (found with test Nr. 6), so the service worker is not allowed here unless a test needs it (offline start): those contexts say
@@ -59,12 +59,12 @@ async function undoAll(page: Page) {
   for (let n = 0; n < 10; n++) {
     await page.goto('/train/importas');
     // the screen has finished checking when either the start card or the unfinished card is there
-    await expect(page.getByText(lt.hevy.idleTitle, { exact: true }).or(page.getByText('⚠ ' + lt.hevy.unfinishedTitle))).toBeVisible();
+    await expect(page.getByText(lt.hevy.idleTitle, { exact: true }).or(page.getByText(lt.hevy.unfinishedTitle))).toBeVisible();
     const cancel = btn(page, lt.hevy.cancelImport).first();
     if (!(await cancel.isVisible())) return;
     await cancel.click();
     await btn(page, lt.hevy.undoYes).click();
-    await expect(page.getByText(/^✓ Atšaukta/)).toBeVisible();
+    await expectNotice(page.getByText(/^Atšaukta/), 'ok');
   }
 }
 
@@ -92,14 +92,14 @@ test('preview first, mapping, import, check table, second import adds 0, undo, i
   await shot(page, 'perziura', 'light');
 
   await btn(page, lt.hevy.mapNew).click();
-  await expect(page.getByText('✓ ' + lt.hevy.mapWillCreate(lt.hevy.mapKind.strength))).toBeVisible();
+  await expectNotice(page.getByText(lt.hevy.mapWillCreate(lt.hevy.mapKind.strength)), 'ok');
   await expect(importButton).toBeEnabled();
   await importButton.click();
 
-  await expect(page.getByText('✓ ' + lt.hevy.doneTitle)).toBeVisible({ timeout: 20_000 });
+  await expectNotice(page.getByText(lt.hevy.doneTitle), 'ok', undefined, 20_000);
   await expect(page.getByText(lt.hevy.historyNote)).toBeVisible();
   await expect(page.getByText(lt.hevy.verifyOk)).toBeVisible();
-  await expect(page.getByText('✗', { exact: false })).toHaveCount(0);
+  await expect(page.getByText(lt.hevy.verifyBad)).toHaveCount(0);
   expect(await live()).toBe(2);
   await shot(page, 'baigta', 'light');
 
@@ -117,14 +117,14 @@ test('preview first, mapping, import, check table, second import adds 0, undo, i
   await btn(page, lt.hevy.cancelImport).first().click();
   await expect(page.getByText(lt.hevy.undoBody)).toBeVisible();
   await btn(page, lt.hevy.undoYes).click();
-  await expect(page.getByText(/^✓ Atšaukta\. Pašalinta treniruočių: 2\./)).toBeVisible();
+  await expectNotice(page.getByText(/^Atšaukta\. Pašalinta treniruočių: 2\./), 'ok');
   expect(await live()).toBe(0);
 
   await pick(page, lt.hevy.pickFile, file('hevy.csv', FIXTURE));
   await expect(page.getByText(lt.hevy.summaryNew(2, 2))).toBeVisible();
   await expect(page.getByText(lt.hevy.mappingTitle, { exact: true })).toHaveCount(0);
   await btn(page, lt.hevy.importButton).click();
-  await expect(page.getByText('✓ ' + lt.hevy.doneTitle)).toBeVisible({ timeout: 20_000 });
+  await expectNotice(page.getByText(lt.hevy.doneTitle), 'ok', undefined, 20_000);
   await expect(page.getByText(lt.hevy.verifyOk)).toBeVisible();
   expect(await live()).toBe(2);
 
@@ -139,7 +139,7 @@ test('a file with pounds is refused and nothing is converted', async ({ page }) 
   await signIn(page);
   await page.goto('/train/importas');
   await pick(page, lt.hevy.pickFile, file('lbs.csv', FIXTURE.replace('weight_kg', 'weight_lbs')));
-  await expect(page.getByText('⚠ ' + lt.hevy.fileProblem.header_units)).toBeVisible();
+  await expectNotice(page.getByText(lt.hevy.fileProblem.header_units), 'error');
   await expect(btn(page, lt.hevy.importButton)).toHaveCount(0);
 });
 
@@ -153,7 +153,7 @@ test('the connection drops mid-import: it is unfinished on opening, and the same
   await pick(page, lt.hevy.pickFile, file('a.csv', FILE_A));
   await expect(page.getByText(lt.hevy.summaryNew(3, 3))).toBeVisible();
   await btn(page, lt.hevy.importButton).click();
-  await expect(page.getByText('⚠ ' + lt.hevy.interruptedTitle)).toBeVisible({ timeout: 30_000 });
+  await expectNotice(page.getByText(lt.hevy.interruptedTitle), 'error', undefined, 30_000);
   await expect(page.getByText(lt.hevy.interruptedBody(1, 3))).toBeVisible();
   await shot(page, 'sustojo', 'light');
   expect(await live()).toBe(1);
@@ -161,9 +161,9 @@ test('the connection drops mid-import: it is unfinished on opening, and the same
   // the app is closed and opened again, still with no connection to the save function
   await page.reload();
   await page.goto('/train');
-  await expect(page.getByText('⚠ ' + lt.hevy.unfinishedBannerProgress(1, 3))).toBeVisible();
+  await expectNotice(page.getByText(lt.hevy.unfinishedBannerProgress(1, 3)), 'unclear');
   await btn(page, lt.hevy.continueNow).click();
-  await expect(page.getByText('⚠ ' + lt.hevy.unfinishedTitle)).toBeVisible();
+  await expectNotice(page.getByText(lt.hevy.unfinishedTitle), 'error');
   await expect(page.getByText(/įrašyta 1 iš 3/)).toBeVisible();
   await assertFits(page, 44);
   await shot(page, 'nebaigtas', 'light');
@@ -171,13 +171,13 @@ test('the connection drops mid-import: it is unfinished on opening, and the same
   // a different file is refused for "the same file"
   await page.unroute('**/rest/v1/rpc/train_save_workout');
   await pick(page, lt.hevy.continueSame, file('other.csv', FILE_B));
-  await expect(page.getByText('⚠ ' + lt.hevy.notSameFile)).toBeVisible();
+  await expectNotice(page.getByText(lt.hevy.notSameFile), 'error');
 
   await pick(page, lt.hevy.continueSame, file('a.csv', FILE_A));
   await expect(page.getByText(lt.hevy.summaryNew(2, 3))).toBeVisible();
   await expect(page.getByText(lt.hevy.summaryPresent(1))).toBeVisible();
   await btn(page, lt.hevy.importButton).click();
-  await expect(page.getByText('✓ ' + lt.hevy.doneTitle)).toBeVisible({ timeout: 20_000 });
+  await expectNotice(page.getByText(lt.hevy.doneTitle), 'ok', undefined, 20_000);
   await expect(page.getByText(lt.hevy.verifyOk)).toBeVisible();
   expect(await live()).toBe(3);
   const keys = (await admin.from('train_workouts_live').select('external_key').eq('user_id', userId)).data!.map((r) => r.external_key);
@@ -194,7 +194,7 @@ test('an interrupted import is finished with a NEWER file: no duplicates, the ol
   await page.route('**/rest/v1/rpc/train_save_workout', (route) => (++calls > 2 ? route.abort() : route.continue()));
   await pick(page, lt.hevy.pickFile, file('a.csv', FILE_A));
   await btn(page, lt.hevy.importButton).click();
-  await expect(page.getByText('⚠ ' + lt.hevy.interruptedTitle)).toBeVisible({ timeout: 30_000 });
+  await expectNotice(page.getByText(lt.hevy.interruptedTitle), 'error', undefined, 30_000);
   expect(await live()).toBe(2);
   await page.unroute('**/rest/v1/rpc/train_save_workout');
   await page.reload();
@@ -203,7 +203,7 @@ test('an interrupted import is finished with a NEWER file: no duplicates, the ol
   await expect(page.getByText(lt.hevy.summaryNew(2, 4))).toBeVisible();
   await expect(page.getByText(lt.hevy.continuesNote(2))).toBeVisible();
   await btn(page, lt.hevy.importButton).click();
-  await expect(page.getByText('✓ ' + lt.hevy.doneTitle)).toBeVisible({ timeout: 20_000 });
+  await expectNotice(page.getByText(lt.hevy.doneTitle), 'ok', undefined, 20_000);
   await expect(page.getByText(lt.hevy.verifyOk)).toBeVisible();
   expect(await live()).toBe(4);
   const keys = (await admin.from('train_workouts_live').select('external_key').eq('user_id', userId)).data!.map((r) => r.external_key);
@@ -279,7 +279,7 @@ test('dark theme: preview and finished screens fit 360 px', async ({ browser }) 
     await assertFits(page, 44);
     await shot(page, 'perziura', 'dark');
     await btn(page, lt.hevy.importButton).click(); // the exercise from the first test is remembered: nothing to map
-    await expect(page.getByText('✓ ' + lt.hevy.doneTitle)).toBeVisible({ timeout: 20_000 });
+    await expectNotice(page.getByText(lt.hevy.doneTitle), 'ok', undefined, 20_000);
     await assertFits(page, 44);
     await shot(page, 'baigta', 'dark');
   } finally {
@@ -322,11 +322,11 @@ test('"Create new", connection lost after some workouts, "Continue": one new exe
   await pick(page, lt.hevy.pickFile, file('n.csv', FILE_N));
   await btn(page, lt.hevy.mapNew).click();
   await btn(page, lt.hevy.importButton).click();
-  await expect(page.getByText('⚠ ' + lt.hevy.interruptedTitle)).toBeVisible({ timeout: 30_000 });
+  await expectNotice(page.getByText(lt.hevy.interruptedTitle), 'error', undefined, 30_000);
   expect(await ownExercises()).toHaveLength(1);
   await page.unroute('**/rest/v1/rpc/train_save_workout');
   await btn(page, lt.hevy.continueNow).click();
-  await expect(page.getByText('✓ ' + lt.hevy.doneTitle)).toBeVisible({ timeout: 30_000 });
+  await expectNotice(page.getByText(lt.hevy.doneTitle), 'ok', undefined, 30_000);
   expect(await live()).toBe(4);
   await expectOneNewExercise();
   await expect(page.getByText(lt.hevy.verifyOk)).toBeVisible();
@@ -344,10 +344,10 @@ test('"Create new", the exercise is made but its answer is lost: "Continue" uses
   await pick(page, lt.hevy.pickFile, file('n.csv', FILE_N));
   await btn(page, lt.hevy.mapNew).click();
   await btn(page, lt.hevy.importButton).click();
-  await expect(page.getByText('⚠ ' + lt.hevy.interruptedTitle)).toBeVisible({ timeout: 30_000 });
+  await expectNotice(page.getByText(lt.hevy.interruptedTitle), 'error', undefined, 30_000);
   expect(await ownExercises()).toHaveLength(1);
   await btn(page, lt.hevy.continueNow).click();
-  await expect(page.getByText('✓ ' + lt.hevy.doneTitle)).toBeVisible({ timeout: 30_000 });
+  await expectNotice(page.getByText(lt.hevy.doneTitle), 'ok', undefined, 30_000);
   expect(await live()).toBe(4);
   await expectOneNewExercise();
 });
@@ -364,9 +364,9 @@ test('"Create new", the alias answer is lost: "Continue" keeps the alias that ex
   await pick(page, lt.hevy.pickFile, file('n.csv', FILE_N));
   await btn(page, lt.hevy.mapNew).click();
   await btn(page, lt.hevy.importButton).click();
-  await expect(page.getByText('⚠ ' + lt.hevy.interruptedTitle)).toBeVisible({ timeout: 30_000 });
+  await expectNotice(page.getByText(lt.hevy.interruptedTitle), 'error', undefined, 30_000);
   await btn(page, lt.hevy.continueNow).click();
-  await expect(page.getByText('✓ ' + lt.hevy.doneTitle)).toBeVisible({ timeout: 30_000 });
+  await expectNotice(page.getByText(lt.hevy.doneTitle), 'ok', undefined, 30_000);
   expect(await live()).toBe(4);
   await expectOneNewExercise();
 });
@@ -383,8 +383,8 @@ test('a workout the server refuses: the import is NOT done, it says what failed,
   await pick(page, lt.hevy.pickFile, file('n.csv', FILE_N));
   await btn(page, lt.hevy.mapNew).click();
   await btn(page, lt.hevy.importButton).click();
-  await expect(page.getByText('⚠ ' + lt.hevy.failedTitle(1))).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText('✓ ' + lt.hevy.doneTitle)).toHaveCount(0);
+  await expectNotice(page.getByText(lt.hevy.failedTitle(1)), 'error', undefined, 30_000);
+  await expect(page.getByText(lt.hevy.doneTitle)).toHaveCount(0);
   await expect(page.getByText(/conflict/)).toBeVisible();
   await assertFits(page, 44);
   await shot(page, 'neirasyta', 'light');
@@ -392,12 +392,12 @@ test('a workout the server refuses: the import is NOT done, it says what failed,
   const imp = (await admin.from('train_imports').select('counts').eq('user_id', userId).is('undone_at', null)).data!;
   expect((imp[0].counts as { status: string }).status).toBe('running');
   await page.goto('/train'); // still shown as unfinished
-  await expect(page.getByText('⚠ ' + lt.hevy.unfinishedBanner, { exact: false })).toBeVisible();
+  await expectNotice(page.getByText(lt.hevy.unfinishedBanner, { exact: false }), 'unclear');
   await page.goto('/train/importas');
   await page.unroute('**/rest/v1/rpc/train_save_workout');
   await pick(page, lt.hevy.continueSame, file('n.csv', FILE_N));
   await btn(page, lt.hevy.importButton).click();
-  await expect(page.getByText('✓ ' + lt.hevy.doneTitle)).toBeVisible({ timeout: 30_000 });
+  await expectNotice(page.getByText(lt.hevy.doneTitle), 'ok', undefined, 30_000);
   await expect(page.getByText(lt.hevy.verifyOk)).toBeVisible();
   expect(await live()).toBe(4);
   const keys = (await admin.from('train_workouts_live').select('external_key').eq('user_id', userId)).data!.map((r) => r.external_key);
@@ -416,9 +416,9 @@ test('a workout the server refuses, then "Try the unsaved ones again" on the sam
   await pick(page, lt.hevy.pickFile, file('n.csv', FILE_N));
   await btn(page, lt.hevy.mapNew).click();
   await btn(page, lt.hevy.importButton).click();
-  await expect(page.getByText('⚠ ' + lt.hevy.failedTitle(1))).toBeVisible({ timeout: 30_000 });
+  await expectNotice(page.getByText(lt.hevy.failedTitle(1)), 'error', undefined, 30_000);
   await btn(page, lt.hevy.retryFailed).click();
-  await expect(page.getByText('✓ ' + lt.hevy.doneTitle)).toBeVisible({ timeout: 30_000 });
+  await expectNotice(page.getByText(lt.hevy.doneTitle), 'ok', undefined, 30_000);
   expect(await live()).toBe(4);
   expect((await admin.from('train_imports').select('id').eq('user_id', userId).is('undone_at', null)).data).toHaveLength(1);
 });
@@ -434,14 +434,14 @@ test('a difference in the check table keeps the import open; trying again with a
   await pick(page, lt.hevy.pickFile, file('n.csv', FILE_N));
   await btn(page, lt.hevy.mapNew).click();
   await btn(page, lt.hevy.importButton).click();
-  await expect(page.getByText('⚠ ' + lt.hevy.incompleteTitle)).toBeVisible({ timeout: 30_000 });
+  await expectNotice(page.getByText(lt.hevy.incompleteTitle), 'error', undefined, 30_000);
   await expect(page.getByText(lt.hevy.verifyBad)).toBeVisible();
-  await expect(page.getByText('✓ ' + lt.hevy.doneTitle)).toHaveCount(0);
+  await expect(page.getByText(lt.hevy.doneTitle)).toHaveCount(0);
   const imp = (await admin.from('train_imports').select('counts').eq('user_id', userId).is('undone_at', null)).data!;
   expect((imp[0].counts as { status: string }).status).toBe('running');
   await page.unroute('**/rest/v1/rpc/train_hevy_summary');
   await btn(page, lt.hevy.retryFailed).click();
-  await expect(page.getByText('✓ ' + lt.hevy.doneTitle)).toBeVisible({ timeout: 30_000 });
+  await expectNotice(page.getByText(lt.hevy.doneTitle), 'ok', undefined, 30_000);
   expect(await live()).toBe(4);
 });
 
@@ -459,7 +459,7 @@ test('the history screen, already open, shows an import and its undo without rel
   const mapNew = btn(page, lt.hevy.mapNew);
   if (await mapNew.isVisible()) await mapNew.click();
   await btn(page, lt.hevy.importButton).click();
-  await expect(page.getByText('✓ ' + lt.hevy.doneTitle)).toBeVisible({ timeout: 20_000 });
+  await expectNotice(page.getByText(lt.hevy.doneTitle), 'ok', undefined, 20_000);
   await page.getByRole('tab', { name: lt.tabs.history }).click();
   await expect(page.getByText(lt.hist.emptyTitle, { exact: true })).toHaveCount(0);
   await expect(btn(page, '2026')).toBeVisible();
@@ -468,7 +468,7 @@ test('the history screen, already open, shows an import and its undo without rel
   await openImport(page);
   await btn(page, lt.hevy.cancelImport).first().click();
   await btn(page, lt.hevy.undoYes).click();
-  await expect(page.getByText(/^✓ Atšaukta/)).toBeVisible();
+  await expectNotice(page.getByText(/^Atšaukta/), 'ok');
   await page.getByRole('tab', { name: lt.tabs.history }).click();
   await expect(page.getByText(lt.hist.emptyTitle, { exact: true })).toBeVisible();
   expect(await live()).toBe(0);

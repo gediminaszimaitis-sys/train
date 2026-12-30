@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { useTheme } from '@/theme/use-theme';
+import { useTokens } from '@/theme/theme-override';
 import { useAuth } from '../data/auth';
 import { LoginScreen } from './login-screen';
 
@@ -12,13 +12,13 @@ import { LoginScreen } from './login-screen';
  */
 export function AuthGate({ children }: { children: ReactNode }) {
   const { status, loginOpen } = useAuth();
-  const { colors } = useTheme();
+  const tok = useTokens();
   if (status === 'signedOut') return <LoginScreen />;
   return (
     <View style={styles.fill}>
       {children}
       {status === 'needsSignIn' && loginOpen ? (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}>
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: tok.color.bg }]}>
           <LoginScreen relogin />
         </View>
       ) : null}

@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Screen } from '@/components/screen';
 import { TrainScreenState as ScreenState } from '@/train/components/train-screen-state';
-import { useTheme } from '@/theme/use-theme';
 import {
   FIELDS, isChanged, parseDraft, resetDraft, settingsDraft, summaryParts, type Field, type SettingsDraft, type SettingsRow,
 } from '../domain/exercise-settings';
@@ -24,6 +23,8 @@ import { ExerciseSearch } from './exercise-search';
 import { SavedNotice } from './saved-notice';
 import { TextField } from './text-field';
 import { Btn, Muted } from './ui';
+import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 
 type Status = 'idle' | 'saving' | 'failed' | 'blocked';
 
@@ -43,7 +44,6 @@ const textOf = (row: SettingsRow | null, ex: ExerciseName): string => {
 };
 
 function Editor({ ex, row, serverRevision, onClose }: { ex: ExerciseName; row: SettingsRow | null; serverRevision: number | null; onClose: (o: CloseOutcome) => void }) {
-  const { colors } = useTheme();
   const guard = useUnsavedOptional();
   const [draft, setDraft] = useState<SettingsDraft>(() => settingsDraft(ex.id, row));
   const [status, setStatus] = useState<Status>('idle');
@@ -72,7 +72,7 @@ function Editor({ ex, row, serverRevision, onClose }: { ex: ExerciseName; row: S
   return (
     <View style={styles.gap}>
       <Btn label={lt.exset.back} icon="atgal" disabled={busy} onPress={leave} style={styles.back} />
-      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{ex.name}</Text>
+      <Text variant="h2" accessibilityRole="header">{ex.name}</Text>
       {FIELDS.map((f) => (
         <TextField
           key={f}
@@ -87,8 +87,8 @@ function Editor({ ex, row, serverRevision, onClose }: { ex: ExerciseName; row: S
         />
       ))}
       <Btn label={lt.exset.reset} disabled={busy} onPress={() => setDraft(resetDraft(draft))} />
-      {status === 'failed' ? <Text accessibilityRole="alert" style={{ color: colors.danger }}>{'⚠ ' + lt.queue.noStorage}</Text> : null}
-      {status === 'blocked' ? <Text accessibilityRole="alert" style={{ color: colors.danger }}>{'⚠ ' + lt.queue.blocked}</Text> : null}
+      {status === 'failed' ? <Notice tone="error" role="alert">{lt.queue.noStorage}</Notice> : null}
+      {status === 'blocked' ? <Notice tone="error" role="alert">{lt.queue.blocked}</Notice> : null}
       <Btn label={busy ? lt.exset.saving : lt.exset.save} variant="primary" size={56} disabled={busy || invalid.length > 0 || !dirty} onPress={() => void save()} />
       <Btn label={lt.rout.cancel} variant="plain" disabled={busy} onPress={leave} />
     </View>
@@ -160,8 +160,8 @@ export function ExerciseSettingsView() {
   return (
     <Screen title={lt.exset.title}>
       <Muted>{lt.exset.intro}</Muted>
-      <Muted>{res.fromPhone || res.refreshFailed ? '⚠ ' + lt.hist.fromPhone(when) : lt.hist.fresh(when)}</Muted>
-      {res.saveFailed ? <Muted>{'⚠ ' + lt.hist.saveFailed}</Muted> : null}
+      {res.fromPhone || res.refreshFailed ? <Notice tone="unclear" variant="small">{lt.hist.fromPhone(when)}</Notice> : <Muted>{lt.hist.fresh(when)}</Muted>}
+      {res.saveFailed ? <Notice tone="unclear" variant="small">{lt.hist.saveFailed}</Notice> : null}
       <PendingChanges scope="settings" describe={describe} />
       {message ? <Text accessibilityLiveRegion="polite">{message}</Text> : null}
       {saved ? <SavedNotice replaced={saved === 'replaced'} mine={(e) => e.kind === 'settings'} /> : null}
@@ -171,7 +171,7 @@ export function ExerciseSettingsView() {
         noneText={lt.exset.none}
         render={(e, n) => (
           <Btn
-            label={`${n.main}\n${textOf(byExercise.get(e.id) ?? null, e)}${overlay.waiting.has(e.id) ? ' · ⏳ ' + lt.queue.waitingBadge : ''}`}
+            label={`${n.main}\n${textOf(byExercise.get(e.id) ?? null, e)}${overlay.waiting.has(e.id) ? ' · ' + lt.queue.waitingBadge : ''}`}
             accessibilityLabel={n.main}
             size={56}
             disabled={inConflict(queue.doc, settingsChain(e.id))}
@@ -187,5 +187,4 @@ const styles = StyleSheet.create({
   gap: { gap: 10 },
   back: { alignSelf: 'flex-start' },
   h: { fontSize: 16, fontWeight: '700' },
-  title: { fontSize: 20, fontWeight: '700' },
 });

@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { trainLt as lt } from '../src/train/i18n/lt';
 import { uuidV5 } from '../src/train/domain/uuid-v5';
+import { expectNotice } from '../e2e/helpers';
 
 // The "no connection" of these tests is `page.route(...abort)`. Playwright's routes do not see the requests of a page that the service worker has
 // taken over (found with test Nr. 6), so the service worker is not allowed here unless a test needs it (offline start): those contexts say
@@ -69,7 +70,7 @@ test('delete asks first, then the workout leaves the history; it is in "Ištrint
   await signIn(page, s.email);
   await openRow(page, 'Nauja diena');
   await btn(page, lt.del.delete).click();
-  await expect(page.getByText('⚠ ' + lt.del.confirmTitle)).toBeVisible();
+  await expectNotice(page.getByText(lt.del.confirmTitle), 'unclear');
   expect((await deletedAt(s.newId)).deleted_at).toBeNull(); // asking is not doing
   await btn(page, lt.del.confirmNo).click();
   await btn(page, lt.del.delete).click();
@@ -131,10 +132,10 @@ test('another device changed the workout meanwhile: the delete is a conflict the
   await btn(page, lt.del.delete).click();
   await btn(page, lt.del.confirmYes).click();
   await btn(page, lt.del.open).click();
-  await expect(page.getByText('⚠ ' + lt.del.conflictTitle)).toBeVisible({ timeout: 20_000 });
+  await expectNotice(page.getByText(lt.del.conflictTitle), 'unclear', undefined, 20_000);
   expect((await deletedAt(s.newId)).deleted_at).toBeNull();
   await btn(page, lt.del.keepTheirs).click();
-  await expect(page.getByText('⚠ ' + lt.del.conflictTitle)).toHaveCount(0);
+  await expect(page.getByText(lt.del.conflictTitle)).toHaveCount(0);
   expect((await deletedAt(s.newId)).deleted_at).toBeNull();
 });
 
@@ -161,5 +162,5 @@ test('edit sent, then deleted at once from an OLD history copy: no conflict with
   await expect.poll(async () => (await deletedAt(s.newId)).deleted_at, { timeout: 20_000 }).not.toBeNull();
   expect((await deletedAt(s.newId)).revision).toBe(3);
   await btn(page, lt.del.open).click();
-  await expect(page.getByText('⚠ ' + lt.del.conflictTitle)).toHaveCount(0);
+  await expect(page.getByText(lt.del.conflictTitle)).toHaveCount(0);
 });

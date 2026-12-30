@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { acquireExclusive, onExclusiveLost, type Hold } from '@/platform/exclusive';
 import { workoutStore } from '@/platform/local-store';
@@ -13,6 +13,8 @@ import { useWorkouts } from '@/train/data/workouts';
 import { newExercise, newWorkout, type StoredWorkout } from '@/train/domain/workout-record';
 import { trainLt as lt } from '@/train/i18n/lt';
 import { Btn, Muted } from '@/train/components/ui';
+import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 
 /** Only in test builds (EXPO_PUBLIC_TEST_HARNESS=1): drives the phone storage from a real browser. Not in the app people use. */
 export const HARNESS_ON = process.env.EXPO_PUBLIC_TEST_HARNESS === '1';
@@ -115,7 +117,7 @@ function Harness() {
       {session && rec ? (
         <View style={{ gap: 6 }}>
           <Text>{`Būsena: ${view.status}`}</Text>
-          {view.status === 'failed' || view.status === 'slow' ? <Text accessibilityRole="alert">{'⚠ ' + lt.harness.notStored}</Text> : null}
+          {view.status === 'failed' || view.status === 'slow' ? <Notice tone="unclear" role="alert">{lt.harness.notStored}</Notice> : null}
           {view.status === 'taken' ? <Text accessibilityRole="alert">{lt.harness.lost}</Text> : null}
           {rec.exercises.map((e, ei) => e.sets.map((s, si) => (
             <View key={s.id} style={{ gap: 4 }}>

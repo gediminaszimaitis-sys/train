@@ -1,9 +1,9 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Icon } from '@/components/icon';
 import { TrainScreenState as ScreenState } from '@/train/components/train-screen-state';
-import { useTheme } from '@/theme/use-theme';
+import { useTokens } from '@/theme/theme-override';
 
 import { loadMuscleShares, type MuscleSharesByExercise } from '../data/progress-client';
 import { useCachedResource } from '../data/use-cached-resource';
@@ -14,12 +14,14 @@ import { localDateOf } from '../domain/vilnius-time';
 import { trainLt as lt } from '../i18n/lt';
 import { Card, Muted } from './ui';
 import { WeeklyFigure } from './weekly-figure';
+import { Notice } from '@/components/notice';
+import { Text } from '@/components/text';
 
 const shareWords = (share: number): string => (share === 0.5 ? lt.progress.shareHalf : `${Math.round(share * 100)} %`);
 
 /** The explanations are one tap away, not in front of the numbers. */
 function How({ guessed }: { guessed: boolean }) {
-  const { colors } = useTheme();
+  const tok = useTokens();
   const [open, setOpen] = useState(false);
   return (
     <View style={styles.gap}>
@@ -29,10 +31,10 @@ function How({ guessed }: { guessed: boolean }) {
         accessibilityState={{ expanded: open }}
         aria-expanded={open}
         onPress={() => setOpen(!open)}
-        style={[styles.how, { borderColor: colors.border, backgroundColor: colors.surface }]}
+        style={[styles.how, { borderColor: tok.color.lineStrong, backgroundColor: tok.color.surface }]}
       >
-        <Text style={{ color: colors.text, fontWeight: '700' }}>{lt.progress.howTitle}</Text>
-        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={colors.text} />
+        <Text variant="bodyStrong">{lt.progress.howTitle}</Text>
+        <Icon name={open ? 'aukstyn' : 'zemyn'} size={20} color={tok.color.text} />
       </Pressable>
       {open ? (
         <View style={styles.gap}>
@@ -56,7 +58,7 @@ function ordered(rows: MuscleRow[]): MuscleRow[] {
 }
 
 function WeekCells({ weeks, weekStarts, label }: { weeks: number[]; weekStarts: string[]; label: string }) {
-  const { colors } = useTheme();
+  const tok = useTokens();
   const last = weeks.length - 1;
   return (
     <View style={styles.cells}>
@@ -65,10 +67,10 @@ function WeekCells({ weeks, weekStarts, label }: { weeks: number[]; weekStarts: 
           key={weekStarts[i]}
           accessible
           accessibilityLabel={lt.progress.cellA11y(label, i === last ? `${lt.progress.weekOf(weekStarts[i])}, ${lt.progress.weekNow}` : lt.progress.weekOf(weekStarts[i]), formatDecimal(v))}
-          style={[styles.cell, { borderColor: i === last ? colors.primary : colors.border, borderStyle: i === last ? 'dashed' : 'solid', backgroundColor: colors.surface }]}
+          style={[styles.cell, { borderColor: i === last ? tok.color.primary : tok.color.lineStrong, borderStyle: i === last ? 'dashed' : 'solid', backgroundColor: tok.color.surface }]}
         >
-          <Text style={[styles.val, { color: colors.text }]}>{formatDecimal(v)}</Text>
-          <Text style={[styles.cap, { color: colors.textMuted }]}>{i === last ? lt.progress.weekNow.split(',')[0] : weekLabel(weekStarts[i])}</Text>
+          <Text variant="smallStrong">{formatDecimal(v)}</Text>
+          <Text variant="micro" tone="textMuted">{i === last ? lt.progress.weekNow.split(',')[0] : weekLabel(weekStarts[i])}</Text>
         </View>
       ))}
     </View>
@@ -77,7 +79,6 @@ function WeekCells({ weeks, weekStarts, label }: { weeks: number[]; weekStarts: 
 
 /** Sets per muscle for the last 8 weeks. The current week is shown "so far" and never judged. */
 export function WeeklyMusclesView({ workouts }: { workouts: ProgressWorkout[] }) {
-  const { colors } = useTheme();
   const muscles = useCachedResource<MuscleSharesByExercise>('muscle-shares', loadMuscleShares);
   const today = localDateOf(new Date().toISOString());
   const table = useMemo(
@@ -93,7 +94,7 @@ export function WeeklyMusclesView({ workouts }: { workouts: ProgressWorkout[] })
 
   return (
     <View style={styles.gap}>
-      <Text style={{ color: colors.text, fontSize: 15 }}>{lt.progress.weekLead(PROGRESS_RULES.laggingBaselineWeeks, shareWords(PROGRESS_RULES.laggingBelowShare))}</Text>
+      <Text variant="small">{lt.progress.weekLead(PROGRESS_RULES.laggingBaselineWeeks, shareWords(PROGRESS_RULES.laggingBelowShare))}</Text>
       <How guessed={anyGuessed} />
       {rows.length > 0 ? <Card label={lt.progress.figTitle}><WeeklyFigure rows={rows} /></Card> : null}
       {empty ? <ScreenState kind="empty" title={lt.progress.weekEmptyTitle} hint={lt.progress.weekEmptyHint} /> : null}
@@ -104,31 +105,28 @@ export function WeeklyMusclesView({ workouts }: { workouts: ProgressWorkout[] })
           r.status === 'lagging' ? lt.progress.statusLagging(formatDecimal(last), formatDecimal(r.baseline ?? 0)) : r.status === 'ok' ? lt.progress.statusOk : lt.progress.statusUnknown;
         return (
           <Card key={r.muscle} label={name}>
-            <Text style={[styles.name, { color: colors.text }]}>{name}</Text>
-            <Text style={{ color: r.status === 'lagging' ? colors.danger : colors.textMuted, fontWeight: r.status === 'lagging' ? '700' : '400' }}>{status}</Text>
-            {r.guessed ? <Muted>{'⚠ ' + lt.progress.guessed}</Muted> : null}
+            <Text variant="bodyStrong">{name}</Text>
+            {r.status === 'lagging' ? <Notice tone="error">{status}</Notice> : <Text tone="textMuted">{status}</Text>}
+            {r.guessed ? <Notice tone="unclear" variant="small">{lt.progress.guessed}</Notice> : null}
             <WeekCells weeks={r.weeks} weekStarts={table.weekStarts} label={name} />
           </Card>
         );
       })}
       {table.unassigned.some((v) => v > 0) ? (
         <Card label={lt.progress.unassignedTitle}>
-          <Text style={[styles.name, { color: colors.text }]}>{lt.progress.unassignedTitle}</Text>
+          <Text variant="bodyStrong">{lt.progress.unassignedTitle}</Text>
           <Muted>{lt.progress.unassignedBody}</Muted>
           <WeekCells weeks={table.unassigned} weekStarts={table.weekStarts} label={lt.progress.unassignedTitle} />
         </Card>
       ) : null}
-      {muscles.refreshFailed || muscles.fromPhone ? <Muted>{'⚠ ' + lt.progress.fromPhone(muscles.savedAt ? formatVilniusDateTime(muscles.savedAt) : '')}</Muted> : null}
+      {muscles.refreshFailed || muscles.fromPhone ? <Notice tone="unclear" variant="small">{lt.progress.fromPhone(muscles.savedAt ? formatVilniusDateTime(muscles.savedAt) : '')}</Notice> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   gap: { gap: 12 },
-  name: { fontSize: 16, fontWeight: '700' },
   cells: { flexDirection: 'row', gap: 3, marginTop: 4 },
   cell: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: 6, alignItems: 'center', paddingVertical: 4 },
-  val: { fontSize: 14, fontWeight: '700' },
-  cap: { fontSize: 9 },
   how: { minHeight: 48, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
 });

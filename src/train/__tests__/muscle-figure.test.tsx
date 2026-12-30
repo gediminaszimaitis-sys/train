@@ -3,8 +3,10 @@ import { join } from 'node:path';
 
 import { render, screen } from '@testing-library/react-native';
 
+import { tokens } from '@/theme/tokens';
+import { figureColors, weekColors } from '../theme/figure-colors';
 import { MuscleFigure } from '../components/muscle-figure';
-import { ALL_REGIONS, contrast, FIGURE_COLORS, figureFor, MUSCLE_REGIONS, WEEK_COLORS, weekFigureFor, weekLevel } from '../domain/muscle-figure';
+import { ALL_REGIONS, contrast, figureFor, MUSCLE_REGIONS, weekFigureFor, weekLevel } from '../domain/muscle-figure';
 import { trainLt as lt } from '../i18n/lt';
 
 /** The muscle codes the database accepts: the last `check (muscle in (...))` among the migrations. */
@@ -68,7 +70,7 @@ describe('the package regions', () => {
 describe('muscle figure colours', () => {
   for (const theme of ['light', 'dark'] as const) {
     it(`${theme}: main and helping are each at least 3:1 against the card, differ from each other, and differ in outline too`, () => {
-      const c = FIGURE_COLORS[theme];
+      const c = figureColors(tokens[theme]);
       expect(contrast(c.main, c.surface)).toBeGreaterThanOrEqual(3);
       expect(contrast(c.helping, c.surface)).toBeGreaterThanOrEqual(3);
       expect(contrast(c.main, c.helping)).toBeGreaterThanOrEqual(1.5);
@@ -121,13 +123,13 @@ describe('weekly figure: levels', () => {
 describe('weekly figure colours', () => {
   for (const theme of ['light', 'dark'] as const) {
     it(`${theme}: the three levels are each at least 3:1 against the card, differ from each other, and have outlines 1 / 2 / 3 wide`, () => {
-      const w = WEEK_COLORS[theme];
-      const bg = FIGURE_COLORS[theme].surface;
+      const w = weekColors(tokens[theme]);
+      const bg = tokens[theme].color.surface;
       for (const c of [w.low, w.mid, w.high]) expect(contrast(c, bg)).toBeGreaterThanOrEqual(3);
       expect(contrast(w.low, w.mid)).toBeGreaterThanOrEqual(1.5);
       expect(contrast(w.mid, w.high)).toBeGreaterThanOrEqual(1.5);
       expect([w.lowWidth, w.midWidth, w.highWidth]).toEqual([1, 2, 3]);
-      expect(contrast(w.lagging, FIGURE_COLORS[theme].empty)).toBeGreaterThanOrEqual(3); // the dashed outline against a region that is not marked
+      expect(contrast(w.lagging, figureColors(tokens[theme]).empty)).toBeGreaterThanOrEqual(3); // the dashed outline against a region that is not marked
     });
   }
 });
