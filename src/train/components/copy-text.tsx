@@ -14,7 +14,7 @@ export function CopyWorkoutText({ text }: { text: string }) {
     <View style={{ gap: 6 }}>
       <Btn
         label={lt.workoutText.copy}
-        icon="copy-outline"
+        icon="kopijuoti"
         onPress={() => void copyText(text).then((ok) => setState(ok ? 'ok' : 'failed'))}
       />
       {state === 'ok' ? <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>{'✓ ' + lt.workoutText.copied}</Text> : null}

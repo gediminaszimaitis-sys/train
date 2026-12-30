@@ -113,7 +113,7 @@ function Detail({ p, info, stall, onBack }: { p: ExerciseProgress; info: Exercis
 
   return (
     <View style={styles.gap}>
-      <Btn label={lt.progress.back} icon="chevron-back" onPress={onBack} style={styles.back} />
+      <Btn label={lt.progress.back} icon="atgal" onPress={onBack} style={styles.back} />
       <Text accessibilityRole="header" style={[styles.h1, { color: colors.text }]}>{name}</Text>
 
       {stall ? <StallNotice stall={stall} name={name} /> : null}

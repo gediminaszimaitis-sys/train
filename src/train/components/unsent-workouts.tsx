@@ -34,7 +34,7 @@ function Row({ w }: { w: StoredWorkout }) {
       <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>{`${w.name || 'Treniruotė'} · ${formatVilniusDateTime(w.endedAt ?? w.startedAt)}`}</Text>
       <Muted>{lt.work.rowSub(countDone(w), w.exercises.filter((e) => e.sets.some((s) => s.done)).length)}</Muted>
       {isEdit ? <Muted>{lt.edit.pendingTag}</Muted> : null}
-      {canEdit ? <Btn label={lt.edit.openUnsent} icon="create-outline" onPress={() => router.navigate({ pathname: '/train/taisyti', params: { id: w.id } })} /> : null}
+      {canEdit ? <Btn label={lt.edit.openUnsent} icon="taisyti" onPress={() => router.navigate({ pathname: '/train/taisyti', params: { id: w.id } })} /> : null}
       {rejected && w.send?.code === 'conflict' ? (
         <WorkoutConflict w={w} />
       ) : rejected ? (

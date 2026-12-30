@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 
-import { useTheme } from '@/theme/use-theme';
+import { useTokens } from '@/theme/theme-override';
 import { ExerciseCardView } from './exercise-card-view';
 
 type Ctx = { openCard: (exerciseId: string) => void };
@@ -11,7 +11,7 @@ const CardContext = createContext<Ctx>({ openCard: () => undefined });
 export const useExerciseCard = (): Ctx => useContext(CardContext);
 
 export function ExerciseCardHost({ children }: { children: ReactNode }) {
-  const { colors } = useTheme();
+  const tok = useTokens();
   const [id, setId] = useState<string | null>(null);
   const openCard = useCallback((x: string) => setId(x), []);
   const value = useMemo(() => ({ openCard }), [openCard]);
@@ -19,7 +19,7 @@ export function ExerciseCardHost({ children }: { children: ReactNode }) {
     <CardContext.Provider value={value}>
       {children}
       <Modal visible={id !== null} animationType="slide" onRequestClose={() => setId(null)}>
-        <View style={[styles.sheet, { backgroundColor: colors.background }]}>
+        <View style={[styles.sheet, { backgroundColor: tok.color.bg }]}>
           <ScrollView contentContainerStyle={styles.content}>{id ? <ExerciseCardView key={id} exerciseId={id} onClose={() => setId(null)} onOpenOther={setId} /> : null}</ScrollView>
         </View>
       </Modal>

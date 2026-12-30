@@ -1,14 +1,15 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { useTheme } from '@/theme/use-theme';
 import { formatVilniusDateTime } from '../domain/history';
 import { countDone } from '../domain/workout-record';
 import { useLive, type StartOutcome, type StartSpec } from '../data/live-workout';
 import { useWorkouts } from '../data/workouts';
 import { trainLt as lt } from '../i18n/lt';
 import { Btn, Card, Muted, SectionTitle } from './ui';
+import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 
 /** True when `active` has lasted longer than `ms` (the phone's storage is taking suspiciously long to answer). */
 export function useSlow(active: boolean, ms: number): boolean {
@@ -42,15 +43,14 @@ export function useStarter() {
 }
 
 export function StartProblem({ outcome }: { outcome: StartOutcome | null }) {
-  const { colors } = useTheme();
   const ws = useWorkouts();
   const o: StartOutcome | null = outcome ?? (ws.ready && ws.storageFailed ? 'blocked_broken' : ws.ready && !ws.durable ? 'blocked_not_durable' : null);
   if (!o) return null;
   const text = o === 'blocked_not_durable' ? lt.live.blockedNotDurable : o === 'blocked_broken' ? lt.live.blockedBroken : lt.live.startFailed;
   return (
     <Card label={lt.live.startBlockedTitle}>
-      <Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: 16, fontWeight: '700' }}>{'⚠ ' + lt.live.startBlockedTitle}</Text>
-      <Text style={{ color: colors.text, fontSize: 15 }}>{text}</Text>
+      <Notice tone="error" variant="bodyStrong" role="alert">{lt.live.startBlockedTitle}</Notice>
+      <Text variant="small">{text}</Text>
     </Card>
   );
 }
@@ -61,7 +61,6 @@ export function CancelledList() {
   const live = useLive();
   const router = useRouter();
   const [failed, setFailed] = useState(false);
-  const { colors } = useTheme();
   const list = ws.cancelled.filter((c) => countDone(c) > 0).sort((a, b) => (b.cancelledAt ?? '').localeCompare(a.cancelledAt ?? ''));
   if (list.length === 0 || ws.active) return null;
   return (
@@ -73,7 +72,7 @@ export function CancelledList() {
         const when = formatVilniusDateTime(c.cancelledAt ?? c.startedAt);
         return (
           <Card key={c.id} label={name}>
-            <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>{`${name} · ${when}`}</Text>
+            <Text variant="bodyStrong">{`${name} · ${when}`}</Text>
             <Muted>{lt.work.rowSub(countDone(c), c.exercises.filter((e) => e.sets.some((s) => s.done)).length)}</Muted>
             <Btn
               label={lt.live.restore}
@@ -83,14 +82,13 @@ export function CancelledList() {
           </Card>
         );
       })}
-      {failed ? <Text accessibilityRole="alert" style={{ color: colors.danger }}>{'⚠ ' + lt.live.restoreFailed}</Text> : null}
+      {failed ? <Notice tone="error" role="alert">{lt.live.restoreFailed}</Notice> : null}
     </View>
   );
 }
 
 /** The top of "Šiandien" when signed in: carry on with the running workout, or start an empty one. */
 export function LiveToday() {
-  const { colors } = useTheme();
   const ws = useWorkouts();
   const starter = useStarter();
   const router = useRouter();
@@ -101,7 +99,7 @@ export function LiveToday() {
     <View style={{ gap: 8 }}>
       {running ? (
         <Card label={lt.live.running}>
-          <Text style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{`${lt.live.running}: ${running.name || lt.live.unnamed}`}</Text>
+          <Text variant="bodyStrong">{`${lt.live.running}: ${running.name || lt.live.unnamed}`}</Text>
           <Btn label={lt.live.resume} variant="primary" size={56} onPress={() => router.navigate('/train/treniruote')} />
           <Muted>{lt.live.runningHint}</Muted>
         </Card>

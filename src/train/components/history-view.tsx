@@ -154,8 +154,8 @@ export function HistoryView() {
       <Screen title={lt.screens.history.title}>
         <ScreenState kind="empty" title={lt.hist.emptyTitle} hint={lt.hist.emptyHint} />
         <Btn label={lt.hist.refresh} onPress={h.refresh} />
-        <Btn label={lt.cardio.add} icon="add" size={MIN_TOUCH} onPress={() => router.navigate('/train/kardio')} />
-        <Btn label={lt.del.open} icon="trash-outline" size={MIN_TOUCH} onPress={() => router.navigate('/train/istrintos')} />
+        <Btn label={lt.cardio.add} icon="irasyti" size={MIN_TOUCH} onPress={() => router.navigate('/train/kardio')} />
+        <Btn label={lt.del.open} icon="istrinti" size={MIN_TOUCH} onPress={() => router.navigate('/train/istrintos')} />
       </Screen>
     );
   }
@@ -169,8 +169,8 @@ export function HistoryView() {
       <View style={styles.gap}>
         <UnsentWorkouts />
         <HistoryPending scope="cardio" />
-        <Btn label={lt.cardio.add} icon="add" size={MIN_TOUCH} onPress={() => router.navigate('/train/kardio')} style={styles.back} />
-        <Btn label={lt.del.open} icon="trash-outline" size={MIN_TOUCH} onPress={() => router.navigate('/train/istrintos')} style={styles.back} />
+        <Btn label={lt.cardio.add} icon="irasyti" size={MIN_TOUCH} onPress={() => router.navigate('/train/kardio')} style={styles.back} />
+        <Btn label={lt.del.open} icon="istrinti" size={MIN_TOUCH} onPress={() => router.navigate('/train/istrintos')} style={styles.back} />
         <Muted>{status}</Muted>
         {h.refreshing && stale ? <Muted>{lt.hist.refreshing}</Muted> : null}
         {h.saveFailed ? <Muted>{'⚠ ' + lt.hist.saveFailed}</Muted> : null}

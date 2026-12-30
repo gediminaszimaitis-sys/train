@@ -3,9 +3,10 @@ import { randomUUID } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test';
 
+import { tokens } from '../src/theme/tokens';
 import { trainLt as lt } from '../src/train/i18n/lt';
 import { uuidV5 } from '../src/train/domain/uuid-v5';
-import { assertFits, SHOT_DIR } from '../e2e/helpers';
+import { assertFits, SHOT_DIR, expectNotice } from '../e2e/helpers';
 
 // The "no connection" of these tests is `page.route(...abort)`. Playwright's routes do not see the requests of a page that the service worker has
 // taken over (found with test Nr. 6), so the service worker is not allowed here unless a test needs it (offline start): those contexts say
@@ -281,10 +282,10 @@ test('an own exercise made with no connection: kept on the phone, sent once befo
     // an existing name is refused, an empty one too
     await page.getByLabel(lt.live.customName, { exact: true }).fill(BENCH_NAME);
     await btn(page, lt.live.customAdd).click();
-    await expect(page.getByText('⚠ ' + lt.live.customProblem.exists)).toBeVisible();
+    await expectNotice(page.getByText(lt.live.customProblem.exists), 'error', tokens.light);
     await page.getByLabel(lt.live.customName, { exact: true }).fill('   ');
     await btn(page, lt.live.customAdd).click();
-    await expect(page.getByText('⚠ ' + lt.live.customProblem.empty)).toBeVisible();
+    await expectNotice(page.getByText(lt.live.customProblem.empty), 'error', tokens.light);
     await page.getByLabel(lt.live.customName, { exact: true }).fill(NAME);
     await shot(page, 'savas', 'light');
     await btn(page, lt.live.customTypes.per_hand).click();

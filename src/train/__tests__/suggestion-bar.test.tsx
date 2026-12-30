@@ -6,6 +6,8 @@ import { offerFor } from '../domain/suggestion-flow';
 import type { StoredExercise } from '../domain/workout-record';
 import { trainLt as lt } from '../i18n/lt';
 
+jest.mock('@/components/icon', () => jest.requireActual('@/train/test-support/icon-probe').iconModule);
+
 const NAME = 'Štangos spaudimas';
 const exercise: StoredExercise = {
   id: 'x1', exerciseId: 'e1', kind: 'strength', loadKind: 'external', supersetGroup: null, note: '', pain: false,
@@ -59,7 +61,10 @@ describe('SuggestionBar', () => {
 
   it('pain: says the weight is not raised and advises a specialist; the numbers are last time\'s', async () => {
     await render(bar({ offer: offerOf(true) }));
-    expect(screen.getByText('⚠ ' + lt.suggestBar.painNoRaise)).toBeTruthy();
+    expect(screen.getByText(lt.suggestBar.painNoRaise)).toBeTruthy();
+    // kept in the error colour it had (red, not green); it is advice, so the icon must never be the verified one
+    expect(screen.getByTestId('icon:klaida')).toBeTruthy();
+    expect(screen.queryByTestId('icon:patikrinta')).toBeNull();
     expect(screen.getByText(/kreipkitės į specialistą/)).toBeTruthy();
     expect(screen.getByText(`${lt.suggest.title}: 60 kg × 12/12`)).toBeTruthy();
   });

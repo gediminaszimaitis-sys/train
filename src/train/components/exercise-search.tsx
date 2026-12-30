@@ -1,7 +1,8 @@
 import { memo, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { useTheme } from '@/theme/use-theme';
+import { TrainIcon } from '@/train/components/train-icon';
+import { useTokens } from '@/theme/theme-override';
 
 import { usePrefs } from '../data/prefs';
 import { useExerciseOrder } from '../data/use-exercise-order';
@@ -64,7 +65,7 @@ export function ExerciseSearch({ items, label, noneText, render, hint, between, 
 
 /** One result. Memoised: typing another letter redraws only the rows that are new in the list, not the whole page. */
 const Row = memo(function Row({ entry, render, onCard }: { entry: SearchEntry; render: (e: ExerciseName, names: { main: string; sub: string | null }) => ReactNode; onCard: (id: string) => void }) {
-  const { colors } = useTheme();
+  const tok = useTokens();
   return (
     <View style={styles.item}>
       <View style={styles.grow}>{render(entry.item, { main: entry.main, sub: entry.sub })}</View>
@@ -72,9 +73,9 @@ const Row = memo(function Row({ entry, render, onCard }: { entry: SearchEntry; r
         accessibilityRole="button"
         accessibilityLabel={lt.card.openLabel(entry.main)}
         onPress={() => onCard(entry.item.id)}
-        style={[styles.info, { borderColor: colors.border, backgroundColor: colors.surface }]}
+        style={[styles.info, { borderColor: tok.color.lineStrong, backgroundColor: tok.color.surface }]}
       >
-        <Text style={{ color: colors.text, fontSize: 20 }}>{'ⓘ'}</Text>
+        <TrainIcon name="informacija" size={22} color={tok.color.text} />
       </Pressable>
     </View>
   );

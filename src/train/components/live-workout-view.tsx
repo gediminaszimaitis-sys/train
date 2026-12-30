@@ -1,9 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 
 import { TrainScreenState as ScreenState } from '@/train/components/train-screen-state';
-import { useTheme } from '@/theme/use-theme';
 import { formatVilniusDateTime } from '../domain/history';
 import { formatDecimal } from '../domain/numbers';
 import { DEFAULT_WEIGHT_STEP_KG } from '../domain/weight-step';
@@ -43,8 +42,11 @@ import { LiveCardioCard } from './live-cardio-card';
 import { LivePicker } from './live-picker';
 import type { BarField } from './live-set-row';
 import { CancelledList, StartProblem, useSlow, useStarter } from './live-start';
-import { Btn, Card, Chip, Muted, SectionTitle } from './ui';
+import { Btn, Card, Chip, Muted, SectionTitle, useInputType } from './ui';
 import { useNow } from './use-now';
+import { Text } from '@/components/text';
+import { useTokens } from '@/theme/theme-override';
+import { Notice } from '@/components/notice';
 
 const NAMES_WAIT_MS = 1200;
 const SESSION_RPE = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
@@ -53,7 +55,6 @@ const hhmm = (iso: string | Date) => formatVilniusDateTime(typeof iso === 'strin
 
 /** The real workout screen (signed in): everything is recorded on the phone first, then sent. */
 export function LiveWorkoutView() {
-  const { colors } = useTheme();
   const router = useRouter();
   const ws = useWorkouts();
   const live = useLive();
@@ -64,7 +65,7 @@ export function LiveWorkoutView() {
   if (ws.storageFailed) {
     return (
       <Card label={lt.work.storageFailedTitle}>
-        <Text accessibilityRole="alert" style={[styles.h, { color: colors.danger }]}>{'⚠ ' + lt.work.storageFailedTitle}</Text>
+        <Notice tone="error" variant="bodyStrong" role="alert">{lt.work.storageFailedTitle}</Notice>
         <Muted>{lt.work.storageFailedBody}</Muted>
         <Btn label={lt.work.retry} variant="primary" onPress={ws.reload} />
       </Card>
@@ -73,7 +74,7 @@ export function LiveWorkoutView() {
   if (live.otherWindow) {
     return (
       <Card label={lt.live.otherWindowTitle}>
-        <Text accessibilityRole="alert" style={[styles.h, { color: colors.text }]}>{'⚠ ' + lt.live.otherWindowTitle}</Text>
+        <Notice tone="unclear" variant="bodyStrong" role="alert">{lt.live.otherWindowTitle}</Notice>
         <Muted>{lt.live.otherWindow}</Muted>
         <Btn label={lt.live.takeOver} variant="primary" onPress={live.takeOver} />
       </Card>
@@ -82,7 +83,7 @@ export function LiveWorkoutView() {
   if (live.lost) {
     return (
       <Card label={lt.live.lostTitle}>
-        <Text accessibilityRole="alert" style={[styles.h, { color: colors.text }]}>{'⚠ ' + lt.live.lostTitle}</Text>
+        <Notice tone="unclear" variant="bodyStrong" role="alert">{lt.live.lostTitle}</Notice>
         <Muted>{lt.live.lost}</Muted>
         <Btn label={lt.live.reopen} variant="primary" onPress={live.reopen} />
       </Card>
@@ -92,7 +93,7 @@ export function LiveWorkoutView() {
   if (live.justFinished) {
     return (
       <Card label={lt.live.doneTitle}>
-        <Text accessibilityRole="alert" style={[styles.h, { color: colors.text }]}>{lt.live.doneTitle}</Text>
+        <Text variant="bodyStrong" accessibilityRole="alert">{lt.live.doneTitle}</Text>
         <Muted>{lt.live.doneBody}</Muted>
         <DoneText w={live.justFinished} />
         <Btn label={lt.live.doneHistory} variant="primary" onPress={() => { live.dismissDone(); router.navigate('/train/istorija'); }} />
@@ -125,7 +126,6 @@ function statusText(status: string): string | null {
 }
 
 function Running() {
-  const { colors } = useTheme();
   const live = useLive();
   const session = live.session!;
   const view = useSession(session);
@@ -244,9 +244,9 @@ function Running() {
   if (cancelAsk) {
     return (
       <Card label={lt.live.cancelTitle}>
-        <Text accessibilityRole="alert" style={[styles.h, { color: colors.text }]}>{'⚠ ' + lt.live.cancelTitle}</Text>
+        <Notice tone="unclear" variant="bodyStrong" role="alert">{lt.live.cancelTitle}</Notice>
         <Muted>{lt.live.cancelBody(doneCount)}</Muted>
-        {cancelFailed ? <Text accessibilityRole="alert" style={{ color: colors.danger }}>{'⚠ ' + lt.live.cancelFailed}</Text> : null}
+        {cancelFailed ? <Notice tone="error" role="alert">{lt.live.cancelFailed}</Notice> : null}
         <Btn
           label={lt.live.cancelYes}
           onPress={() => void live.cancel().then((r) => {
@@ -262,20 +262,16 @@ function Running() {
   return (
     <View style={styles.gap}>
       <View style={styles.head}>
-        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{w.name || lt.live.unnamed}</Text>
+        <Text variant="h2" accessibilityRole="header">{w.name || lt.live.unnamed}</Text>
         <Muted>{`${lt.live.elapsed} ${formatClock(Math.max(0, Math.floor((now - new Date(w.startedAt).getTime()) / 1000)))}`}</Muted>
         {status ? (
-          <Text
-            accessibilityLiveRegion="polite"
-            accessibilityRole={view.status === 'failed' || view.status === 'taken' || view.status === 'slow' ? 'alert' : undefined}
-            style={{ color: view.status === 'saved' ? colors.textMuted : colors.danger, fontSize: 14, fontWeight: view.status === 'saved' ? '400' : '700' }}
-          >
+          <Text variant="small" accessibilityLiveRegion="polite" accessibilityRole={view.status === 'failed' || view.status === 'taken' || view.status === 'slow' ? 'alert' : undefined} tone={view.status === 'saved' ? 'textMuted' : 'error'}>
             {status}
           </Text>
         ) : null}
         {view.status === 'failed' || view.status === 'slow' ? <Btn label={lt.live.retrySave} onPress={() => session.retry()} /> : null}
-        {rest.awakeFailed ? <Muted>{'⚠ ' + lt.live.awakeFailed}</Muted> : null}
-        {live.persist === 'denied' ? <Muted>{'⚠ ' + lt.live.persistDenied}</Muted> : null}
+        {rest.awakeFailed ? <Notice tone="unclear" variant="small">{lt.live.awakeFailed}</Notice> : null}
+        {live.persist === 'denied' ? <Notice tone="unclear" variant="small">{lt.live.persistDenied}</Notice> : null}
       </View>
 
       <SuggestionQueueNotes />
@@ -360,7 +356,8 @@ function Running() {
 
 /** Finishing: unticked sets, the end time when the owner forgot to finish, the overall RPE and a note. */
 function Finish({ onBack }: { onBack: () => void }) {
-  const { colors } = useTheme();
+  const tok = useTokens();
+  const inputType = useInputType('body');
   const live = useLive();
   const session = live.session!;
   const view = useSession(session);
@@ -405,15 +402,15 @@ function Finish({ onBack }: { onBack: () => void }) {
     <View style={styles.gap}>
       <SectionTitle>{lt.live.finishTitle}</SectionTitle>
       {!ok ? (
-        <Card><Text accessibilityRole="alert" style={[styles.warn, { color: colors.text }]}>{'⚠ ' + lt.live.finishNothing}</Text></Card>
+        <Card><Notice tone="unclear" variant="small" role="alert">{lt.live.finishNothing}</Notice></Card>
       ) : undone > 0 ? (
-        <Card><Text accessibilityRole="alert" style={[styles.warn, { color: colors.text }]}>{'⚠ ' + lt.live.finishUndone(undone)}</Text></Card>
+        <Card><Notice tone="unclear" variant="small" role="alert">{lt.live.finishUndone(undone)}</Notice></Card>
       ) : null}
-      {typedCards ? <Card><Text accessibilityRole="alert" style={[styles.warn, { color: colors.text }]}>{lt.live.finishCardioTyped(typedCards)}</Text></Card> : null}
-      {emptyCards ? <Card><Text style={[styles.warn, { color: colors.text }]}>{'ℹ ' + lt.live.finishCardioEmpty(emptyCards)}</Text></Card> : null}
+      {typedCards ? <Card><Text variant="small" accessibilityRole="alert">{lt.live.finishCardioTyped(typedCards)}</Text></Card> : null}
+      {emptyCards ? <Card><Notice tone="text" variant="small">{lt.live.finishCardioEmpty(emptyCards)}</Notice></Card> : null}
       {suggestion ? (
         <Card label={lt.live.endTitle}>
-          <Text style={[styles.h2, { color: colors.text }]}>{lt.live.endTitle}</Text>
+          <Text variant="bodyStrong">{lt.live.endTitle}</Text>
           <Muted>{lt.live.endGap(IDLE_END_MIN)}</Muted>
           <View style={styles.wrap}>
             <Chip label={lt.live.endLast(hhmm(suggestion))} selected={endAt === 'last'} onPress={() => setEndAt('last')} />
@@ -422,7 +419,7 @@ function Finish({ onBack }: { onBack: () => void }) {
         </Card>
       ) : null}
       <Card label={lt.live.rpeTitle}>
-        <Text style={[styles.h2, { color: colors.text }]}>{lt.live.rpeTitle}</Text>
+        <Text variant="bodyStrong">{lt.live.rpeTitle}</Text>
         <Muted>{lt.live.rpeHint}</Muted>
         <View style={styles.wrap}>
           {SESSION_RPE.map((v) => (
@@ -437,11 +434,11 @@ function Finish({ onBack }: { onBack: () => void }) {
         value={note}
         onChangeText={changeNote}
         placeholder={lt.live.notePlaceholder}
-        placeholderTextColor={colors.textMuted}
+        placeholderTextColor={tok.color.textMuted}
         multiline
-        style={[styles.note, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]}
+        style={[styles.note, inputType, { color: tok.color.text, borderColor: tok.color.lineStrong, backgroundColor: tok.color.surface }]}
       />
-      {error ? <Text accessibilityRole="alert" style={{ color: colors.danger, fontWeight: '700' }}>{'⚠ ' + error}</Text> : null}
+      {error ? <Notice tone="error" variant="bodyStrong" role="alert">{error}</Notice> : null}
       <Btn label={lt.live.finishConfirm} variant="primary" disabled={!ok || busy} onPress={() => void confirm()} />
       <Btn label={lt.live.finishBack} onPress={onBack} />
     </View>
@@ -451,12 +448,8 @@ function Finish({ onBack }: { onBack: () => void }) {
 const styles = StyleSheet.create({
   gap: { gap: 12 },
   head: { gap: 4 },
-  title: { fontSize: 22, fontWeight: '700' },
-  h: { fontSize: 17, fontWeight: '700' },
-  h2: { fontSize: 16, fontWeight: '600' },
-  warn: { fontSize: 15 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  note: { minHeight: 72, borderWidth: 1, borderRadius: 10, padding: 10, fontSize: 16, textAlignVertical: 'top' },
+  note: { minHeight: 72, borderWidth: 1, borderRadius: 10, padding: 10, textAlignVertical: 'top' },
 });
 
 /** The text of the workout that was just finished, with the previous time of each exercise where the phone knows it. */

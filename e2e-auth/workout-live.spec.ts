@@ -3,9 +3,10 @@ import { randomUUID } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 
+import { tokens } from '../src/theme/tokens';
 import { trainLt as lt } from '../src/train/i18n/lt';
 import { uuidV5 } from '../src/train/domain/uuid-v5';
-import { assertFits, SHOT_DIR } from '../e2e/helpers';
+import { assertFits, SHOT_DIR, expectNotice } from '../e2e/helpers';
 
 // The "no connection" of these tests is `page.route(...abort)`. Playwright's routes do not see the requests of a page that the service worker has
 // taken over (found with test Nr. 6), so the service worker is not allowed here unless a test needs it (offline start): those contexts say
@@ -153,7 +154,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
       // finish: set 3 is not ticked
       await btn(page, lt.live.finish).click();
-      await expect(page.getByText('⚠ ' + lt.live.finishUndone(1))).toBeVisible();
+      await expectNotice(page.getByText(lt.live.finishUndone(1)), 'unclear', tokens[scheme]);
       await page.getByRole('button', { name: `${lt.live.rpeValue} 8`, exact: true }).click();
       await page.getByLabel(lt.live.note, { exact: true }).fill('Gerai sekėsi');
       await assertFits(page, 44);
@@ -457,7 +458,7 @@ test('phone storage that does not work: starting is refused and says why; nothin
       }) as typeof indexedDB.open;
     });
     await btn(page, lt.live.startEmpty).click();
-    await expect(page.getByText('⚠ ' + lt.live.startBlockedTitle)).toBeVisible({ timeout: 15_000 });
+    await expectNotice(page.getByText(lt.live.startBlockedTitle), 'error', tokens.light, 15_000);
     await expect(page.getByText(lt.live.startFailed)).toBeVisible();
     await expect(page).not.toHaveURL(/treniruote$/);
     await shot(page, 'saugykla-neveikia', 'light');
@@ -511,7 +512,7 @@ test('the first workout asks the browser to keep the data, and says so when it r
     await signIn(page, u);
     await btn(page, lt.live.startEmpty).click();
     await expect(btn(page, lt.live.finish)).toBeVisible();
-    await expect(page.getByText('⚠ ' + lt.live.persistDenied)).toBeVisible();
+    await expectNotice(page.getByText(lt.live.persistDenied), 'unclear', tokens.light);
     expect(await page.evaluate(() => (window as unknown as { persistCalls: number }).persistCalls)).toBe(1);
   } finally {
     await context.close();

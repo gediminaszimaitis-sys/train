@@ -3,9 +3,10 @@ import { randomUUID } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
 
+import { tokens } from '../src/theme/tokens';
 import { trainLt as lt } from '../src/train/i18n/lt';
 import { uuidV5 } from '../src/train/domain/uuid-v5';
-import { assertFits, SHOT_DIR } from '../e2e/helpers';
+import { assertFits, SHOT_DIR, expectNotice } from '../e2e/helpers';
 
 // TR-1.5 PR 1: nothing may depend on how fast a set is ticked. The server reads (previous numbers, exercise settings) are
 // HELD by the test until it lets them go, so the tap is always earlier than the data. Fictional data only.
@@ -175,7 +176,7 @@ test('no previous numbers at all (and none typed): the owner is told at the set,
     await tickBox(row, '1').click();
     await expect(row.getByText(lt.live.waitingLast)).toBeVisible();
     release(); // the answer: there is nothing from last time
-    await expect(row.getByText('⚠ ' + lt.workout.needReps)).toBeVisible({ timeout: 10_000 }); // inside this set's group
+    await expectNotice(row.getByText(lt.workout.needReps), 'error', tokens.light, 10_000); // inside this set's group
     await expect(row.getByText(lt.live.waitingLast)).toHaveCount(0);
     await expect(tickBox(row, '1')).toHaveAttribute('aria-checked', 'false');
     const plus = row.getByRole('button', { name: lt.workout.repsPlus, exact: true });
@@ -185,7 +186,7 @@ test('no previous numbers at all (and none typed): the owner is told at the set,
     await plus.click();
     await tickBox(row, '1').click();
     await expect(tickBox(row, '1')).toHaveAttribute('aria-checked', 'true');
-    await expect(row.getByText('⚠ ' + lt.workout.needReps)).toHaveCount(0);
+    await expect(row.getByText(lt.workout.needReps)).toHaveCount(0);
   } finally {
     release();
     await context.close();
@@ -228,6 +229,9 @@ test('nothing under the finger moves while the names, the previous numbers and t
       out.push((await page.getByRole('button', { name: lt.live.finish, exact: true }).boundingBox())!.y);
       return out;
     };
+    // the suggestion bar is made from what the phone already holds (nothing here is held back for it); it appears a moment after the rows
+    // and pushes only what is below them, so it is let settle first: this test is about what arrives from the held requests
+    await expect(page.getByRole('group', { name: /^Siūlymas/ })).toBeVisible({ timeout: 10_000 });
     const before = await ys();
     release();
     await expect(c.getByText('Bench Press (Barbell)')).toBeVisible({ timeout: 10_000 }); // the second name line is there

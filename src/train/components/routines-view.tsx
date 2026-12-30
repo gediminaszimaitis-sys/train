@@ -1,10 +1,9 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Screen } from '@/components/screen';
 import { TrainScreenState as ScreenState } from '@/train/components/train-screen-state';
-import { useTheme } from '@/theme/use-theme';
 import { formatVilniusDateTime, indexNames } from '../domain/history';
 import { inConflict, overlayRoutines, routineChain, type Entry } from '../domain/change-queue';
 import { activeRoutines, archivedRoutines, draftOf, emptyDraft, isCardioRow, type Routine, type RoutineDraft, type SavePayload } from '../domain/routines';
@@ -20,6 +19,8 @@ import { ReadError } from './read-error';
 import { RoutineEditor } from './routine-editor';
 import { SavedNotice } from './saved-notice';
 import { Btn, Card, Muted, SectionTitle } from './ui';
+import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 
 /** The queue entries that belong to this screen (the same ones its "waiting" card lists). */
 const isRoutineEntry = (e: Entry): boolean => e.kind === 'routine' || e.kind === 'archive';
@@ -28,7 +29,6 @@ type Editing = { draft: RoutineDraft; original: Routine | null; notes: string[];
 
 /** The routines of the connected database: list, create (from nothing or from a done workout), edit, archive, restore. */
 export function RoutinesView() {
-  const { colors } = useTheme();
   const res = useCachedResource<RoutinesData>('routines', loadRoutinesData);
   const [editing, setEditing] = useState<Editing>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -66,8 +66,8 @@ export function RoutinesView() {
     setMessage(null);
     setSaved(null);
     const out = await queue.enqueueArchive(r.id, archived, serverRevision(r.id) ?? 0);
-    if (out === 'storageFailed') setMessage('⚠ ' + lt.queue.noStorage);
-    else if (out === 'blocked') setMessage('⚠ ' + lt.queue.blocked);
+    if (out === 'storageFailed') setMessage(lt.queue.noStorage);
+    else if (out === 'blocked') setMessage(lt.queue.blocked);
   }
 
   const describe = (e: Entry) => {
@@ -109,7 +109,7 @@ export function RoutinesView() {
     return (
       <Screen title={lt.rout.title}>
         <Card label={lt.rout.seedWaitTitle}>
-          <Text accessibilityRole="alert" style={[styles.h, { color: colors.text }]}>{'⚠ ' + lt.rout.seedWaitTitle}</Text>
+          <Notice tone="unclear" variant="bodyStrong" role="alert">{lt.rout.seedWaitTitle}</Notice>
           <Muted>{res.phase === 'loading' ? lt.rout.seedWaitLoading : lt.rout.seedWaitBody}</Muted>
           <Btn label={lt.hist.retry} onPress={res.refresh} />
           <Btn label={lt.rout.seedCancel} variant="plain" onPress={() => setSeed(null)} />
@@ -145,11 +145,11 @@ export function RoutinesView() {
 
   const row = (r: Routine, isArchived: boolean) => (
     <Card key={r.id} label={r.name}>
-      <Text style={[styles.h, { color: colors.text }]}>{r.name}</Text>
+      <Text variant="bodyStrong">{r.name}</Text>
       <Muted>{lt.rout.exercises(r.exercises.length)}</Muted>
-      {overlay.waiting.has(r.id) ? <Muted>{'⏳ ' + lt.queue.waitingBadge}</Muted> : null}
+      {overlay.waiting.has(r.id) ? <Notice tone="unclear" variant="small">{lt.queue.waitingBadge}</Notice> : null}
       {r.exercises.map((e) => (
-        <Text key={e.id} style={{ color: colors.text }}>{`${shownNames.get(e.exercise_id)?.name ?? lt.hist.unknownExercise} · ${isCardioRow(names, e.exercise_id) ? lt.rout.cardioTag : lt.rout.sets(e.sets)}`}</Text>
+        <Text key={e.id}>{`${shownNames.get(e.exercise_id)?.name ?? lt.hist.unknownExercise} · ${isCardioRow(names, e.exercise_id) ? lt.rout.cardioTag : lt.rout.sets(e.sets)}`}</Text>
       ))}
       <View style={styles.row}>
         {isArchived ? (
@@ -167,13 +167,13 @@ export function RoutinesView() {
   return (
     <Screen title={lt.rout.title}>
       <Muted>{lt.rout.intro}</Muted>
-      <Muted>{res.fromPhone || res.refreshFailed ? '⚠ ' + lt.hist.fromPhone(when) : lt.hist.fresh(when)}</Muted>
-      {res.refreshFailed ? <Muted>{'⚠ ' + lt.hist.refreshFailed}</Muted> : null}
-      {res.saveFailed ? <Muted>{'⚠ ' + lt.hist.saveFailed}</Muted> : null}
+      {res.fromPhone || res.refreshFailed ? <Notice tone="unclear" variant="small">{lt.hist.fromPhone(when)}</Notice> : <Muted>{lt.hist.fresh(when)}</Muted>}
+      {res.refreshFailed ? <Notice tone="unclear" variant="small">{lt.hist.refreshFailed}</Notice> : null}
+      {res.saveFailed ? <Notice tone="unclear" variant="small">{lt.hist.saveFailed}</Notice> : null}
       <PendingChanges scope="routines" describe={describe} />
-      {message ? <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>{message}</Text> : null}
+      {message ? <Notice tone="error" role="alert">{message}</Notice> : null}
       {saved ? <SavedNotice replaced={saved === 'replaced'} mine={isRoutineEntry} /> : null}
-      <Btn label={lt.rout.create} icon="add" variant="primary" size={56} disabled={!can} onPress={() => setEditing({ draft: emptyDraft(nextPosition), original: null, notes: [], key: 'new' + Date.now() })} />
+      <Btn label={lt.rout.create} icon="irasyti" variant="primary" size={56} disabled={!can} onPress={() => setEditing({ draft: emptyDraft(nextPosition), original: null, notes: [], key: 'new' + Date.now() })} />
       {active.length === 0 ? <ScreenState kind="empty" title={lt.rout.emptyTitle} hint={lt.rout.emptyHint} /> : active.map((r) => row(r, false))}
       {archived.length > 0 ? (
         <>
@@ -186,7 +186,6 @@ export function RoutinesView() {
 }
 
 const styles = StyleSheet.create({
-  h: { fontSize: 17, fontWeight: '700' },
   row: { flexDirection: 'row', gap: 8 },
 });
 

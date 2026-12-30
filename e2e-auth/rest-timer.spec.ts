@@ -3,9 +3,10 @@ import { randomUUID } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 
+import { tokens } from '../src/theme/tokens';
 import { trainLt as lt } from '../src/train/i18n/lt';
 import { uuidV5 } from '../src/train/domain/uuid-v5';
-import { assertFits, SHOT_DIR } from '../e2e/helpers';
+import { assertFits, SHOT_DIR, expectNotice } from '../e2e/helpers';
 import { diag, trackLoads, type Loads } from './diag';
 
 // TR-1.4 PR 5: rest timer, sound and screen wake lock on the real workout screen. Fictional data only.
@@ -230,7 +231,7 @@ test('after a reload the remainder is still correct; closed past the end: done s
       localStorage.setItem(k, JSON.stringify(r));
     }, u.id);
     await page.reload();
-    await expect(page.getByText('✓ ' + lt.workout.restDone)).toBeVisible({ timeout: 15_000 });
+    await expectNotice(page.getByText(lt.workout.restDone), 'ok', tokens.light, 15_000);
     await page.waitForTimeout(1500);
     expect(await stat(page, '__beeps')).toBe(0);
     await btn(page, lt.workout.rpeClose).click();
@@ -249,7 +250,7 @@ test('the sound plays once when the rest ends on time, not when it is turned off
   try {
     await startRoutine(page);
     await tick(page, '1');
-    await expect(page.getByText('✓ ' + lt.workout.restDone)).toBeVisible({ timeout: 25_000 });
+    await expectNotice(page.getByText(lt.workout.restDone), 'ok', tokens.light, 25_000);
     await expect.poll(() => stat(page, '__beeps')).toBe(2); // one double beep
     await page.waitForTimeout(1500);
     expect(await stat(page, '__beeps')).toBe(2);
@@ -259,7 +260,7 @@ test('the sound plays once when the rest ends on time, not when it is turned off
     await page.getByRole('button', { name: new RegExp(`^${lt.settings.soundLabel}`) }).click();
     await page.getByRole('tab', { name: lt.tabs.workout }).click();
     await tick(page, '2');
-    await expect(page.getByText('✓ ' + lt.workout.restDone)).toBeVisible({ timeout: 25_000 });
+    await expectNotice(page.getByText(lt.workout.restDone), 'ok', tokens.light, 25_000);
     await page.waitForTimeout(1500);
     expect(await stat(page, '__beeps')).toBe(2);
   } finally {

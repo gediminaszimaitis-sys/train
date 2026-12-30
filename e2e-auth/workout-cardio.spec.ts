@@ -3,9 +3,10 @@ import { randomUUID } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { expect, test, type Page } from '@playwright/test';
 
+import { tokens } from '../src/theme/tokens';
 import { trainLt as lt } from '../src/train/i18n/lt';
 import { uuidV5 } from '../src/train/domain/uuid-v5';
-import { assertFits, SHOT_DIR } from '../e2e/helpers';
+import { assertFits, SHOT_DIR, expectNotice } from '../e2e/helpers';
 
 // TR-1.9 PR 2: cardio next to the sets in the workout in progress. Built app, LOCAL Supabase, fictional data only.
 // The "no connection" here is `page.route(...abort)`, which a service worker would bypass (see workout-live.spec.ts): none is allowed.
@@ -169,17 +170,17 @@ test('a card without numbers cannot be ticked (it says why); at finish it is nam
     await startRoutine(page);
     await tickBench(page);
     await tickRun(page);
-    await expect(page.getByText('⚠ ' + lt.live.cardioNeedsNumber)).toBeVisible();
+    await expectNotice(page.getByText(lt.live.cardioNeedsNumber), 'error', tokens.light);
     await expect(page.getByText(lt.live.cardioDone)).toHaveCount(0);
     // a wrong number is told in the cardio form's words
     await fillRun(page, { duration: '12:75' });
-    await expect(page.getByText('⚠ ' + lt.cardio.errDuration)).toBeVisible();
+    await expectNotice(page.getByText(lt.cardio.errDuration), 'error', tokens.light);
     await fillRun(page, { duration: '', avg: '150', max: '140' });
-    await expect(page.getByText('⚠ ' + lt.cardio.errMaxBelowAvg)).toBeVisible();
+    await expectNotice(page.getByText(lt.cardio.errMaxBelowAvg), 'error', tokens.light);
     // finish: the empty card is named
     await fillRun(page, { avg: '', max: '' });
     await btn(page, lt.live.finish).click();
-    await expect(page.getByText('ℹ ' + lt.live.finishCardioEmpty(RUN_NAME))).toBeVisible();
+    await expectNotice(page.getByText(lt.live.finishCardioEmpty(RUN_NAME)), 'text', tokens.light);
     await btn(page, lt.live.finishBack).click();
     // numbers typed but the card not ticked: a warning, and finishing still works (without it)
     await fillRun(page, { duration: '30' });

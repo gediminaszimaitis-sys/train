@@ -75,7 +75,7 @@ function Exercise({ e, names }: { e: DetailExercise; names: NameIndex }) {
   return (
     <Card label={name}>
       <Text style={[styles.exName, { color: colors.text }]}>{name}</Text>
-      <Btn label={lt.card.open} icon="information-circle-outline" accessibilityLabel={lt.card.openLabel(name)} onPress={() => card.openCard(e.exercise_id)} />
+      <Btn label={lt.card.open} icon="informacija" accessibilityLabel={lt.card.openLabel(name)} onPress={() => card.openCard(e.exercise_id)} />
       {loadNote(loadKind) ? <Muted>{loadNote(loadKind)}</Muted> : null}
       {e.superset_group !== null ? <Muted>{lt.hist.superset(e.superset_group)}</Muted> : null}
       {e.pain ? <Text style={[styles.pain, { color: colors.danger }]}>{lt.hist.pain}</Text> : null}
@@ -124,7 +124,7 @@ export function HistoryDetail({ row, names, onBack }: { row: HistoryRow; names: 
   const state = pendingCardio ? ({ phase: 'ready', detail: pendingCardio, fromPhone: false, savedAt: null, saveFailed: false, retry: loaded.retry } as typeof loaded) : loaded;
   const [ask, setAsk] = useState(false);
   const [note, setNote] = useState<string | null>(null);
-  const back = <Btn label={lt.hist.detailBack} icon="chevron-back" onPress={onBack} style={styles.back} />;
+  const back = <Btn label={lt.hist.detailBack} icon="atgal" onPress={onBack} style={styles.back} />;
 
   if (state.phase === 'loading') {
     return (
@@ -180,7 +180,7 @@ export function HistoryDetail({ row, names, onBack }: { row: HistoryRow; names: 
         </Card>
       )}
       {pendingCardio ? <Text accessibilityRole="alert" style={[styles.line, { color: colors.text }]}>{'⚠ ' + lt.cardio.pendingNote}</Text> : null}
-      {d.kind === 'cardio' ? <Btn label={lt.cardio.edit} icon="create-outline" onPress={() => router.navigate({ pathname: '/train/kardio', params: { id: d.id } })} /> : null}
+      {d.kind === 'cardio' ? <Btn label={lt.cardio.edit} icon="taisyti" onPress={() => router.navigate({ pathname: '/train/kardio', params: { id: d.id } })} /> : null}
       {d.kind === 'workout' && ws?.unsent.some((u) => u.id === d.id && u.send?.baseRevision !== undefined && u.send.baseRevision !== null) ? (
         <Text accessibilityRole="alert" style={[styles.line, { color: colors.text }]}>{'⚠ ' + lt.edit.pendingNote}</Text>
       ) : null}
@@ -188,7 +188,7 @@ export function HistoryDetail({ row, names, onBack }: { row: HistoryRow; names: 
       {d.kind === 'workout' ? (
         <Btn
           label={ws?.edits.some((x) => x.id === d.id) ? lt.edit.draftContinue : lt.edit.open}
-          icon="create-outline"
+          icon="taisyti"
           onPress={() => router.navigate({ pathname: '/train/taisyti', params: { id: d.id } })}
         />
       ) : null}
@@ -216,7 +216,7 @@ export function HistoryDetail({ row, names, onBack }: { row: HistoryRow; names: 
         ) : (
           <Btn
             label={d.kind === 'workout' ? lt.del.delete : lt.del.deleteCardio}
-            icon="trash-outline"
+            icon="istrinti"
             onPress={() => {
               if (d.kind === 'workout' && ws?.unsent.some((u) => u.id === d.id)) return setNote('⚠ ' + lt.del.blockedUnsent);
               if (d.kind === 'workout' && ws?.edits.some((x) => x.id === d.id)) return setNote('⚠ ' + lt.del.blockedDraft);
@@ -230,7 +230,7 @@ export function HistoryDetail({ row, names, onBack }: { row: HistoryRow; names: 
       {d.kind === 'workout' ? (
         <Btn
           label={lt.rout.fromWorkout}
-          icon="list"
+          icon="sarasas"
           onPress={() => {
             // Nothing is saved here: the routines screen opens it for editing (name, exercises) first.
             const made = routineFromWorkout(d, names, 0);

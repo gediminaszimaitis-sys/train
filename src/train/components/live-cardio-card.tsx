@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { useTheme } from '@/theme/use-theme';
 import { CARDIO_TYPES, formatDuration, isBareMinutes, parseDuration, distanceKmText } from '../domain/cardio';
 import { checkCardioCard, type CardioPatch } from '../domain/workout-edit';
 import type { StoredCardioCard } from '../domain/workout-record';
 import { trainLt as lt } from '../i18n/lt';
 import { TextField } from './text-field';
 import { Btn, Card, Chip, Muted } from './ui';
+import { Text } from '@/components/text';
 
 type Err = Record<string, string>;
 
@@ -41,7 +41,6 @@ export function LiveCardioCard({ card, savedDone, shownName, onPatch, onTick, on
   onUntick: () => void;
   onRemove: () => void;
 }) {
-  const { colors } = useTheme();
   // the problems are shown after "mark as done" was pressed, and follow what is typed afterwards
   const [tried, setTried] = useState(false);
   const errors = tried && !card.done ? errorTexts(card) : null;
@@ -50,12 +49,12 @@ export function LiveCardioCard({ card, savedDone, shownName, onPatch, onTick, on
   const v = card.values;
   return (
     <Card label={shownName}>
-      <Text style={[styles.h, { color: colors.text }]}>{shownName}</Text>
+      <Text variant="bodyStrong">{shownName}</Text>
       <Muted>{lt.live.cardioTag}</Muted>
       {card.done && savedDone && v ? (
         <View style={styles.gap}>
-          <Text accessibilityLiveRegion="polite" style={[styles.done, { color: colors.text }]}>{lt.live.cardioDone}</Text>
-          <Text style={{ color: colors.text }}>
+          <Text variant="bodyStrong" accessibilityLiveRegion="polite">{lt.live.cardioDone}</Text>
+          <Text>
             {[
               v.durationS !== null ? formatDuration(v.durationS) : null,
               v.distanceM !== null ? `${distanceKmText(v.distanceM)} km` : null,
@@ -76,7 +75,7 @@ export function LiveCardioCard({ card, savedDone, shownName, onPatch, onTick, on
             ))}
           </View>
           <TextField label={lt.cardio.duration} value={card.duration} onChange={(duration) => onPatch({ duration })} placeholder="26:00" error={errors?.duration} disabled={card.done} />
-          {understood ? <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>{lt.cardio.durationUnderstood(understood)}</Text> : null}
+          {understood ? <Text accessibilityLiveRegion="polite">{lt.cardio.durationUnderstood(understood)}</Text> : null}
           <TextField label={lt.cardio.distance} value={card.distanceKm} onChange={(distanceKm) => onPatch({ distanceKm })} numeric placeholder="5,2" error={errors?.distance} disabled={card.done} />
           <TextField label={lt.cardio.avgHr} value={card.avgHr} onChange={(avgHr) => onPatch({ avgHr })} numeric error={errors?.avgHr} disabled={card.done} />
           <TextField label={lt.cardio.maxHr} value={card.maxHr} onChange={(maxHr) => onPatch({ maxHr })} numeric error={errors?.maxHr} disabled={card.done} />
@@ -102,6 +101,4 @@ export function LiveCardioCard({ card, savedDone, shownName, onPatch, onTick, on
 const styles = StyleSheet.create({
   gap: { gap: 10 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  h: { fontSize: 17, fontWeight: '700' },
-  done: { fontSize: 16, fontWeight: '700' },
 });

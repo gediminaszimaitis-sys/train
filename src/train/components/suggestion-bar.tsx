@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { useTheme } from '@/theme/use-theme';
+import { useTokens } from '@/theme/theme-override';
 import { formatDecimal } from '../domain/numbers';
 import type { Decision, SuggestionOffer } from '../domain/suggestion-flow';
 import { reasonText } from '../domain/suggestion-text';
@@ -9,6 +9,8 @@ import type { StoredExercise } from '../domain/workout-record';
 import { trainLt as lt } from '../i18n/lt';
 import { NumberField } from './number-field';
 import { Btn, Muted } from './ui';
+import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 
 export type SuggestionDecision = { decision: Decision; weight: number | null; reps: number[] };
 
@@ -32,12 +34,12 @@ const repsText = (reps: number[]) => reps.join('/');
  * It has its own loading, nothing-to-read and no-connection states and stays out of the way when there is nothing to suggest.
  */
 export function SuggestionBar({ exercise, name, phase, offer, fromPhone, note, onDecide }: Props) {
-  const { colors } = useTheme();
+  const tok = useTokens();
   const [editing, setEditing] = useState(false);
   if (exercise.kind !== 'strength') return null;
 
   if (!offer) {
-    if (note) return <Text accessibilityRole="text" accessibilityLiveRegion="polite" style={{ color: colors.textMuted }}>{note}</Text>;
+    if (note) return <Text tone="textMuted" accessibilityRole="text" accessibilityLiveRegion="polite">{note}</Text>;
     if (phase === 'loading') return <Muted>{lt.suggestBar.loading}</Muted>;
     if (phase === 'unavailable') return <Muted>{lt.suggestBar.unavailable}</Muted>;
     return null; // nothing to suggest: no earlier workout of this exercise
@@ -51,11 +53,11 @@ export function SuggestionBar({ exercise, name, phase, offer, fromPhone, note, o
   }
 
   return (
-    <View style={[styles.box, { borderColor: colors.primary, backgroundColor: colors.background }]} role="group" aria-label={`${lt.suggest.title}: ${name}`}>
-      {note ? <Text accessibilityRole="alert" style={[styles.pain, { color: colors.danger }]}>{'⚠ ' + note}</Text> : null}
-      <Text style={[styles.title, { color: colors.text }]}>{`${lt.suggest.title}: ${plan}`}</Text>
-      {s.code === 'pain' ? <Text accessibilityRole="alert" style={[styles.pain, { color: colors.danger }]}>{'⚠ ' + lt.suggestBar.painNoRaise}</Text> : null}
-      <Text style={{ color: colors.text }}>{reasonText(s)}</Text>
+    <View style={[styles.box, { borderColor: tok.color.primary, backgroundColor: tok.color.bg }]} role="group" aria-label={`${lt.suggest.title}: ${name}`}>
+      {note ? <Notice tone="error" variant="smallStrong" role="alert">{note}</Notice> : null}
+      <Text variant="bodyStrong">{`${lt.suggest.title}: ${plan}`}</Text>
+      {s.code === 'pain' ? <Notice tone="error" variant="smallStrong" role="alert">{lt.suggestBar.painNoRaise}</Notice> : null}
+      <Text>{reasonText(s)}</Text>
       <Muted>{`${lt.suggest.rule(s.ruleVersion)}${fromPhone ? ' · ' + lt.suggestBar.fromPhone : ''}`}</Muted>
       <Muted>{lt.suggestBar.acceptNote}</Muted>
       <View style={styles.row}>
@@ -68,13 +70,13 @@ export function SuggestionBar({ exercise, name, phase, offer, fromPhone, note, o
 }
 
 function Editor({ name, weight, reps, onCancel, onSave }: { name: string; weight: number | null; reps: number[]; onCancel: () => void; onSave: (weight: number | null, reps: number[]) => void }) {
-  const { colors } = useTheme();
+  const tok = useTokens();
   const [w, setW] = useState<number | null>(weight);
   const [r, setR] = useState<(number | null)[]>(reps);
   const valid = r.every((x) => x !== null) && (weight === null || w !== null);
   return (
-    <View style={[styles.box, { borderColor: colors.primary, backgroundColor: colors.background }]} role="group" aria-label={`${lt.suggestBar.editTitle}: ${name}`}>
-      <Text style={[styles.title, { color: colors.text }]}>{`${lt.suggestBar.editTitle}: ${name}`}</Text>
+    <View style={[styles.box, { borderColor: tok.color.primary, backgroundColor: tok.color.bg }]} role="group" aria-label={`${lt.suggestBar.editTitle}: ${name}`}>
+      <Text variant="bodyStrong">{`${lt.suggestBar.editTitle}: ${name}`}</Text>
       <View style={styles.row}>
         {weight !== null ? <NumberField value={w} onChange={setW} label={`${lt.suggestBar.weightLabel}: ${name}`} width={96} /> : null}
         {r.map((x, i) => (
@@ -92,7 +94,5 @@ function Editor({ name, weight, reps, onCancel, onSave }: { name: string; weight
 
 const styles = StyleSheet.create({
   box: { borderWidth: 2, borderRadius: 10, padding: 10, gap: 6 },
-  title: { fontSize: 16, fontWeight: '700' },
-  pain: { fontSize: 15, fontWeight: '700' },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
 });

@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { useTheme } from '@/theme/use-theme';
 import { loadExerciseNames } from '../data/history-client';
 import { loadMuscleMap } from '../data/muscles-client';
 import { usePrefs } from '../data/prefs';
@@ -12,13 +11,14 @@ import { displayNames } from '../domain/exercise-names';
 import type { ExerciseName } from '../domain/history';
 import { trainLt as lt } from '../i18n/lt';
 import { Btn, Muted, SectionTitle } from './ui';
+import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 
 /**
  * Up to five close exercises with the reason for each ("same muscles, other equipment"). Worked out here from the catalogue
  * (domain/alternatives.ts), not by AI; nothing changes until one is chosen.
  */
 export function AlternativesList({ exerciseId, onPick, actionLabel }: { exerciseId: string; onPick: (e: ExerciseName) => void; actionLabel: (name: string) => string }) {
-  const { colors } = useTheme();
   const { nameLang } = usePrefs();
   const names = useCachedResource<ExerciseName[]>('exercises', loadExerciseNames);
   const muscles = useCachedResource<MuscleMap>('muscles', loadMuscleMap);
@@ -36,7 +36,7 @@ export function AlternativesList({ exerciseId, onPick, actionLabel }: { exercise
       {list === null && !failed ? <Muted>{lt.alt.loading}</Muted> : null}
       {list === null && failed ? (
         <View style={styles.gap}>
-          <Text accessibilityRole="alert" style={{ color: colors.text, fontWeight: '700' }}>{'⚠ ' + lt.alt.noConnection}</Text>
+          <Notice tone="unclear" variant="bodyStrong" role="alert">{lt.alt.noConnection}</Notice>
           <Btn label={lt.alt.retry} onPress={() => { names.refresh(); muscles.refresh(); }} />
         </View>
       ) : null}
@@ -46,7 +46,7 @@ export function AlternativesList({ exerciseId, onPick, actionLabel }: { exercise
         return (
           <View key={a.exercise.id} style={styles.item}>
             <Btn label={n.sub ? `${n.main}\n${n.sub}` : n.main} accessibilityLabel={actionLabel(n.main)} size={56} onPress={() => onPick(a.exercise)} style={styles.btn} />
-            <Text style={{ color: colors.textMuted, fontSize: 14 }}>{lt.alt.reasons[a.reason] + (order?.lastDone.has(a.exercise.id) ? ` · ${lt.alt.done}` : '')}</Text>
+            <Text variant="small" tone="textMuted">{lt.alt.reasons[a.reason] + (order?.lastDone.has(a.exercise.id) ? ` · ${lt.alt.done}` : '')}</Text>
           </View>
         );
       })}
