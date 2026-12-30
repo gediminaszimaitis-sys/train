@@ -6,11 +6,34 @@ import type { SetType } from './metrics';
  * for 7 days after it was cancelled. Pure rules, no storage and no screens.
  */
 export const RECORD_FORMAT = 1;
+/** A workout in progress that holds cardio cards is written as format 2: an older version of the app then leaves it alone ("newer") instead of saving over it and losing the cards. */
+export const CARDIO_FORMAT = 2;
+export const MAX_FORMAT = CARDIO_FORMAT;
 export const CANCEL_KEEP_DAYS = 7;
 /** After this long without a ticked set, finishing offers the last ticked set's time as the end. */
 export const IDLE_END_MIN = 30;
 
 export type ExerciseKind = 'strength' | 'time';
+
+/**
+ * A cardio card of the workout in progress. The numbers are kept as typed (text), so nothing the owner typed is lost or
+ * changed; they are read when the card is ticked (rules of src/train/domain/cardio.ts) and the read values are kept in `values`.
+ */
+export type CardioValues = { type: string | null; durationS: number | null; distanceM: number | null; avgHr: number | null; maxHr: number | null; rpe: number | null };
+export type StoredCardioCard = {
+  id: string;
+  exerciseId: string;
+  name?: string;
+  type: string | null;
+  duration: string;
+  distanceKm: string;
+  avgHr: string;
+  maxHr: string;
+  rpe: string;
+  done: boolean;
+  completedAt: string | null;
+  values: CardioValues | null;
+};
 /** `editing`: a finished workout that is being changed (kept apart from the workout in progress, in its own draft). */
 export type Phase = 'active' | 'finished' | 'cancelled' | 'editing';
 
@@ -95,6 +118,8 @@ export type StoredWorkout = {
   importId?: string | null;
   /** The cardio records inside the workout, carried through an edit untouched: a save that leaves them out removes them. */
   cardio?: PayloadCardio[];
+  /** Only while the workout is in progress (format 2): cardio cards. Ticked ones become `cardio` when the workout is finished. */
+  cardioCards?: StoredCardioCard[];
   /** Only a draft (`phase: 'editing'`): which workout version it is built on. */
   edit?: EditInfo;
   /** Own exercises made on the phone that the server may not have yet; sent (once, by id) before the workout. Older records have none. */
@@ -104,9 +129,10 @@ export type StoredWorkout = {
   savedAt: string;
 };
 
-export function newWorkout(a: { userId: string; name?: string; routineId?: string | null; now: Date; exercises?: StoredExercise[] }): StoredWorkout {
+export function newWorkout(a: { userId: string; name?: string; routineId?: string | null; now: Date; exercises?: StoredExercise[]; cardio?: { exerciseId: string; name?: string }[] }): StoredWorkout {
+  const cards = (a.cardio ?? []).map((c) => newCardioCard(c.exerciseId, c.name));
   return {
-    format: RECORD_FORMAT, version: 1, writeId: newId(), id: newId(), userId: a.userId, name: a.name ?? '', routineId: a.routineId ?? null,
+    format: cards.length > 0 ? CARDIO_FORMAT : RECORD_FORMAT, ...(cards.length > 0 ? { cardioCards: cards } : {}), version: 1, writeId: newId(), id: newId(), userId: a.userId, name: a.name ?? '', routineId: a.routineId ?? null,
     startedAt: a.now.toISOString(), endedAt: null, phase: 'active', sessionRpe: null, note: '', exercises: a.exercises ?? [],
     send: null, cancelledAt: null, savedAt: a.now.toISOString(),
   };
@@ -117,6 +143,10 @@ export function newExercise(a: { exerciseId: string; kind: ExerciseKind; loadKin
     id: newId(), exerciseId: a.exerciseId, kind: a.kind, loadKind: a.loadKind, ...(a.name ? { name: a.name } : {}), supersetGroup: null, note: '', pain: false,
     sets: Array.from({ length: a.sets ?? 0 }, () => newSet()),
   };
+}
+
+export function newCardioCard(exerciseId: string, name?: string): StoredCardioCard {
+  return { id: newId(), exerciseId, ...(name ? { name } : {}), type: null, duration: '', distanceKm: '', avgHr: '', maxHr: '', rpe: '', done: false, completedAt: null, values: null };
 }
 
 export function newSet(type: SetType = 'normal'): StoredSet {
@@ -138,7 +168,7 @@ const UPGRADES: Record<number, (r: Record<string, unknown>) => Record<string, un
 
 export function readRecord(raw: unknown): ReadResult {
   if (!isObj(raw) || typeof raw.format !== 'number' || !Number.isInteger(raw.format) || raw.format < 1) return { kind: 'broken' };
-  if (raw.format > RECORD_FORMAT) return { kind: 'newer', format: raw.format };
+  if (raw.format > MAX_FORMAT) return { kind: 'newer', format: raw.format };
   let cur: Record<string, unknown> = raw;
   while ((cur.format as number) < RECORD_FORMAT) {
     const up = UPGRADES[cur.format as number];
@@ -161,7 +191,9 @@ export function canTick(set: Pick<StoredSet, 'reps' | 'durationS'>, kind: Exerci
 }
 
 export const doneSetsOf = (e: StoredExercise): StoredSet[] => e.sets.filter((s) => s.done);
-export const countDone = (w: StoredWorkout): number => w.exercises.reduce((n, e) => n + doneSetsOf(e).length, 0);
+export const doneCardsOf = (w: StoredWorkout): StoredCardioCard[] => (w.cardioCards ?? []).filter((c) => c.done);
+/** Ticked sets and ticked cardio cards: what is already recorded. */
+export const countDone = (w: StoredWorkout): number => w.exercises.reduce((n, e) => n + doneSetsOf(e).length, 0) + doneCardsOf(w).length;
 export const countUndone = (w: StoredWorkout): number => w.exercises.reduce((n, e) => n + e.sets.length - doneSetsOf(e).length, 0);
 
 /** No ticked set, nothing to finish: it can only be cancelled. */
@@ -170,6 +202,7 @@ export const canFinish = (w: StoredWorkout): boolean => w.phase === 'active' && 
 export function lastCompletedAt(w: StoredWorkout): string | null {
   let best: string | null = null;
   for (const e of w.exercises) for (const s of e.sets) if (s.done && s.completedAt && (best === null || s.completedAt > best)) best = s.completedAt;
+  for (const c of doneCardsOf(w)) if (c.completedAt && (best === null || c.completedAt > best)) best = c.completedAt;
   return best;
 }
 
@@ -196,10 +229,27 @@ export function checkFinish(w: StoredWorkout, endedAt: Date): FinishCheck {
 export function finishRecord(w: StoredWorkout, endedAt: Date): StoredWorkout {
   const c = checkFinish(w, endedAt);
   if (!c.ok) throw new Error(`cannot finish: ${c.reason}`);
+  // ticked cardio cards become the workout's cardio (the same channel an edit carries); unticked ones are not sent
+  const { cardioCards: _cards, ...rest } = w;
+  const cardio = [...(w.cardio ?? []), ...cardioPayloadOf(w)];
   return {
-    ...w, phase: 'finished', endedAt: endedAt.toISOString(),
+    ...rest, ...(cardio.length > 0 ? { cardio } : {}), format: RECORD_FORMAT, phase: 'finished', endedAt: endedAt.toISOString(),
     send: { changeId: newId(), status: 'waiting', code: null, message: null, tries: 0, lastTryAt: null },
   };
+}
+
+/** The cardio records of the ticked cards: `started_at` is the tick minus the duration (not before the workout began). Unknown stays null. */
+export function cardioPayloadOf(w: StoredWorkout): PayloadCardio[] {
+  const begin = new Date(w.startedAt).getTime();
+  return doneCardsOf(w).flatMap((c) => {
+    if (!c.values || !c.completedAt) return [];
+    const done = new Date(c.completedAt).getTime();
+    const start = c.values.durationS === null ? done : Math.max(begin, done - c.values.durationS * 1000);
+    return [{
+      id: c.id, exercise_id: c.exerciseId, type: c.values.type, started_at: new Date(start).toISOString(), duration_s: c.values.durationS,
+      distance_m: c.values.distanceM, avg_hr: c.values.avgHr, max_hr: c.values.maxHr, rpe: c.values.rpe, source: 'train', external_key: null, import_id: null,
+    }];
+  });
 }
 
 export const cancelRecord = (w: StoredWorkout, now: Date): StoredWorkout => ({ ...w, phase: 'cancelled', cancelledAt: now.toISOString() });

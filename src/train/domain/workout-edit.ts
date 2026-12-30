@@ -2,8 +2,9 @@ import { roundTo } from './numbers';
 import type { SetType } from './metrics';
 import { newId } from './ids';
 import {
-  canTick, newExercise, newSet, type ExerciseKind, type NewExercise, type StoredExercise, type StoredSet, type StoredWorkout,
+  canTick, CARDIO_FORMAT, newCardioCard, newExercise, newSet, RECORD_FORMAT, type ExerciseKind, type NewExercise, type StoredCardioCard, type StoredExercise, type StoredSet, type StoredWorkout,
 } from './workout-record';
+import { CARDIO_TYPES, readForm, type CardioField, type CardioForm } from './cardio';
 
 /**
  * Every change the owner can make to the workout in progress, as a pure function of the stored record. Screens never
@@ -276,3 +277,62 @@ export function swapExerciseInEdit(w: StoredWorkout, exId: string, info: Exercis
   }));
   return { ok: true, next, weightsCleared: !sameLoad && hadWeights };
 }
+
+
+// ---------------------------------------------------------------- cardio cards (a workout holds cardio next to the sets)
+
+const mapCard = (w: StoredWorkout, id: string, fn: (c: StoredCardioCard) => StoredCardioCard): StoredWorkout => ({
+  ...w, cardioCards: (w.cardioCards ?? []).map((c) => (c.id === id ? fn(c) : c)),
+});
+
+/** A new cardio card. The workout is written as format 2 from now on (see CARDIO_FORMAT). */
+export const addCardioCard = (w: StoredWorkout, exerciseId: string, name?: string): StoredWorkout => ({
+  ...w, format: CARDIO_FORMAT, cardioCards: [...(w.cardioCards ?? []), newCardioCard(exerciseId, name)],
+});
+
+export type CardioPatch = Partial<Pick<StoredCardioCard, 'duration' | 'distanceKm' | 'avgHr' | 'maxHr' | 'rpe' | 'type'>>;
+
+/** What was typed is kept as typed. A ticked card is locked: it is untied ("Keisti") first, so a recorded value is never changed by accident. */
+export function patchCardioCard(w: StoredWorkout, id: string, patch: CardioPatch): StoredWorkout {
+  return mapCard(w, id, (c) => {
+    if (c.done) return c;
+    const type = 'type' in patch ? (patch.type && (CARDIO_TYPES as readonly string[]).includes(patch.type) ? patch.type : null) : c.type;
+    return { ...c, ...patch, type };
+  });
+}
+
+const formOfCard = (c: StoredCardioCard): CardioForm => ({
+  exerciseId: c.exerciseId, type: (CARDIO_TYPES.find((t) => t === c.type) ?? null), duration: c.duration, distanceKm: c.distanceKm, avgHr: c.avgHr, maxHr: c.maxHr, rpe: c.rpe,
+});
+
+/** The rules of the cardio form (C1) applied to the card: at least one number, a valid duration, heart rate 30-250, maximum not below the average, RPE 1-10 in halves. */
+export const checkCardioCard = (c: StoredCardioCard) => readForm(formOfCard(c));
+export type CardioErrors = Partial<Record<CardioField, 'required' | 'invalid' | 'max_below_avg'>>;
+
+/** Ticks the card when its numbers are fine; otherwise nothing changes (the screen shows what is wrong, see `checkCardioCard`). */
+export function tickCardioCard(w: StoredWorkout, id: string, now: Date): StoredWorkout {
+  const c = (w.cardioCards ?? []).find((x) => x.id === id);
+  if (!c || c.done) return w;
+  const r = checkCardioCard(c);
+  if (!r.ok) return w;
+  const v = r.values;
+  return mapCard(w, id, (x) => ({
+    ...x, done: true, completedAt: now.toISOString(),
+    values: { type: v.type, durationS: v.duration_s, distanceM: v.distance_m, avgHr: v.avg_hr, maxHr: v.max_hr, rpe: v.rpe },
+  }));
+}
+
+export const untickCardioCard = (w: StoredWorkout, id: string): StoredWorkout => mapCard(w, id, (c) => (c.done ? { ...c, done: false, completedAt: null, values: null } : c));
+
+/** Only a card that is not ticked can be removed: a recorded one is never lost by accident. */
+export function removeCardioCard(w: StoredWorkout, id: string): StoredWorkout {
+  const cards = (w.cardioCards ?? []).filter((c) => c.id !== id || c.done);
+  const { cardioCards: _old, ...rest } = w;
+  return cards.length > 0 ? { ...rest, cardioCards: cards } : { ...rest, format: RECORD_FORMAT };
+}
+
+const hasTyped = (c: StoredCardioCard): boolean => [c.duration, c.distanceKm, c.avgHr, c.maxHr, c.rpe].some((t) => t.trim() !== '');
+
+/** Cards that will NOT be recorded when the workout is finished now: not ticked. `typed`: the owner had entered numbers in them. */
+export const unrecordedCards = (w: StoredWorkout): { id: string; exerciseId: string; name?: string; typed: boolean }[] =>
+  (w.cardioCards ?? []).filter((c) => !c.done).map((c) => ({ id: c.id, exerciseId: c.exerciseId, name: c.name, typed: hasTyped(c) }));

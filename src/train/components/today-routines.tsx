@@ -22,15 +22,19 @@ import { Btn, Card, Muted, SectionTitle } from './ui';
 /** Sets of a routine exercise that has no set count of its own. */
 const DEFAULT_SETS = 3;
 
-/** The workout a routine starts: its exercises in order, with their kind and name. Cardio is recorded in its own form, so it is left out. */
+/** The workout a routine starts: its exercises in order, with their kind and name. Cardio becomes cardio cards (after the sets). */
 export function specFromRoutine(r: Routine, names: Map<string, { id: string; name: string; kind: string; loadKind: string }>) {
+  const cardio = r.exercises.flatMap((e) => {
+    const info = names.get(e.exercise_id);
+    return info?.kind === 'cardio' ? [{ exerciseId: e.exercise_id, name: info.name }] : [];
+  });
   const exercises = r.exercises.flatMap((e) => {
     const info = names.get(e.exercise_id) ?? { id: e.exercise_id, name: lt.hist.unknownExercise, kind: 'strength', loadKind: 'external' };
     if (!isSetExercise(info.kind)) return [];
     const ex = exerciseFromInfo(info, e.sets && e.sets > 0 ? e.sets : DEFAULT_SETS);
     return [{ ...ex, supersetGroup: e.superset_group, note: e.note ?? '' }];
   });
-  return { name: r.name, routineId: r.id, exercises };
+  return { name: r.name, routineId: r.id, exercises, cardio };
 }
 
 /** The owner's real routines on the "Šiandien" screen; each starts a workout. */

@@ -19,7 +19,7 @@ import { WorkoutSession } from './workout-session';
 import { restoreWorkout, type Moved } from './workout-store';
 import { useWorkouts } from './workouts';
 
-export type StartSpec = { name: string; routineId: string | null; exercises: StoredExercise[] };
+export type StartSpec = { name: string; routineId: string | null; exercises: StoredExercise[]; /** Cardio of the routine: each becomes a cardio card. */ cardio?: { exerciseId: string; name?: string }[] };
 /** `blocked_*`: nothing is started because what is recorded could not be kept on the phone. */
 export type StartOutcome = 'ok' | 'active_exists' | 'blocked_broken' | 'blocked_not_durable' | 'failed';
 
@@ -125,7 +125,7 @@ export function LiveWorkoutProvider({ children }: { children: ReactNode }) {
     if (!repo || !ws.userId) return 'failed';
     if (ws.storageFailed) return 'blocked_broken';
     if (!ws.durable) return 'blocked_not_durable';
-    const w = newWorkout({ userId: ws.userId, name: spec.name, routineId: spec.routineId, now: new Date(), exercises: spec.exercises });
+    const w = newWorkout({ userId: ws.userId, name: spec.name, routineId: spec.routineId, now: new Date(), exercises: spec.exercises, cardio: spec.cardio });
     void requestPersist().then(setPersist);
     try {
       const r = await Promise.race([
