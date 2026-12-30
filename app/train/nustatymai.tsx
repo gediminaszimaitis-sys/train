@@ -19,9 +19,9 @@ export default function SettingsScreen() {
       {connected ? (
         <View style={{ gap: 10 }}>
           <SectionTitle>{lt.exset.title}</SectionTitle>
-          <Btn label={lt.exset.open} icon="options-outline" onPress={() => router.navigate('/train/pratimai')} />
+          <Btn label={lt.exset.open} icon="parinktys" onPress={() => router.navigate('/train/pratimai')} />
           <SectionTitle>{lt.rout.title}</SectionTitle>
-          <Btn label={lt.rout.open} icon="list" onPress={() => router.navigate('/train/rutinos')} />
+          <Btn label={lt.rout.open} icon="sarasas" onPress={() => router.navigate('/train/rutinos')} />
         </View>
       ) : (
         <NotConnected />

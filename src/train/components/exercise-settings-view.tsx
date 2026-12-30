@@ -71,7 +71,7 @@ function Editor({ ex, row, serverRevision, onClose }: { ex: ExerciseName; row: S
   };
   return (
     <View style={styles.gap}>
-      <Btn label={lt.exset.back} icon="chevron-back" disabled={busy} onPress={leave} style={styles.back} />
+      <Btn label={lt.exset.back} icon="atgal" disabled={busy} onPress={leave} style={styles.back} />
       <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{ex.name}</Text>
       {FIELDS.map((f) => (
         <TextField

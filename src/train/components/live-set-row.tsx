@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { useTheme } from '@/theme/use-theme';
+import { useTokens } from '@/theme/theme-override';
 import { roundTo, formatDecimal } from '../domain/numbers';
 import type { LastSet } from '../domain/last-times';
 import type { SetType } from '../domain/metrics';
@@ -11,6 +11,10 @@ import { trainLt as lt } from '../i18n/lt';
 import { NumberField } from './number-field';
 import { RpePicker } from './rpe-picker';
 import { Btn, Chip, WORKOUT_TOUCH } from './ui';
+import { trainColors } from '@/train/theme/train-tokens';
+import { Icon } from '@/components/icon';
+import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 
 export type BarField = 'weight' | 'reps' | 'duration';
 
@@ -64,7 +68,8 @@ export function formatLastSet(l: LastSet): string {
  * confirmed (`doneStored`), the numbers from what was typed. Touching a number opens − / +; touching it again opens the keyboard.
  */
 export function LiveSetRow(p: Props) {
-  const { colors } = useTheme();
+  const tok = useTokens();
+  const done = trainColors(tok).setDone;
   const { sets, index, kind } = p;
   const set = sets[index];
   const badge = badgeOf(sets, index);
@@ -140,15 +145,15 @@ export function LiveSetRow(p: Props) {
   const typeLabel = lt.setTypes[set.type];
 
   return (
-    <View style={[styles.set, { borderColor: colors.border }]} role="group" aria-label={`${lt.workout.setLabel} ${badge}`}>
+    <View style={[styles.set, { borderColor: tok.color.lineStrong }]} role="group" aria-label={`${lt.workout.setLabel} ${badge}`}>
       <View style={styles.row}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${lt.workout.setLabel} ${badge}, ${typeLabel.toLowerCase()}. ${lt.workout.typeChange}`}
           onPress={() => setTypeOpen((o) => !o)}
-          style={[styles.badge, { borderColor: colors.border, backgroundColor: set.type === 'normal' ? colors.background : colors.surface }]}
+          style={[styles.badge, { borderColor: tok.color.lineStrong, backgroundColor: set.type === 'normal' ? tok.color.bg : tok.color.surface }]}
         >
-          <Text style={[styles.badgeText, { color: colors.text }]}>{badge}</Text>
+          <Text variant="bodyStrong">{badge}</Text>
         </Pressable>
         {time ? (
           <>
@@ -158,7 +163,7 @@ export function LiveSetRow(p: Props) {
               onFocus={enter(set.durationS)} onBlur={leave('durationS')}
               selected={p.barField === 'duration'} onSelect={() => p.onOpenBar('duration')} selectLabel={lt.live.durationSelect}
             />
-            <Text style={[styles.unit, { color: colors.textMuted }]}>{lt.live.secondsUnit}</Text>
+            <Text variant="small" tone="textMuted" style={styles.unit}>{lt.live.secondsUnit}</Text>
           </>
         ) : (
           <>
@@ -167,8 +172,8 @@ export function LiveSetRow(p: Props) {
               onChange={(weight) => p.onPatch({ weight })}
               selected={p.barField === 'weight'} onSelect={() => p.onOpenBar('weight')} selectLabel={`${weightLabel}: ${lt.workout.selectField}`}
             />
-            <Text style={[styles.unit, { color: colors.textMuted }]}>{lt.units.kg}</Text>
-            <Text style={[styles.times, { color: colors.textMuted }]}>×</Text>
+            <Text variant="small" tone="textMuted" style={styles.unit}>{lt.units.kg}</Text>
+            <Text variant="small" tone="textMuted" style={styles.times}>×</Text>
             <NumberField
               label={lt.workout.repsLabel} value={set.reps} placeholder={hint.reps} width={48} integer
               onChange={(reps) => { setNeed(false); p.onPatch({ reps }); }}
@@ -181,10 +186,10 @@ export function LiveSetRow(p: Props) {
           accessibilityRole="button"
           accessibilityLabel={set.rpe === null ? `${lt.workout.rpeButton}: ${lt.workout.rpeClear.toLowerCase()}` : `${lt.workout.rpeButton} ${formatDecimal(set.rpe)}`}
           onPress={() => p.onRpeOpen(!p.rpeOpen)}
-          style={[styles.rpe, { borderColor: colors.border, backgroundColor: colors.surface }]}
+          style={[styles.rpe, { borderColor: tok.color.lineStrong, backgroundColor: tok.color.surface }]}
         >
-          <Text style={[styles.rpeLabel, { color: colors.textMuted }]}>{lt.workout.rpeButton}</Text>
-          <Text style={[styles.rpeValue, { color: colors.text }]}>{rpeText}</Text>
+          <Text variant="micro" tone="textMuted" style={styles.rpeLabel}>{lt.workout.rpeButton}</Text>
+          <Text variant="bodyStrong" style={styles.rpeValue}>{rpeText}</Text>
         </Pressable>
         <Pressable
           accessibilityRole="checkbox"
@@ -192,17 +197,17 @@ export function LiveSetRow(p: Props) {
           accessibilityState={{ checked: p.doneStored }}
           aria-checked={p.doneStored}
           onPress={tick}
-          style={[styles.check, { backgroundColor: p.doneStored ? colors.primary : colors.surface, borderColor: p.doneStored ? colors.primary : colors.border }]}
+          style={[styles.check, { backgroundColor: p.doneStored ? done.bg : tok.color.surface, borderColor: p.doneStored ? done.text : tok.color.lineStrong, borderWidth: p.doneStored ? 2.5 : 1.5 }]}
         >
-          <Text style={[styles.checkText, { color: p.doneStored ? colors.onPrimary : colors.textMuted }]}>{p.doneStored ? '✓' : ''}</Text>
+          {p.doneStored ? <Icon name="varnele" size={24} color={done.text} /> : null}
         </Pressable>
       </View>
 
       {p.last ? (
-        <Text style={[styles.lastLine, { color: colors.textMuted }]}>{lt.live.lastTimeSet(formatLastSet(p.last))}</Text>
+        <Text variant="small" tone="textMuted" style={styles.lastLine}>{lt.live.lastTimeSet(formatLastSet(p.last))}</Text>
       ) : p.lastState === 'loading' ? (
         // room for the line that arrives with the previous numbers, so the rows below do not jump under a finger
-        <Text aria-hidden style={[styles.lastLine, { color: colors.textMuted }]}>{'\u00A0'}</Text>
+        <Text variant="small" tone="textMuted" aria-hidden style={styles.lastLine}>{'\u00A0'}</Text>
       ) : null}
 
       {p.barField ? (
@@ -211,29 +216,29 @@ export function LiveSetRow(p: Props) {
             {p.barField === 'weight' ? (
               <>
                 <Btn label="−" accessibilityLabel={lt.workout.weightMinus} onPress={() => p.onPatch({ weight: stepWeight(-1) })} />
-                <Text accessibilityLiveRegion="polite" style={[styles.barText, { color: colors.text }]}>{`${lt.workout.stepLabel} ${formatDecimal(p.stepKg)} ${lt.units.kg}`}</Text>
+                <Text variant="bodyStrong" accessibilityLiveRegion="polite" style={styles.barText}>{`${lt.workout.stepLabel} ${formatDecimal(p.stepKg)} ${lt.units.kg}`}</Text>
                 <Btn label="+" accessibilityLabel={lt.workout.weightPlus} onPress={() => p.onPatch({ weight: stepWeight(1) })} />
               </>
             ) : p.barField === 'reps' ? (
               <>
                 <Btn label="−" accessibilityLabel={lt.workout.repsMinus} onPress={() => p.onPatch({ reps: stepWhole(set.reps, hint.reps, 1, -1) })} />
-                <Text style={[styles.barText, { color: colors.text }]}>{`${lt.workout.stepLabel} 1`}</Text>
+                <Text variant="bodyStrong" style={styles.barText}>{`${lt.workout.stepLabel} 1`}</Text>
                 <Btn label="+" accessibilityLabel={lt.workout.repsPlus} onPress={() => p.onPatch({ reps: stepWhole(set.reps, hint.reps, 1, 1) })} />
               </>
             ) : (
               <>
                 <Btn label="−" accessibilityLabel={lt.live.durationMinus} onPress={() => p.onPatch({ durationS: stepWhole(set.durationS, hint.durationS, DURATION_STEP, -1) })} />
-                <Text style={[styles.barText, { color: colors.text }]}>{lt.live.durationStep}</Text>
+                <Text variant="bodyStrong" style={styles.barText}>{lt.live.durationStep}</Text>
                 <Btn label="+" accessibilityLabel={lt.live.durationPlus} onPress={() => p.onPatch({ durationS: stepWhole(set.durationS, hint.durationS, DURATION_STEP, 1) })} />
               </>
             )}
           </View>
-          <Text style={[styles.barHint, { color: colors.textMuted }]}>{lt.workout.barHint}</Text>
+          <Text variant="small" tone="textMuted" style={styles.barHint}>{lt.workout.barHint}</Text>
         </View>
       ) : null}
 
-      {waiting ? <Text accessibilityRole="status" accessibilityLiveRegion="polite" style={[styles.error, { color: colors.text }]}>{lt.live.waitingLast}</Text> : null}
-      {need ? <Text accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>{'⚠ ' + (time ? lt.live.needDuration : lt.workout.needReps)}</Text> : null}
+      {waiting ? <Text variant="small" accessibilityRole="status" accessibilityLiveRegion="polite">{lt.live.waitingLast}</Text> : null}
+      {need ? <Notice tone="error" variant="small" role="alert">{time ? lt.live.needDuration : lt.workout.needReps}</Notice> : null}
 
       {typeOpen ? (
         <View style={styles.wrap} role="group" aria-label={`${lt.workout.setLabel} ${badge}: ${lt.workout.typeChange}`}>
@@ -253,19 +258,16 @@ const styles = StyleSheet.create({
   set: { gap: 6, paddingVertical: 6, borderTopWidth: StyleSheet.hairlineWidth },
   row: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   badge: { width: WORKOUT_TOUCH, height: WORKOUT_TOUCH, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { fontSize: 16, fontWeight: '700' },
-  unit: { fontSize: 13, width: 20 },
-  times: { fontSize: 15, width: 12, textAlign: 'center' },
+  unit: { width: 20 },
+  times: { width: 12, textAlign: 'center' },
   rpe: { width: 52, height: WORKOUT_TOUCH, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  rpeLabel: { fontSize: 11, lineHeight: 12 },
-  rpeValue: { fontSize: 16, fontWeight: '700', lineHeight: 20 },
+  rpeLabel: { lineHeight: 12 },
+  rpeValue: { lineHeight: 20 },
   check: { width: WORKOUT_TOUCH, height: WORKOUT_TOUCH, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  checkText: { fontSize: 24, fontWeight: '700' },
-  lastLine: { fontSize: 13, paddingLeft: 2 },
+  lastLine: { paddingLeft: 2 },
   barBox: { gap: 4 },
-  barHint: { fontSize: 13, textAlign: 'center' },
+  barHint: { textAlign: 'center' },
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  barText: { fontSize: 16, fontWeight: '600', flex: 1, textAlign: 'center' },
-  error: { fontSize: 14 },
+  barText: { flex: 1, textAlign: 'center' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
 });

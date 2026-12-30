@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-import { useTheme } from '@/theme/use-theme';
+import { useTokens } from '@/theme/theme-override';
 import { formatDecimal, parseDecimal } from '../domain/numbers';
-import { WORKOUT_TOUCH } from './ui';
+import { WORKOUT_TOUCH, useInputType } from './ui';
 
 type Props = {
   value: number | null;
@@ -32,7 +32,8 @@ type Props = {
 
 /** Accepts both "62,5" and "62.5". Unknown stays null, never 0. */
 export function NumberField({ value, placeholder = null, onChange, label, max = 1000, width = 60, height = WORKOUT_TOUCH, integer = false, onFocus, onBlur, selected = false, onSelect, selectLabel }: Props) {
-  const { colors } = useTheme();
+  const tok = useTokens();
+  const inputType = useInputType('bodyStrong');
   const [text, setText] = useState(formatDecimal(value));
 
   // Follow outside changes (the − / + buttons) but do not fight typing like "62,".
@@ -52,7 +53,7 @@ export function NumberField({ value, placeholder = null, onChange, label, max = 
       inputMode={integer ? 'numeric' : 'decimal'}
       value={text}
       placeholder={formatDecimal(placeholder)}
-      placeholderTextColor={colors.textMuted}
+      placeholderTextColor={tok.color.textMuted}
       selectTextOnFocus
       pointerEvents={covered ? 'none' : 'auto'}
       onChangeText={(t) => {
@@ -69,7 +70,8 @@ export function NumberField({ value, placeholder = null, onChange, label, max = 
       }}
       style={[
         styles.input,
-        { width, height, color: colors.text, borderColor: selected ? colors.primary : colors.border, borderWidth: selected ? 3 : 1, backgroundColor: colors.background },
+        inputType,
+        { width, height, color: tok.color.text, borderColor: selected ? tok.color.primary : tok.color.lineStrong, borderWidth: selected ? 3 : 1, backgroundColor: tok.color.bg },
       ]}
     />
   );
@@ -94,5 +96,5 @@ export function NumberField({ value, placeholder = null, onChange, label, max = 
 }
 
 const styles = StyleSheet.create({
-  input: { borderWidth: 1, borderRadius: 10, textAlign: 'center', fontSize: 17, fontWeight: '600', paddingHorizontal: 2 },
+  input: { borderWidth: 1, borderRadius: 10, textAlign: 'center', paddingHorizontal: 2 },
 });

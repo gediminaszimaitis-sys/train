@@ -26,7 +26,7 @@ export function DeletedView() {
   const history = useHistory();
   const names = useMemo(() => indexNames(exercises.data ?? []), [exercises.data]);
   const [message, setMessage] = useState<string | null>(null);
-  const back = <Btn label={lt.del.back} icon="chevron-back" onPress={() => router.navigate('/train/istorija')} style={styles.back} />;
+  const back = <Btn label={lt.del.back} icon="atgal" onPress={() => router.navigate('/train/istorija')} style={styles.back} />;
 
   const list = useMemo(() => deletedList(res.data ?? [], q.doc, history.rows), [res.data, q.doc, history.rows]);
 

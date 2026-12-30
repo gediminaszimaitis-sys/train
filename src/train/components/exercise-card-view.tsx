@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 
-import { useTheme } from '@/theme/use-theme';
 import { cardName, loadCard } from '../data/exercise-card-client';
 import { usePrefs } from '../data/prefs';
 import { useCachedResource } from '../data/use-cached-resource';
@@ -13,17 +12,19 @@ import { Btn, Card, Muted, SectionTitle } from './ui';
 import { AlternativesList } from './alternatives-list';
 import { MuscleFigure } from './muscle-figure';
 import { figureFor } from '../domain/muscle-figure';
+import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 
 /** The card of one exercise: names, steps (Lithuanian, with a button for English), muscles, equipment and a YouTube search. */
 export function ExerciseCardView({ exerciseId, onClose, onOpenOther, extra }: { exerciseId: string; onClose: () => void; onOpenOther: (id: string) => void; extra?: React.ReactNode }) {
   const res = useCachedResource<CardData>(cardName(exerciseId), (sb) => loadCard(sb, exerciseId));
   return (
     <View style={styles.root}>
-      <Btn label={lt.card.close} icon="close" onPress={onClose} style={styles.close} />
+      <Btn label={lt.card.close} icon="uzdaryti" onPress={onClose} style={styles.close} />
       {res.phase === 'loading' ? <ScreenState kind="loading" /> : null}
       {res.phase === 'noConnection' || res.phase === 'error' ? (
         <View style={styles.gap}>
-          <Text accessibilityRole="alert" style={styles.warn}>{'⚠ ' + (res.phase === 'noConnection' ? lt.card.noConnection : lt.card.notFound)}</Text>
+          <Notice tone="unclear" variant="bodyStrong" role="alert">{res.phase === 'noConnection' ? lt.card.noConnection : lt.card.notFound}</Notice>
           <Btn label={lt.card.retry} onPress={res.refresh} />
         </View>
       ) : null}
@@ -33,17 +34,15 @@ export function ExerciseCardView({ exerciseId, onClose, onOpenOther, extra }: { 
 }
 
 function Row({ label, value }: { label: string; value: string }) {
-  const { colors } = useTheme();
   return (
-    <Text style={{ color: colors.text, fontSize: 16 }}>
-      <Text style={{ fontWeight: '700' }}>{label + ': '}</Text>
+    <Text>
+      <Text variant="bodyStrong">{label + ': '}</Text>
       {value}
     </Text>
   );
 }
 
 function CardBody({ card, fromPhone, extra, onOpenOther }: { card: CardData; fromPhone: boolean; extra?: React.ReactNode; onOpenOther: (id: string) => void }) {
-  const { colors } = useTheme();
   const { nameLang } = usePrefs();
   const [english, setEnglish] = useState(false);
   const names = displayNames({ name: card.nameLt, nameEn: card.nameEn }, nameLang);
@@ -55,7 +54,7 @@ function CardBody({ card, fromPhone, extra, onOpenOther }: { card: CardData; fro
   const equip = card.equipment ? lt.card.equipmentNames[card.equipment] ?? card.equipment : null;
   return (
     <View style={styles.gap}>
-      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{names.main}</Text>
+      <Text variant="h2" accessibilityRole="header">{names.main}</Text>
       {names.sub ? <Muted>{names.sub}</Muted> : null}
       {fromPhone ? <Muted>{lt.card.fromPhone}</Muted> : null}
       <Card label={lt.card.names}>
@@ -74,9 +73,9 @@ function CardBody({ card, fromPhone, extra, onOpenOther }: { card: CardData; fro
         {card.muscles.length > 0 ? (
           <>
             <MuscleFigure muscles={card.muscles} />
-            {main.length > 0 ? <Text style={{ color: colors.text }}>{lt.card.figureLegendMain}</Text> : null}
-            {helping.length > 0 ? <Text style={{ color: colors.text }}>{lt.card.figureLegendHelping}</Text> : null}
-            {figure.noRegion.length > 0 ? <Text style={{ color: colors.text }}>{lt.card.figureNoRegion(figure.noRegion.map(muscleName).join(', '))}</Text> : null}
+            {main.length > 0 ? <Text>{lt.card.figureLegendMain}</Text> : null}
+            {helping.length > 0 ? <Text>{lt.card.figureLegendHelping}</Text> : null}
+            {figure.noRegion.length > 0 ? <Text>{lt.card.figureNoRegion(figure.noRegion.map(muscleName).join(', '))}</Text> : null}
             {figure.hasDeltoid ? <Muted>{lt.card.figureDeltoid}</Muted> : null}
           </>
         ) : null}
@@ -84,15 +83,15 @@ function CardBody({ card, fromPhone, extra, onOpenOther }: { card: CardData; fro
       <Card label={lt.card.steps}>
         <SectionTitle>{lt.card.steps}</SectionTitle>
         {card.borrowedFrom ? (
-          <Text style={{ color: colors.text, fontWeight: '600' }}>{lt.card.stepsBorrowed(displayNames({ name: card.borrowedFrom.nameLt, nameEn: card.borrowedFrom.nameEn }, nameLang).main)}</Text>
+          <Text variant="bodyStrong">{lt.card.stepsBorrowed(displayNames({ name: card.borrowedFrom.nameLt, nameEn: card.borrowedFrom.nameEn }, nameLang).main)}</Text>
         ) : null}
-        {view.kind === 'none' ? <Text style={{ color: colors.text, fontWeight: '600' }}>{lt.card.stepsNone}</Text> : null}
+        {view.kind === 'none' ? <Text variant="bodyStrong">{lt.card.stepsNone}</Text> : null}
         {view.kind === 'steps' ? (
           <>
             {view.onlyEnglish ? <Muted>{lt.card.stepsOnlyEnglish}</Muted> : null}
             {view.machine ? <Muted>{lt.card.stepsMachine}</Muted> : null}
             {view.steps.map((s, i) => (
-              <Text key={i} style={{ color: colors.text, fontSize: 16 }}>{`${i + 1}. ${s}`}</Text>
+              <Text key={i}>{`${i + 1}. ${s}`}</Text>
             ))}
             {view.other ? (
               <Btn label={view.other === 'en' ? lt.card.english : lt.card.lithuanian} onPress={() => setEnglish(view.other === 'en')} />
@@ -100,7 +99,7 @@ function CardBody({ card, fromPhone, extra, onOpenOther }: { card: CardData; fro
           </>
         ) : null}
       </Card>
-      <Btn label={lt.card.youtube} icon="logo-youtube" onPress={() => void Linking.openURL(youtubeUrl(card))} />
+      <Btn label={lt.card.youtube} icon="isore" onPress={() => void Linking.openURL(youtubeUrl(card))} />
       <Muted>{lt.card.youtubeHint}</Muted>
       <AlternativesList exerciseId={card.id} onPick={(e) => onOpenOther(e.id)} actionLabel={lt.alt.openLabel} />
       {extra}
@@ -112,6 +111,4 @@ const styles = StyleSheet.create({
   root: { gap: 12 },
   gap: { gap: 10 },
   close: { alignSelf: 'flex-start' },
-  title: { fontSize: 22, fontWeight: '700' },
-  warn: { fontSize: 16, fontWeight: '700' },
 });

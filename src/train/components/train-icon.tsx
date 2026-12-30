@@ -3,6 +3,7 @@
 import type { ComponentType } from 'react';
 import { View } from 'react-native';
 
+import { Icon, type IconName } from '@/components/icon';
 import { STROKE } from '@/theme/shapes';
 import { useTokens } from '@/theme/theme-override';
 
@@ -67,4 +68,12 @@ export function TrainIcon({ name, size = 20, color, label }: Props) {
       {glyph}
     </View>
   );
+}
+
+export type GlyphName = IconName | TrainIconName;
+const isTrain = (n: GlyphName): n is TrainIconName => n in TRAIN_ICONS;
+
+/** One icon from either set (the shared one or TRAIN's own), for buttons that take an icon by name. */
+export function GlyphIcon({ name, size, color, label }: { name: GlyphName; size?: number; color?: string; label?: string }) {
+  return isTrain(name) ? <TrainIcon name={name} size={size} color={color} label={label} /> : <Icon name={name} size={size} color={color} label={label} />;
 }

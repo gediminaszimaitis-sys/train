@@ -78,7 +78,7 @@ export function EditWorkoutView({ id }: { id: string }) {
     setOutcome('loading');
     setAttempt((a) => a + 1);
   };
-  const back = <Btn label={lt.edit.back} icon="chevron-back" onPress={() => router.navigate('/train/istorija')} style={styles.back} />;
+  const back = <Btn label={lt.edit.back} icon="atgal" onPress={() => router.navigate('/train/istorija')} style={styles.back} />;
 
   if (pendingDelete) return <View style={styles.gap}>{back}<ScreenState kind="empty" title={'⚠ ' + lt.edit.deletedTitle} hint={lt.edit.deletedBody} /></View>;
   if (!ws.ready || outcome === 'loading' || !namesReady) return <View style={styles.gap}>{back}<ScreenState kind="loading" /></View>;

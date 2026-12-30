@@ -1,15 +1,17 @@
 import { useState, type ReactNode } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 
-import { useTheme } from '@/theme/use-theme';
+import { useTokens } from '@/theme/theme-override';
 import { formatVilniusDateTime } from '../domain/history';
 import { lastSetFor, type LastTime } from '../domain/last-times';
 import { doneCountOf, type Hint, type SetPatch } from '../domain/workout-edit';
 import type { StoredExercise } from '../domain/workout-record';
 import { trainLt as lt } from '../i18n/lt';
 import { LiveSetRow, type BarField } from './live-set-row';
-import { Btn, Card, Muted } from './ui';
+import { Btn, Card, Muted, useInputType } from './ui';
 import { useExerciseCard } from './exercise-card-host';
+import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 
 type Props = {
   /** What was typed (the numbers in the fields). */
@@ -48,7 +50,8 @@ type Props = {
 
 /** One exercise of the real workout: its sets, the previous workout's numbers beside them, note, pain flag and removal. */
 export function LiveExerciseCard(p: Props) {
-  const { colors } = useTheme();
+  const tok = useTokens();
+  const inputType = useInputType('body');
   const e = p.exercise;
   const card = useExerciseCard();
   const name = p.shownName?.main ?? e.name ?? lt.hist.unknownExercise;
@@ -65,16 +68,16 @@ export function LiveExerciseCard(p: Props) {
     <Card label={name} style={styles.card}>
       <View style={styles.head}>
         <View style={styles.headText}>
-          <Text accessibilityRole="header" style={[styles.name, { color: colors.text }]}>{name}</Text>
+          <Text variant="bodyStrong" accessibilityRole="header">{name}</Text>
           {p.shownName?.sub ? <Muted>{p.shownName.sub}</Muted> : null}
           <Muted>{unit}</Muted>
-          {e.supersetGroup !== null ? <Text style={[styles.badge, { color: colors.primary }]}>{lt.live.supersetBadge(e.supersetGroup)}</Text> : null}
+          {e.supersetGroup !== null ? <Text variant="smallStrong" tone="primary">{lt.live.supersetBadge(e.supersetGroup)}</Text> : null}
         </View>
         <View style={styles.order}>
-          <Btn label="" icon="chevron-up" accessibilityLabel={lt.live.moveUpLabel(name)} disabled={!p.canMoveUp} onPress={() => p.onMove('up')} />
-          <Btn label="" icon="chevron-down" accessibilityLabel={lt.live.moveDownLabel(name)} disabled={!p.canMoveDown} onPress={() => p.onMove('down')} />
+          <Btn label="" icon="aukstyn" accessibilityLabel={lt.live.moveUpLabel(name)} disabled={!p.canMoveUp} onPress={() => p.onMove('up')} />
+          <Btn label="" icon="zemyn" accessibilityLabel={lt.live.moveDownLabel(name)} disabled={!p.canMoveDown} onPress={() => p.onMove('down')} />
         </View>
-        <Btn label="" icon="ellipsis-horizontal" accessibilityLabel={`${lt.live.exerciseMenu}: ${name}`} onPress={() => setMenuOpen((o) => !o)} />
+        <Btn label="" icon="daugiau" accessibilityLabel={`${lt.live.exerciseMenu}: ${name}`} onPress={() => setMenuOpen((o) => !o)} />
       </View>
       {p.edit ? null : (
         <Muted>
@@ -83,23 +86,23 @@ export function LiveExerciseCard(p: Props) {
             : p.lastState === 'loading' ? lt.live.lastLoading : p.lastState === 'missing' ? lt.live.lastMissing : lt.live.lastNone}
         </Muted>
       )}
-      {e.pain ? <Text accessibilityRole="alert" style={[styles.pain, { color: colors.danger }]}>{lt.live.painOn}</Text> : null}
+      {e.pain ? <Text variant="smallStrong" tone="error" accessibilityRole="alert">{lt.live.painOn}</Text> : null}
 
       {menuOpen ? (
-        <View style={[styles.menu, { borderColor: colors.border, backgroundColor: colors.background }]} role="group" aria-label={lt.live.exerciseMenu}>
-          <Btn label={lt.card.open} icon="information-circle-outline" accessibilityLabel={lt.card.openLabel(name)} onPress={() => { setMenuOpen(false); card.openCard(e.exerciseId); }} />
-          <Btn label={lt.workout.menuNote} icon="create-outline" onPress={() => { setNoteOpen(true); setMenuOpen(false); }} />
-          <Btn label={e.pain ? lt.live.painClear : lt.live.painToggle} icon="alert-circle-outline" onPress={() => { p.onPain(!e.pain); setMenuOpen(false); }} />
-          <Btn label={lt.live.changeExercise} icon="swap-horizontal-outline" onPress={() => { setMenuOpen(false); p.onChange(); }} />
-          {p.canJoin ? <Btn label={lt.live.supersetJoin} icon="link-outline" onPress={() => { p.onJoin(); setMenuOpen(false); }} /> : null}
-          {e.supersetGroup !== null ? <Btn label={lt.live.supersetSplit} icon="unlink-outline" onPress={() => { p.onSplit(); setMenuOpen(false); }} /> : null}
-          <Btn label={lt.live.removeExercise} icon="trash-outline" onPress={() => { setConfirm(true); setMenuOpen(false); }} />
+        <View style={[styles.menu, { borderColor: tok.color.lineStrong, backgroundColor: tok.color.bg }]} role="group" aria-label={lt.live.exerciseMenu}>
+          <Btn label={lt.card.open} icon="informacija" accessibilityLabel={lt.card.openLabel(name)} onPress={() => { setMenuOpen(false); card.openCard(e.exerciseId); }} />
+          <Btn label={lt.workout.menuNote} icon="taisyti" onPress={() => { setNoteOpen(true); setMenuOpen(false); }} />
+          <Btn label={e.pain ? lt.live.painClear : lt.live.painToggle} icon="klaida" onPress={() => { p.onPain(!e.pain); setMenuOpen(false); }} />
+          <Btn label={lt.live.changeExercise} icon="pakeisti" onPress={() => { setMenuOpen(false); p.onChange(); }} />
+          {p.canJoin ? <Btn label={lt.live.supersetJoin} icon="nuoroda" onPress={() => { p.onJoin(); setMenuOpen(false); }} /> : null}
+          {e.supersetGroup !== null ? <Btn label={lt.live.supersetSplit} icon="atsieti" onPress={() => { p.onSplit(); setMenuOpen(false); }} /> : null}
+          <Btn label={lt.live.removeExercise} icon="istrinti" onPress={() => { setConfirm(true); setMenuOpen(false); }} />
         </View>
       ) : null}
 
       {confirm ? (
-        <View style={[styles.menu, { borderColor: colors.border, backgroundColor: colors.background }]} role="group" aria-label={lt.live.removeExerciseTitle}>
-          <Text accessibilityRole="alert" style={[styles.confirmTitle, { color: colors.text }]}>{'⚠ ' + lt.live.removeExerciseTitle}</Text>
+        <View style={[styles.menu, { borderColor: tok.color.lineStrong, backgroundColor: tok.color.bg }]} role="group" aria-label={lt.live.removeExerciseTitle}>
+          <Notice tone="unclear" variant="bodyStrong" role="alert">{lt.live.removeExerciseTitle}</Notice>
           <Muted>{lt.live.removeExerciseBody(ticked)}</Muted>
           <Btn label={lt.live.removeExerciseYes} onPress={() => { setConfirm(false); p.onRemove(); }} />
           <Btn label={lt.live.removeExerciseNo} variant="primary" onPress={() => setConfirm(false)} />
@@ -113,9 +116,9 @@ export function LiveExerciseCard(p: Props) {
           value={e.note}
           onChangeText={p.onNote}
           placeholder={lt.workout.notePlaceholder}
-          placeholderTextColor={colors.textMuted}
+          placeholderTextColor={tok.color.textMuted}
           multiline
-          style={[styles.note, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
+          style={[styles.note, inputType, { color: tok.color.text, borderColor: tok.color.lineStrong, backgroundColor: tok.color.bg }]}
         />
       ) : null}
 
@@ -154,11 +157,7 @@ const styles = StyleSheet.create({
   card: { padding: 8 },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   headText: { flex: 1, gap: 2 },
-  name: { fontSize: 17, fontWeight: '700' },
-  badge: { fontSize: 14, fontWeight: '700' },
   order: { flexDirection: 'row', gap: 4 },
-  pain: { fontSize: 14, fontWeight: '700' },
   menu: { borderWidth: 1, borderRadius: 10, padding: 8, gap: 8 },
-  confirmTitle: { fontSize: 16, fontWeight: '700' },
-  note: { borderWidth: 1, borderRadius: 10, padding: 10, fontSize: 16, minHeight: 48 },
+  note: { borderWidth: 1, borderRadius: 10, padding: 10, minHeight: 48 },
 });

@@ -1,9 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { TrainScreenState as ScreenState } from '@/train/components/train-screen-state';
-import { useTheme } from '@/theme/use-theme';
 import { useChangeQueue } from '../data/change-queue';
 import { loadExerciseNames } from '../data/history-client';
 import { useCachedResource } from '../data/use-cached-resource';
@@ -19,13 +18,15 @@ import { localToUtcIso, timesToText } from '../domain/workout-edit-flow';
 import { trainLt as lt } from '../i18n/lt';
 import { TextField } from './text-field';
 import { Btn, Card, Chip, Muted } from './ui';
+import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 
 /** Adding cardio after the fact, or changing a record. Goes through the change queue, so it works without a connection. */
 export function CardioFormView({ id }: { id: string | null }) {
   const q = useChangeQueue();
   const router = useRouter();
   const names = useCachedResource<ExerciseName[]>('exercises', loadExerciseNames);
-  const back = <Btn label={lt.cardio.back} icon="chevron-back" onPress={() => router.navigate('/train/istorija')} style={styles.back} />;
+  const back = <Btn label={lt.cardio.back} icon="atgal" onPress={() => router.navigate('/train/istorija')} style={styles.back} />;
   const [newRecordId] = useState(newId);
   const editing = id !== null;
   const server = useDetail({ kind: 'cardio', id: id ?? '' });
@@ -42,14 +43,14 @@ export function CardioFormView({ id }: { id: string | null }) {
     );
   }
   if (editing) {
-    if (id && pendingDeletes(q.doc).cardio.get(id) === true) return <View style={styles.gap}>{back}<ScreenState kind="empty" title={'⚠ ' + lt.cardio.deletedWaits} hint={lt.cardio.deletedHint} /></View>;
+    if (id && pendingDeletes(q.doc).cardio.get(id) === true) return <View style={styles.gap}>{back}<ScreenState kind="empty" icon="ispejimas" title={lt.cardio.deletedWaits} hint={lt.cardio.deletedHint} /></View>;
     if (!pending && server.phase === 'loading') return <View style={styles.gap}>{back}<ScreenState kind="loading" /></View>;
     if (!pending && server.phase === 'gone') return <View style={styles.gap}>{back}<ScreenState kind="empty" title={lt.cardio.goneTitle} hint={lt.cardio.goneHint} /></View>;
     if (!pending && server.phase !== 'ready') {
       return (
         <View style={styles.gap}>
           {back}
-          <ScreenState kind="empty" title={'⚠ ' + lt.hist.detailNoConnTitle} hint={lt.cardio.offlineHint} />
+          <ScreenState kind="empty" icon="klaida" title={lt.hist.detailNoConnTitle} hint={lt.cardio.offlineHint} />
           <Btn label={lt.hist.retry} onPress={server.retry} />
         </View>
       );
@@ -70,7 +71,6 @@ const FIELD_TEXT = (f: CardioField, code: string): string =>
   : lt.cardio.errHr;
 
 function Editor({ recordId, source, names }: { recordId: string; source: CardioDetail | null; names: ExerciseName[] }) {
-  const { colors } = useTheme();
   const router = useRouter();
   const q = useChangeQueue();
   const now = useMemo(() => new Date().toISOString(), []);
@@ -125,7 +125,7 @@ function Editor({ recordId, source, names }: { recordId: string; source: CardioD
   if (saved) {
     return (
       <Card label={lt.cardio.savedTitle}>
-        <Text accessibilityRole="alert" style={[styles.h, { color: colors.text }]}>{lt.cardio.savedTitle}</Text>
+        <Text variant="h2" accessibilityRole="alert">{lt.cardio.savedTitle}</Text>
         <Muted>{lt.cardio.savedBody}</Muted>
         <Btn label={lt.edit.toHistory} variant="primary" onPress={() => router.navigate('/train/istorija')} />
       </Card>
@@ -134,16 +134,16 @@ function Editor({ recordId, source, names }: { recordId: string; source: CardioD
 
   return (
     <View style={styles.gap}>
-      <Btn label={lt.cardio.back} icon="chevron-back" onPress={() => router.navigate('/train/istorija')} style={styles.back} />
+      <Btn label={lt.cardio.back} icon="atgal" onPress={() => router.navigate('/train/istorija')} style={styles.back} />
       <Card label={lt.cardio.cardWhat}>
-        <Text style={[styles.label, { color: colors.text }]}>{lt.cardio.exercise}</Text>
+        <Text variant="smallStrong">{lt.cardio.exercise}</Text>
         <View style={styles.wrap}>
           {names.map((n) => (
             <Chip key={n.id} label={n.name} selected={form.exerciseId === n.id} onPress={() => set({ exerciseId: n.id })} minWidth={88} />
           ))}
         </View>
-        {errors.exercise ? <Text accessibilityRole="alert" style={{ color: colors.danger }}>{'⚠ ' + errors.exercise}</Text> : null}
-        <Text style={[styles.label, { color: colors.text }]}>{lt.cardio.type}</Text>
+        {errors.exercise ? <Notice tone="error" role="alert">{errors.exercise}</Notice> : null}
+        <Text variant="smallStrong">{lt.cardio.type}</Text>
         <View style={styles.wrap}>
           <Chip label={lt.cardio.typeNone} selected={form.type === null} onPress={() => set({ type: null })} minWidth={88} />
           {CARDIO_TYPES.map((t) => (
@@ -158,14 +158,14 @@ function Editor({ recordId, source, names }: { recordId: string; source: CardioD
       <Card label={lt.cardio.cardNumbers}>
         <Muted>{lt.cardio.unknownHint}</Muted>
         <TextField label={lt.cardio.duration} value={form.duration} onChange={(duration) => set({ duration })} placeholder="26:00" error={errors.duration} />
-        {understood ? <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>{lt.cardio.durationUnderstood(understood)}</Text> : null}
+        {understood ? <Text accessibilityLiveRegion="polite">{lt.cardio.durationUnderstood(understood)}</Text> : null}
         <TextField label={lt.cardio.distance} value={form.distanceKm} onChange={(distanceKm) => set({ distanceKm })} numeric placeholder="5,2" error={errors.distance} />
-        {preview ? <Text accessibilityLiveRegion="polite" style={[styles.label, { color: colors.text }]}>{preview}</Text> : null}
+        {preview ? <Text variant="smallStrong" accessibilityLiveRegion="polite">{preview}</Text> : null}
         <TextField label={lt.cardio.avgHr} value={form.avgHr} onChange={(avgHr) => set({ avgHr })} numeric error={errors.avgHr} />
         <TextField label={lt.cardio.maxHr} value={form.maxHr} onChange={(maxHr) => set({ maxHr })} numeric error={errors.maxHr} />
         <TextField label={lt.cardio.rpe} value={form.rpe} onChange={(rpe) => set({ rpe })} numeric error={errors.rpe} />
       </Card>
-      {message ? <Text accessibilityRole="alert" style={{ color: colors.danger, fontWeight: '700' }}>{'⚠ ' + message}</Text> : null}
+      {message ? <Notice tone="error" variant="bodyStrong" role="alert">{message}</Notice> : null}
       <Btn label={busy ? lt.cardio.saving : lt.cardio.save} variant="primary" size={56} disabled={busy} onPress={() => void save()} />
     </View>
   );
@@ -174,7 +174,5 @@ function Editor({ recordId, source, names }: { recordId: string; source: CardioD
 const styles = StyleSheet.create({
   gap: { gap: 12 },
   back: { alignSelf: 'flex-start' },
-  h: { fontSize: 20, fontWeight: '700' },
-  label: { fontSize: 15, fontWeight: '700' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
 });

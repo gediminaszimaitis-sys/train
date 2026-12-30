@@ -1,9 +1,8 @@
 import { useMemo } from 'react';
 import { useRouter } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { TrainScreenState as ScreenState } from '@/train/components/train-screen-state';
-import { useTheme } from '@/theme/use-theme';
 import { indexNames } from '../domain/history';
 import { activeRoutines } from '../domain/routines';
 import { overlayRoutines } from '../domain/change-queue';
@@ -18,6 +17,7 @@ import type { Routine } from '../domain/routines';
 import { useWorkouts } from '../data/workouts';
 import { StartProblem, useStarter } from './live-start';
 import { Btn, Card, Muted, SectionTitle } from './ui';
+import { Text } from '@/components/text';
 
 /** Sets of a routine exercise that has no set count of its own. */
 const DEFAULT_SETS = 3;
@@ -39,7 +39,6 @@ export function specFromRoutine(r: Routine, names: Map<string, { id: string; nam
 
 /** The owner's real routines on the "Šiandien" screen; each starts a workout. */
 export function TodayRoutines() {
-  const { colors } = useTheme();
   const router = useRouter();
   const res = useCachedResource<RoutinesData>('routines', loadRoutinesData);
   const names = useMemo(() => indexNames(res.data?.names ?? []), [res.data]);
@@ -59,7 +58,7 @@ export function TodayRoutines() {
       {res.phase === 'ready' && list.length === 0 ? <ScreenState kind="empty" title={lt.rout.emptyTitle} hint={lt.rout.emptyHint} /> : null}
       {list.map((r) => (
         <Card key={r.id} label={r.name}>
-          <Text style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{r.name}</Text>
+          <Text variant="bodyStrong">{r.name}</Text>
           <Muted>{r.exercises.map((e) => shownNames.get(e.exercise_id)?.name ?? lt.hist.unknownExercise).join(', ') || lt.rout.noneExercises}</Muted>
           {canStart ? (
             <Btn label={lt.live.startRoutine} accessibilityLabel={lt.live.startRoutineLabel(r.name)} variant="primary" size={56} disabled={starter.busy} onPress={() => void starter.go(specFromRoutine(r, names))} />
@@ -67,7 +66,7 @@ export function TodayRoutines() {
         </Card>
       ))}
       <StartProblem outcome={starter.outcome} />
-      <Btn label={lt.rout.open} icon="list" onPress={() => router.navigate('/train/rutinos')} />
+      <Btn label={lt.rout.open} icon="sarasas" onPress={() => router.navigate('/train/rutinos')} />
     </View>
   );
 }

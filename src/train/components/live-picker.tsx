@@ -1,17 +1,18 @@
 import { useMemo, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 
 import { TrainScreenState as ScreenState } from '@/train/components/train-screen-state';
-import { useTheme } from '@/theme/use-theme';
+import { useTokens } from '@/theme/theme-override';
 import { isSetExercise, type ExerciseInfo } from '../domain/workout-edit';
 import type { Resource } from '../data/use-cached-resource';
 import type { ExerciseName } from '../domain/history';
 import { trainLt as lt } from '../i18n/lt';
 import { CUSTOM_TYPES, makeCustomExercise, nameProblem, type CustomType } from '../domain/custom-exercise';
 import type { NewExercise } from '../domain/workout-record';
-import { Btn, Chip, Muted, SectionTitle } from './ui';
+import { Btn, Chip, Muted, SectionTitle, useInputType } from './ui';
 import { ExerciseSearch } from './exercise-search';
 import { AlternativesList } from './alternatives-list';
+import { Notice } from '@/components/notice';
 
 /** The exercise list (the phone's copy at once, the server read at the same time) for adding an exercise to the workout. */
 export function LivePicker({ res, onPick, onCustom, onBack, extra = [], title = lt.workout.pickerAddTitle, hint, alternativesFor, withCardio = false }: {
@@ -30,7 +31,8 @@ export function LivePicker({ res, onPick, onCustom, onBack, extra = [], title = 
   /** Adding to the workout: cardio exercises are offered too (a "Kardio" filter); they become cardio cards. */
   withCardio?: boolean;
 }) {
-  const { colors } = useTheme();
+  const tok = useTokens();
+  const inputType = useInputType('body');
   const [customOpen, setCustomOpen] = useState(false);
   const [name, setName] = useState('');
   const [type, setType] = useState<CustomType>('weight');
@@ -48,21 +50,21 @@ export function LivePicker({ res, onPick, onCustom, onBack, extra = [], title = 
   };
   return (
     <View style={styles.root}>
-      <Btn label={lt.workout.pickerBack} icon="chevron-back" onPress={onBack} style={styles.back} />
+      <Btn label={lt.workout.pickerBack} icon="atgal" onPress={onBack} style={styles.back} />
       <SectionTitle>{title}</SectionTitle>
       {hint ? <Muted>{hint}</Muted> : null}
-      <Btn label={lt.live.customOpen} icon="add-circle-outline" onPress={() => setCustomOpen((o) => !o)} />
+      <Btn label={lt.live.customOpen} icon="prideti" onPress={() => setCustomOpen((o) => !o)} />
       {customOpen ? (
-        <View role="group" aria-label={lt.live.customTitle} style={[styles.custom, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+        <View role="group" aria-label={lt.live.customTitle} style={[styles.custom, { borderColor: tok.color.lineStrong, backgroundColor: tok.color.surface }]}>
           <TextInput
             accessibilityLabel={lt.live.customName}
             aria-label={lt.live.customName}
             value={name}
             onChangeText={(t) => { setName(t); setProblem(null); }}
             placeholder={lt.live.customName}
-            placeholderTextColor={colors.textMuted}
+            placeholderTextColor={tok.color.textMuted}
             maxLength={120}
-            style={[styles.search, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
+            style={[styles.search, inputType, { color: tok.color.text, borderColor: tok.color.lineStrong, backgroundColor: tok.color.bg }]}
           />
           <Muted>{lt.live.customType}</Muted>
           <View style={styles.wrap}>
@@ -70,7 +72,7 @@ export function LivePicker({ res, onPick, onCustom, onBack, extra = [], title = 
               <Chip key={t} label={lt.live.customTypes[t]} selected={type === t} onPress={() => setType(t)} />
             ))}
           </View>
-          {problem ? <Text accessibilityRole="alert" style={{ color: colors.danger, fontWeight: '700' }}>{'⚠ ' + lt.live.customProblem[problem]}</Text> : null}
+          {problem ? <Notice tone="error" variant="bodyStrong" role="alert">{lt.live.customProblem[problem]}</Notice> : null}
           <Muted>{lt.live.customNote}</Muted>
           <Btn label={lt.live.customAdd} variant="primary" onPress={addCustom} />
         </View>
@@ -78,7 +80,7 @@ export function LivePicker({ res, onPick, onCustom, onBack, extra = [], title = 
       {res.phase === 'loading' ? <ScreenState kind="loading" /> : null}
       {res.phase === 'noConnection' || res.phase === 'error' ? (
         <View style={styles.empty}>
-          <Text accessibilityRole="alert" style={[styles.emptyTitle, { color: colors.text }]}>{'⚠ ' + lt.live.pickerNoConn}</Text>
+          <Notice tone="unclear" variant="bodyStrong" role="alert">{lt.live.pickerNoConn}</Notice>
           <Btn label={lt.live.pickerRetry} onPress={res.refresh} />
         </View>
       ) : null}
@@ -108,10 +110,9 @@ export function LivePicker({ res, onPick, onCustom, onBack, extra = [], title = 
 const styles = StyleSheet.create({
   root: { gap: 8 },
   back: { alignSelf: 'flex-start' },
-  search: { minHeight: 48, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, fontSize: 16 },
+  search: { minHeight: 48, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12 },
   custom: { borderWidth: 1, borderRadius: 10, padding: 8, gap: 8 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   item: { justifyContent: 'flex-start', alignItems: 'center' },
   empty: { alignItems: 'center', gap: 4, padding: 16 },
-  emptyTitle: { fontSize: 18, fontWeight: '600' },
 });
