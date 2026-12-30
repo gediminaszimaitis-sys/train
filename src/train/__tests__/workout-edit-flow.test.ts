@@ -145,6 +145,21 @@ describe('the draft is kept apart; saving an unsent workout replaces it', () => 
     expect((await workouts.unsent())).toHaveLength(0);
   });
 
+  it('the screen asks twice at once: both get the editor, one draft is kept, never "storage did not answer"', async () => {
+    const { workouts, drafts } = setup();
+    const slow: typeof load = async () => {
+      await new Promise((r) => setTimeout(r, 5));
+      return load();
+    };
+    const [a, b] = await Promise.all([
+      openEdit({ workouts, drafts, userId: 'u1', workoutId: 'w1', load: slow, meta: m }),
+      openEdit({ workouts, drafts, userId: 'u1', workoutId: 'w1', load: slow, meta: m }),
+    ]);
+    expect(a.kind).toBe('ok');
+    expect(b.kind).toBe('ok');
+    expect((await drafts.records()).length).toBe(1);
+  });
+
   it('no connection and nothing on the phone: nothing starts', async () => {
     const { workouts, drafts } = setup();
     const o = await openEdit({ workouts, drafts, userId: 'u1', workoutId: 'w1', load: async () => { throw new Error('offline'); }, meta: m });
