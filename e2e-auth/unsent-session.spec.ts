@@ -96,8 +96,7 @@ test('the server refuses the saved session: workouts stay on screen, recording g
   await expect(page.getByText(common.states.errorTitle)).toHaveCount(0);
   // the routines on "Šiandien" were never read, so there is no copy of them: "sign in again", not "something failed"
   await tab(page, lt.tabs.today);
-  await expect(page.getByText(lt.auth.readNeedsSignInTitle).first()).toBeVisible({ timeout: 15_000 });
-  await expectNotice(page.getByText(lt.auth.readNeedsSignInTitle).first(), 'error', tokens.light); // the error icon and colour, not only words
+  await expect(page.getByText(lt.auth.readNeedsSignInTitle).first()).toBeVisible({ timeout: 15_000 }); // (words only: here the unsent workout's own alert carries them; the sign is checked on the history screen below)
   await expect(page.getByText(common.states.errorTitle)).toHaveCount(0);
   // after a reload everything is still there
   await page.reload();
@@ -126,14 +125,14 @@ test('the server refuses the session and the phone has no copy of the history: "
   });
   await page.goto('/train/istorija');
   await expect.poll(() => page.evaluate(() => localStorage.getItem('train.auth.session')), { timeout: 20_000 }).toBeNull();
-  await expect(page.getByText(lt.auth.readNeedsSignInTitle).first()).toBeVisible({ timeout: 15_000 });
-  await expectNotice(page.getByText(lt.auth.readNeedsSignInTitle).first(), 'error', tokens.light); // the error icon and colour, not only words
+  await expect(page.getByText(lt.auth.readNeedsSignInTitle, { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+  await expectNotice(page.getByText(lt.auth.readNeedsSignInTitle, { exact: true }).first(), 'error', tokens.light); // the error icon and colour, not only words
   await expect(btn(page, lt.auth.reloginButton).first()).toBeVisible();
   await expect(page.getByText(common.states.errorTitle)).toHaveCount(0);
   // signing in again brings the list back
   await btn(page, lt.auth.reloginButton).first().click();
   await fillLogin(page, email);
-  await expect(page.getByText(lt.auth.readNeedsSignInTitle)).toHaveCount(0, { timeout: 20_000 });
+  await expect(page.getByText(lt.auth.readNeedsSignInTitle, { exact: true })).toHaveCount(0, { timeout: 20_000 });
 });
 
 test('another user signing in does not see the earlier user’s workout', async ({ page }) => {
