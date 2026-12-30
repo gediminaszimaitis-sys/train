@@ -197,7 +197,7 @@ export function LiveSetRow(p: Props) {
           accessibilityState={{ checked: p.doneStored }}
           aria-checked={p.doneStored}
           onPress={tick}
-          style={[styles.check, { backgroundColor: p.doneStored ? done.bg : tok.color.surface, borderColor: p.doneStored ? done.text : tok.color.lineStrong, borderWidth: p.doneStored ? 2.5 : 1.5 }]}
+          style={[styles.check, { backgroundColor: p.doneStored ? done.bg : tok.color.surface, borderColor: p.doneStored ? done.text : tok.color.lineStrong, borderWidth: p.doneStored ? 3 : 1.5 }]}
         >
           {p.doneStored ? <Icon name="varnele" size={24} color={done.text} /> : null}
         </Pressable>

@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { TrainIcon } from '@/train/components/train-icon';
 import { useTokens } from '@/theme/theme-override';
 
 import { usePrefs } from '../data/prefs';
@@ -11,7 +12,6 @@ import { trainLt as lt } from '../i18n/lt';
 import { Btn, Chip, Muted } from './ui';
 import { useExerciseCard } from './exercise-card-host';
 import { TextField } from './text-field';
-import { Text } from '@/components/text';
 
 const PAGE = 30;
 
@@ -75,7 +75,7 @@ const Row = memo(function Row({ entry, render, onCard }: { entry: SearchEntry; r
         onPress={() => onCard(entry.item.id)}
         style={[styles.info, { borderColor: tok.color.lineStrong, backgroundColor: tok.color.surface }]}
       >
-        <Text variant="h2">{'ⓘ'}</Text>
+        <TrainIcon name="informacija" size={22} color={tok.color.text} />
       </Pressable>
     </View>
   );
