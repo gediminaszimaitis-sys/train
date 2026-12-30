@@ -244,7 +244,7 @@ for (const expired of [false, true]) {
       await expect(page.getByText(lt.auth.reloginBanner)).toHaveCount(0); // no connection is not a refused sign-in
       await openHistory(page);
       // the list is there from the phone's copy, labelled as such
-      await expectNotice(page.getByText(/^Rodoma iš telefono, atnaujinta \d{4}-\d{2}-\d{2} \d{2}:\d{2}$/), 'error', undefined, 5000);
+      await expectNotice(page.getByText(/^Rodoma iš telefono, atnaujinta \d{4}-\d{2}-\d{2} \d{2}:\d{2}$/), 'unclear', undefined, 5000);
       await expect(page.getByText(lt.hist.refreshFailed)).toBeVisible({ timeout: 20_000 });
       await btn(page, '2025').click();
       await btn(page, /^birželis/).click();
@@ -255,7 +255,7 @@ for (const expired of [false, true]) {
       // opened before: shown, labelled as the phone's copy
       await listRow(page, '2025-06-14', 'Kojų diena').click();
       await expect(page.getByText('Pritūpimai su štanga').first()).toBeVisible();
-      await expectNotice(page.getByText(/^Rodoma iš telefono, atnaujinta /), 'error');
+      await expectNotice(page.getByText(/^Rodoma iš telefono, atnaujinta /), 'unclear');
       await btn(page, lt.hist.detailBack).click();
 
       // never opened: "no connection", not an empty workout
