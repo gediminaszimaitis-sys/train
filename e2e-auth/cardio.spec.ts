@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Page } from '@playwright/test';
 
+import { tokens } from '../src/theme/tokens';
+import { expectNotice } from '../e2e/helpers';
 import { trainLt as lt } from '../src/train/i18n/lt';
 
 // TR-1.6 PR 3 (C1): cardio after the fact: add, change, delete; also without a connection. LOCAL Supabase, fictional data only.
@@ -43,18 +45,18 @@ test('add cardio after the fact: refused numbers are told, nothing invented, com
   await signIn(page, u.email);
   await openForm(page);
   await btn(page, lt.cardio.save).click(); // nothing typed
-  await expect(page.getByText('⚠ ' + lt.cardio.errNeedNumber)).toBeVisible();
+  await expectNotice(page.getByText(lt.cardio.errNeedNumber), 'error', tokens.light);
   await field(page, lt.cardio.duration).fill('45'); // a bare number is minutes, and the form says how it was understood
   await expect(page.getByText(lt.cardio.durationUnderstood('45:00'))).toBeVisible();
   await field(page, lt.cardio.duration).fill('26:00');
   await expect(page.getByText(/Suprasta kaip/)).toHaveCount(0);
   await field(page, lt.cardio.avgHr).fill('260');
   await btn(page, lt.cardio.save).click();
-  await expect(page.getByText('⚠ ' + lt.cardio.errHr)).toBeVisible();
+  await expectNotice(page.getByText(lt.cardio.errHr), 'error', tokens.light);
   await field(page, lt.cardio.avgHr).fill('150');
   await field(page, lt.cardio.maxHr).fill('140');
   await btn(page, lt.cardio.save).click();
-  await expect(page.getByText('⚠ ' + lt.cardio.errMaxBelowAvg)).toBeVisible();
+  await expectNotice(page.getByText(lt.cardio.errMaxBelowAvg), 'error', tokens.light);
   expect(await rows(u.userId)).toHaveLength(0); // nothing was written by the refusals
   await field(page, lt.cardio.maxHr).fill('172');
   await field(page, lt.cardio.distance).fill('5,2');

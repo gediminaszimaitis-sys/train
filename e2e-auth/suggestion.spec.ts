@@ -3,9 +3,10 @@ import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
 
+import { tokens } from '../src/theme/tokens';
 import { trainLt as lt } from '../src/train/i18n/lt';
 import { uuidV5 } from '../src/train/domain/uuid-v5';
-import { assertFits } from '../e2e/helpers';
+import { assertFits, expectNotice } from '../e2e/helpers';
 
 // TR-2.2 PR 3: the weight suggestion on the workout screen, in the built app, against LOCAL Supabase. Fictional data only.
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL!;
@@ -184,7 +185,7 @@ test('pain: "the weight is not raised" and advice to see a specialist; the numbe
     await startWorkout(page);
     const box = suggestionBox(page);
     await expect(box).toBeVisible({ timeout: 20_000 });
-    await expect(box.getByText('⚠ ' + lt.suggestBar.painNoRaise)).toBeVisible();
+    await expectNotice(box.getByText(lt.suggestBar.painNoRaise, { exact: true }), 'error', tokens.light);
     await expect(box.getByText(/kreipkitės į specialistą/)).toBeVisible();
     await expect(box.getByText(`${lt.suggest.title}: 60 kg × 12/12/12`)).toBeVisible();
     await assertFits(page, 48);

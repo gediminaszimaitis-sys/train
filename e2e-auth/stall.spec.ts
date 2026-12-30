@@ -3,9 +3,10 @@ import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
+import { tokens } from '../src/theme/tokens';
 import { trainLt as lt } from '../src/train/i18n/lt';
 import { uuidV5 } from '../src/train/domain/uuid-v5';
-import { assertFits } from '../e2e/helpers';
+import { assertFits, expectNotice } from '../e2e/helpers';
 
 // TR-2.2 PR 4: the stall warning (S2), in the built app, against LOCAL Supabase. Fictional data only.
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL!;
@@ -85,7 +86,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await startWorkout(page);
       const box = notice(page);
       await expect(box).toBeVisible({ timeout: 20_000 });
-      await expect(box.getByText('⚠ ' + lt.stall.title(3))).toBeVisible();
+      await expectNotice(box.getByText(lt.stall.title(3)), 'unclear', tokens[scheme]);
       await expect(box.getByText(/Geriausias jų e1RM 80 kg neviršijo ankstesnės treniruotės/)).toBeVisible();
       await expect(box.getByText(lt.stall.hint)).toBeVisible();
       await expect(box.getByText(/Taisyklė st-1/)).toBeVisible();

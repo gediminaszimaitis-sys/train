@@ -302,19 +302,19 @@ test('leaving unsaved changes (routine or exercise settings) asks first', async 
   // no change: no question
   await btn(page, `${lt.rout.edit}: ${first.name}`).click();
   await btn(page, lt.rout.back).click();
-  await expect(page.getByText('⚠ ' + lt.leave.title)).toHaveCount(0);
+  await expect(page.getByText(lt.leave.title)).toHaveCount(0);
 
   // changed: the back button asks; "stay" keeps the draft; the tab bar asks too; "leave" drops it
   await btn(page, `${lt.rout.edit}: ${first.name}`).click();
   await name.fill('Neišsaugota');
   await btn(page, lt.rout.back).click();
-  await expect(page.getByText('⚠ ' + lt.leave.title)).toBeVisible();
+  await expectNotice(page.getByText(lt.leave.title), 'unclear', tokens.light);
   await assertFits(page, 44);
   await shot(page, 'perspejimas');
   await btn(page, lt.leave.stay).click();
   await expect(name).toHaveValue('Neišsaugota');
   await page.getByRole('tab', { name: lt.tabs.history }).click();
-  await expect(page.getByText('⚠ ' + lt.leave.title)).toBeVisible();
+  await expectNotice(page.getByText(lt.leave.title), 'unclear', tokens.light);
   await btn(page, lt.leave.stay).click();
   await expect(name).toHaveValue('Neišsaugota');
   await page.getByRole('tab', { name: lt.tabs.history }).click();
@@ -328,7 +328,7 @@ test('leaving unsaved changes (routine or exercise settings) asks first', async 
   await btn(page, SQUAT_NAME).click();
   await page.getByRole('textbox', { name: lt.exset.restLabel, exact: true }).fill('150');
   await btn(page, lt.exset.back).click();
-  await expect(page.getByText('⚠ ' + lt.leave.title)).toBeVisible();
+  await expectNotice(page.getByText(lt.leave.title), 'unclear', tokens.light);
   await btn(page, lt.leave.go).click();
   await expect(page.getByRole('textbox', { name: lt.exset.search, exact: true })).toBeVisible();
   const { data } = await admin.from('train_exercise_settings').select('rest_s').eq('user_id', userId);
@@ -347,7 +347,7 @@ test('exercise settings: an empty field is the default (null, not 0); "back to t
   await f(lt.exset.rpeLabel).fill('8,5');
   await f(lt.exset.repMinLabel).fill('6');
   await f(lt.exset.repMaxLabel).fill('4');
-  await expect(page.getByText('⚠ ' + lt.exset.invalid.repMax)).toBeVisible();
+  await expectNotice(page.getByText(lt.exset.invalid.repMax), 'error', tokens.light);
   await expect(btn(page, lt.exset.save)).toBeDisabled();
   await f(lt.exset.repMaxLabel).fill('10');
   await btn(page, lt.exset.save).click();
@@ -398,7 +398,7 @@ test('offline: routines and settings come from the phone and CAN be changed: the
     await expect(page.getByRole('group', { name: 'Be ryšio 0', exact: true }).first()).toBeVisible({ timeout: 10_000 }); // Šiandien: from the copy
     await btn(page, lt.rout.open).first().click();
     await expect(page.getByRole('group', { name: 'Be ryšio 0', exact: true }).last()).toBeVisible();
-    await expect(page.getByText(/^⚠ Rodoma iš telefono, atnaujinta /)).toBeVisible({ timeout: 5000 });
+    await expectNotice(page.getByText(/^Rodoma iš telefono, atnaujinta /), 'unclear', tokens.light, 5000);
     await expect(btn(page, lt.rout.create)).toBeEnabled();
     await expect(btn(page, `${lt.rout.edit}: Be ryšio 0`)).toBeEnabled();
     await assertFits(page, 44);
@@ -424,7 +424,7 @@ test('offline: routines and settings come from the phone and CAN be changed: the
 
     await page.getByRole('tab', { name: lt.tabs.settings }).click();
     await btn(page, lt.exset.open).click();
-    await expect(page.getByText(/^⚠ Rodoma iš telefono, atnaujinta /)).toBeVisible({ timeout: 5000 });
+    await expectNotice(page.getByText(/^Rodoma iš telefono, atnaujinta /), 'unclear', tokens.light, 5000);
     await page.getByRole('textbox', { name: lt.exset.search, exact: true }).fill('pritupimai');
     await btn(page, SQUAT_NAME).click();
     await field(page, lt.exset.restLabel).fill('77');
@@ -765,19 +765,19 @@ test('a routine from a workout while the list cannot be read: it says why, can b
   const failed = page.waitForResponse((r) => READS.test(r.url()));
   await goOnline(page);
   await failed;
-  await expect(page.getByText('⚠ ' + lt.hist.refreshFailed)).toBeVisible();
+  await expectNotice(page.getByText(lt.hist.refreshFailed), 'unclear', tokens.light);
 
   await routineFromWorkoutClick(page);
-  await expect(page.getByText('⚠ ' + lt.rout.seedWaitTitle)).toBeVisible();
+  await expectNotice(page.getByText(lt.rout.seedWaitTitle, { exact: true }), 'unclear', tokens.light);
   await expect(field(page, lt.rout.nameLabel)).toHaveCount(0);
   await assertFits(page, 44);
   await btn(page, lt.rout.seedCancel).click();
-  await expect(page.getByText('⚠ ' + lt.rout.seedWaitTitle)).toHaveCount(0);
+  await expect(page.getByText(lt.rout.seedWaitTitle, { exact: true })).toHaveCount(0);
   await expect(field(page, lt.rout.nameLabel)).toHaveCount(0);
 
   // again, and this time the connection returns
   await routineFromWorkoutClick(page);
-  await expect(page.getByText('⚠ ' + lt.rout.seedWaitTitle)).toBeVisible();
+  await expectNotice(page.getByText(lt.rout.seedWaitTitle, { exact: true }), 'unclear', tokens.light);
   await page.unroute(READS);
   await goOnline(page);
   await expect(field(page, lt.rout.nameLabel)).toHaveValue('Kojų diena', { timeout: 15_000 });

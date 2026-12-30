@@ -138,12 +138,12 @@ export const rgbOf = (hex: string): string => `rgb(${[1, 3, 5].map((i) => parseI
 
 /**
  * The element is a message of the given tone: its words are in the tone's colour of the current theme AND an icon (an svg) stands in front of
- * them inside the same message. `tone`: 'error' (error colour) | 'unclear' (amber) | 'text' (the plain text colour; the neutral note).
+ * them inside the same message. `tone`: 'error' (error colour) | 'unclear' (amber) | 'ok' | 'text' (the plain text colour; the neutral note).
  * Pass the tokens of the theme the page is in (`tokens.light` or `tokens.dark`).
  */
-export async function expectNotice(words: Locator, tone: 'error' | 'unclear' | 'text', theme: Tokens): Promise<void> {
-  const want = rgbOf(tone === 'error' ? theme.state.error.text : tone === 'unclear' ? theme.state.unclear.text : theme.color.text);
-  await expect(words).toBeVisible();
+export async function expectNotice(words: Locator, tone: 'error' | 'unclear' | 'ok' | 'text', theme: Tokens, timeout?: number): Promise<void> {
+  const want = rgbOf(tone === 'error' ? theme.state.error.text : tone === 'unclear' ? theme.state.unclear.text : theme.color.text /* 'ok' and 'text': the plain colour, told apart by the icon and never the error colour */);
+  await expect(words).toBeVisible(timeout ? { timeout } : undefined);
   const got = await words.evaluate((el) => getComputedStyle(el).color);
   expect(got, `colour of "${await words.textContent()}"`).toBe(want);
   // an icon stands next to the words: the closest ancestor that holds both
