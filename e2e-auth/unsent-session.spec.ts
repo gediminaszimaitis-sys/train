@@ -96,6 +96,11 @@ test('the server refuses the saved session: workouts stay on screen, recording g
   await expect(page.getByText(common.states.errorTitle)).toHaveCount(0);
   // the routines on "Šiandien" were never read, so there is no copy of them: "sign in again", not "something failed"
   await tab(page, lt.tabs.today);
+  // the tab click returns before the app has changed the route (here the refused session also makes it redirect), and the history screen shows
+  // the same "sign in again" words: wait for the route itself, or the reload below starts while that navigation is still on its way
+  // and is cut off (`page.reload: net::ERR_ABORTED`, or never finishing). Found with a diagnostic round: the app's own history.replaceState('/train')
+  // arrived right after the reload had started; the service worker is blocked in this file and the app's own reload (pwa) was never called.
+  await expect(page).toHaveURL(/\/train$/);
   await expect(page.getByText(lt.auth.readNeedsSignInTitle).first()).toBeVisible({ timeout: 15_000 }); // (words only: here the unsent workout's own alert carries them; the sign is checked on the history screen below)
   await expect(page.getByText(common.states.errorTitle)).toHaveCount(0);
   // after a reload everything is still there
@@ -110,6 +115,9 @@ test('the server refuses the saved session: workouts stay on screen, recording g
   await fillLogin(page, emails[0]);
   await expect.poll(async () => (await serverWorkouts(ids[0])).length, { timeout: 20_000 }).toBe(2);
   await expect(page.getByText(lt.work.unsentTitle)).toHaveCount(0);
+  // and it reached the server ONCE: still two a while later, not three (no duplicate)
+  await page.waitForTimeout(3000);
+  expect(await serverWorkouts(ids[0])).toHaveLength(2);
 });
 
 test('the server refuses the session and the phone has no copy of the history: "sign in again", never "something failed"', async ({ page }) => {

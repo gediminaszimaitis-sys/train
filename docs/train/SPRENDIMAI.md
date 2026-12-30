@@ -486,3 +486,12 @@ Rezultatas: visi 12 failų praeina (94 + 14 testų), jautriausi pakartoti su apk
 - **Bendras setup:** `e2e-auth/ui1-seed.ts` – bendri išgalvoti duomenys nuotraukų ir išdėstymo testams.
 - **Saugyklos kodas** (`workout-store`, `workout-session`, `platform`) neliestas; nekeisti ir duomenų sinchronizavimo failai.- **Dydis** (`expo export`, visas JS): po PR 1 2 718 567 B (gzip 766 438 B), po PR 2 2 716 258 B (gzip 765 398 B): −2 309 B (−0,08 %). Migracijų nėra.
 - **Testo pataisa be silpninimo:** `early-tick` „nieko po pirštu nejuda“ matuoja serijų eilutes ir „Baigti“ mygtuką prieš ir po laikomų užklausų. Pasiūlymo juosta (daroma iš to, ką telefonas jau turi) kartais atsirasdavo po „prieš“ matavimo ir pastumdavo tik tai, kas žemiau eilučių; dabar testas pirma palaukia juostos, o visos trys patikros (eilutės ir mygtukas) paliktos. Šaltinio kodas nekeistas.
+
+### unsent-session pirmas testas: `page.reload ERR_ABORTED` (diagnostikos ratas)
+
+- **Priežastis – testo, ne programos.** Testas spaudžia skirtuką „Šiandien“ ir iš karto kviečia `page.reload()`. Spaudimas grįžta anksčiau, nei programa pakeičia maršrutą (čia dar ir atmesta sesija verčia ją nukreipti: `history.replaceState('/train')`), o istorijos ekrane rodomi tie patys žodžiai „prisijunkite iš naujo“, todėl žodžių patikros praeina per anksti. Diagnostiniame rate matėme, kad programos `replaceState('/train')` ateina iš karto po to, kai perkrovimas jau prasidėjo, ir perkrovimas nutraukiamas (`net::ERR_ABORTED`) arba nebebaigiamas.
+- **Atmesta:** service worker (šiame faile užblokuotas, `serviceWorkers: 'block'`) ir programos pačios perkrovimas (`pageReload` iš `pwa.web.ts` nekviestas; konsolėje nieko). Kitos navigacijos nebuvo.
+- **Pataisa (tik testas):** prieš perkrovimą laukiama paties maršruto (`toHaveURL(/\/train$/)`). Pridėta patikra: po pakartotinio prisijungimo neišsiųsta treniruotė serveryje yra **viena** (2 iš viso), ir po 3 s lieka 2 (be dublikato).
+- **Duomenys:** perkrovus neišsiųsta treniruotė telefone išlieka (testas po perkrovimo mato ją „Šiandien“ ir serveryje dar 1), po prisijungimo nueina vieną kartą. Programos kodas nekeistas.
+- **Įrodymas:** be apkrovos pradinis testas 13 iš 20 nepraėjo (visos `ERR_ABORTED`); su pataisa 40 iš 40 praėjo. Su 4 procesoriaus apkrovos ciklais pataisytas 40 iš 40, bet ir pradinis 20 iš 20: apkrova lėtina programą ir klaida paslepiama, todėl ji matoma tik greitoje mašinoje.
+
