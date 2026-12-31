@@ -147,10 +147,11 @@ Abu praėjo perleidus tik nepraėjusį CI darbą; kodo dėl jų nekeista, laiko 
 - **PR 2 (kodas ir testai baigti, laukia sujungimo ir bandymo telefone):** kardio kortelė vykstančioje treniruotėje (trukmė, atstumas, pulsas vid./maks., RPE, rūšis; taisyklės kaip C1 formoje), rutinos kardio pradeda treniruotę su kortele, kardio galima pridėti ir į tuščią treniruotę (žyma „Kardio“); baigiant įspėjama apie nepažymėtą kardio. Migracijos nereikia.
 
 ### [~] TR-UI.1 EATnTRAIN dizainas (B stilius): TRAIN perima tą patį pagrindą kaip EAT (EAT UI.1, commit `04d25be`)
+_Būsena: **kodas baigtas (visi 4 PR sujungti: #63, #64, #66, #68), laukia savininko bandymo telefone** (2026-12-31). Bandymas: apatinės juostos pavadinimai (ypač „Nustatymai“) telpa; šviesi ir tamsi tema visuose ekranuose; šriftai ir skaičių laukai iPhone; pradžios ekrano piktograma (variantas A) ir tamsus paleidimo ekranas._
 - **PR 1 (sujungtas, #63):** pagrindas be ekranų pakeitimų: `src/theme`, šriftai, bendri komponentai, `BRANDBOOK`, `train-tokens` su kontrasto testu, `train-screen-state`, `train-icon`, `/train/dizainas`, `FontGate`, testai (`design-rules` su laikinu senų failų sąrašu, `tokens-contrast`, `font-glyphs`, `font-gate`, `font-gate-late`, `ui1-base`).
 - **PR 2 (sujungtas, #64):** treniruotė, kardio kortelė, pratimo kortelė, rutinos, „Šiandien“ pereina prie naujo sluoksnio.
 - **PR 3 (sujungtas, #66):** istorija, pažanga ir schema, nustatymai, importas, ištrintos, taisymas, pratimų nustatymai, prisijungimas; senas sluoksnis ir `@expo/vector-icons` ištrinti, `design-rules` pilnas; ženklai iš tekstų pakeisti `Notice`/ikona.
-- **PR 4 (kodas ir testai baigti, laukia savininko patvirtinimo):** programos piktograma, savininko pasirinktas variantas A (tamsus fonas, T žalsvai geltona, E pilka).
+- **PR 4 (sujungtas, #68):** programos piktograma, savininko pasirinktas variantas A (tamsus fonas, T žalsvai geltona, E pilka).
 - **Taisyklės:** išdėstymas ir 5 skirtukai nesikeičia; telefono saugykla ir siuntimas (`workout-store`, `workout-session`, `platform`) neliečiami; migracijų nėra; ekrano nuotraukos prieš ir po abiem temomis kiekviename PR (treniruotė, istorija, pažanga).
 
 ## 2 etapas. Patarėjas
