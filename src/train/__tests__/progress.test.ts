@@ -278,6 +278,12 @@ describe('joining what the server answered', () => {
     ]);
     expect(w.exercises[1]).toMatchObject({ kind: 'time', loadKind: 'bodyweight' });
   });
+  it('carries the workout name for the exercise card history (none when the workout has none)', () => {
+    const wk = (id: string, name: string | null) => ({ id, local_date: '2026-12-01', started_at: '2026-12-01T10:00:00Z', name });
+    const [a, b] = buildProgressInput([{ id: 'bench', kind: 'strength', load_kind: 'external' }], [wk('a', 'Krūtinės diena'), wk('b', null)], [], []);
+    expect(a.name).toBe('Krūtinės diena');
+    expect(b.name).toBeUndefined();
+  });
 });
 
 describe('the muscles of the exercises, as the server answers', () => {
