@@ -149,8 +149,8 @@ Abu praėjo perleidus tik nepraėjusį CI darbą; kodo dėl jų nekeista, laiko 
 ### [~] TR-UI.1 EATnTRAIN dizainas (B stilius): TRAIN perima tą patį pagrindą kaip EAT (EAT UI.1, commit `04d25be`)
 - **PR 1 (sujungtas, #63):** pagrindas be ekranų pakeitimų: `src/theme`, šriftai, bendri komponentai, `BRANDBOOK`, `train-tokens` su kontrasto testu, `train-screen-state`, `train-icon`, `/train/dizainas`, `FontGate`, testai (`design-rules` su laikinu senų failų sąrašu, `tokens-contrast`, `font-glyphs`, `font-gate`, `font-gate-late`, `ui1-base`).
 - **PR 2 (sujungtas, #64):** treniruotė, kardio kortelė, pratimo kortelė, rutinos, „Šiandien“ pereina prie naujo sluoksnio.
-- **PR 3 (kodas ir testai baigti, laukia savininko patvirtinimo):** istorija, pažanga ir schema, nustatymai, importas, ištrintos, taisymas, pratimų nustatymai, prisijungimas; senas sluoksnis (`colors.ts`, `use-theme.ts`, `LEGACY_FILES`) ir `@expo/vector-icons` ištrinti, `design-rules` pilnas be išimčių; ✓/⚠/ℹ/⏳ ženklai pašalinti iš visų tekstų (`lt.ts`), jų vietoje `Notice`/ikona.
-- **PR 4:** programos ikona (savininkas renkasi iš dviejų variantų; iki jo sprendimo nieko nekeičiama).
+- **PR 3 (sujungtas, #66):** istorija, pažanga ir schema, nustatymai, importas, ištrintos, taisymas, pratimų nustatymai, prisijungimas; senas sluoksnis ir `@expo/vector-icons` ištrinti, `design-rules` pilnas; ženklai iš tekstų pakeisti `Notice`/ikona.
+- **PR 4 (kodas ir testai baigti, laukia savininko patvirtinimo):** programos piktograma, savininko pasirinktas variantas A (tamsus fonas, T žalsvai geltona, E pilka).
 - **Taisyklės:** išdėstymas ir 5 skirtukai nesikeičia; telefono saugykla ir siuntimas (`workout-store`, `workout-session`, `platform`) neliečiami; migracijų nėra; ekrano nuotraukos prieš ir po abiem temomis kiekviename PR (treniruotė, istorija, pažanga).
 
 ## 2 etapas. Patarėjas

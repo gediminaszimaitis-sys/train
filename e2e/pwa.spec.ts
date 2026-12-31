@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { trainLt as lt } from "../src/train/i18n/lt";
 import { serveCopyOfDist } from "./static-server";
@@ -169,4 +169,94 @@ test('the 2-minute wake test reports a lock the phone took back, and can be rest
   await expect(page.getByText(/Budėjimas įjungtas, liko/)).toBeVisible();
   await page.getByRole('button', { name: lt.phoneTest.wakeStop, exact: true }).click();
   await expect(start).toBeVisible();
+});
+
+// TR-UI.1 PR 4: icon variant A (dark square, lime "T", muted "E") everywhere, and a phone that kept the old icon gets the new one.
+const ICON_FILES = ["icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
+// a 1 x 1 green PNG: stands for the old icon
+const OLD_ICON = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPj/HwADBwIAMCbHYQAAAABJRU5ErkJggg==", "base64");
+
+/** Fraction of pixels (of an image the page can load) near the dark square colour, the lime and the muted grey, and the colour of the corner. */
+const inkOf = (page: Page, url: string) =>
+  page.evaluate(async (u) => {
+    const img = await createImageBitmap(await (await fetch(u, { cache: "reload" })).blob());
+    const c = new OffscreenCanvas(img.width, img.height);
+    const g = c.getContext("2d")!;
+    g.drawImage(img, 0, 0);
+    const px = g.getImageData(0, 0, img.width, img.height).data;
+    const near = (i: number, r: number, gg: number, b: number) => Math.abs(px[i] - r) + Math.abs(px[i + 1] - gg) + Math.abs(px[i + 2] - b) < 30;
+    let lime = 0, muted = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      if (near(i, 200, 240, 49)) lime++;
+      else if (near(i, 138, 145, 140)) muted++;
+    }
+    const n = px.length / 4;
+    return { w: img.width, lime: lime / n, muted: muted / n, corner: [px[4], px[5], px[6]], alpha: px[7] };
+  }, url);
+
+test("the icons are variant A: dark square, lime T, muted E (manifest, home screen, tab)", async ({ page, request }) => {
+  await page.goto("/train");
+  const manifest = await (await request.get("/manifest.webmanifest")).json();
+  expect(manifest.background_color).toBe("#111312");
+  expect(manifest.theme_color).toBe("#111312");
+  await expect(page.locator("meta[name=theme-color]")).toHaveAttribute("content", "#111312");
+  for (const icon of manifest.icons as { src: string }[]) {
+    const ink = await inkOf(page, icon.src);
+    expect(ink.corner, icon.src).toEqual([17, 19, 18]);
+    expect(ink.lime, `${icon.src}: lime T`).toBeGreaterThan(0.02);
+    expect(ink.muted, `${icon.src}: muted E`).toBeGreaterThan(0.02);
+  }
+  const touch = await inkOf(page, "/icons/apple-touch-icon.png");
+  expect(touch.w).toBe(180);
+  expect(touch.corner).toEqual([17, 19, 18]);
+  expect(touch.alpha).toBe(255); // iOS wants an opaque square
+  // the tab icon the page points to (Expo's favicon link)
+  const fav = await page.locator("link[rel~=icon]").first().getAttribute("href");
+  expect(fav).toBeTruthy();
+  const tab = await inkOf(page, fav!);
+  expect(tab.lime).toBeGreaterThan(0.02);
+});
+
+test("a phone that kept the old icon in its service worker cache gets the new one with the new version, and no old copy stays", async ({ browser }) => {
+  const site = await serveCopyOfDist();
+  const real = Object.fromEntries(ICON_FILES.map((f) => [f, readFileSync(`dist/${f}`)]));
+  for (const f of ICON_FILES) site.writeFile(f, OLD_ICON); // the site as it was: the old icons
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
+  const page = await context.newPage();
+  const cached = (f: string) =>
+    page.evaluate(async (path) => {
+      const out: string[] = [];
+      for (const key of await window.caches.keys()) {
+        const res = await (await window.caches.open(key)).match(path);
+        if (res) out.push(`${key}:${Array.from(new Uint8Array(await res.arrayBuffer())).join(",")}`);
+      }
+      return out;
+    }, `/${f}`);
+  const bytes = (b: Buffer) => Array.from(b).join(",");
+  try {
+    await page.goto(`${site.url}/train/nustatymai`);
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+    await expect.poll(async () => (await cached("icons/icon-192.png")).length).toBe(1);
+    const before = await cached("icons/icon-192.png");
+    expect(before[0].endsWith(bytes(OLD_ICON))).toBe(true); // the phone really holds the old icon
+
+    // the new site: the new icons and a new version (the real build's version also changes with any file's bytes: see postbuild-web.mjs)
+    for (const f of ICON_FILES) site.writeFile(f, real[f]);
+    site.publishNewVersion("nauja-ikona-1");
+    await page.getByRole("button", { name: lt.phoneTest.checkUpdate, exact: true }).click();
+    await page.getByRole("button", { name: lt.update.button, exact: true }).click();
+    await expect(page.getByText(new RegExp(`^${lt.phoneTest.versionLabel}: `))).toContainText("nauja-ikona-1", { timeout: 15_000 });
+    for (const f of ICON_FILES) {
+      const held = await cached(f);
+      expect(held, `${f}: one cache only, the new one`).toHaveLength(1);
+      expect(held[0], `${f}: new bytes, not the old icon`).toBe(`train-nauja-ikona-1:${bytes(real[f])}`);
+    }
+    expect((await cached("icons/icon-192.png"))[0]).not.toContain(bytes(OLD_ICON));
+    // what the page gets from the worker is the new icon too
+    expect((await inkOf(page, "/icons/icon-192.png")).lime).toBeGreaterThan(0.02);
+  } finally {
+    await context.close();
+    await site.close();
+  }
 });

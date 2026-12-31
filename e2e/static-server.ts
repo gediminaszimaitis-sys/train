@@ -74,6 +74,10 @@ export async function serveCopyOfDist(source = "dist") {
       );
       return old;
     },
+    /** Puts a file into the served copy (a path such as "icons/icon-192.png"). */
+    writeFile(path: string, data: Buffer) {
+      writeFileSync(join(dir, path), data);
+    },
     async close() {
       await new Promise<void>((r) => server.close(() => r()));
       rmSync(dir, { recursive: true, force: true });
