@@ -1,0 +1,33 @@
+{
+  "exercise": "Leg Press (Machine)",
+  "slug": "leg-press-machine",
+  "solver": "leg_press",
+  "equipment_model": "leg_press",
+  "reference_url": "",
+  "extra_references": [],
+  "checked_by_owner": false,
+  "fps": 24,
+  "phases": [
+    { "name": "lower", "s": 1.4, "to": "bottom" },
+    { "name": "pause_bottom", "s": 0.2 },
+    { "name": "press", "s": 1.0, "to": "top" },
+    { "name": "pause_top", "s": 0.4 }
+  ],
+  "cameras": {
+    "side": { "azimuth_deg": 90, "elevation_deg": 6, "ortho_scale_m": 2.5, "target": [0.0, -0.4, 0.8] },
+    "angle": { "azimuth_deg": 140, "elevation_deg": 22, "ortho_scale_m": 2.5, "target": [0.0, -0.4, 0.8] }
+  },
+  "hands": { "forearm_twist_deg": 0, "finger_curl_deg": 60 },
+  "params": {
+    "lean_back_deg": { "value": 45, "source": "text", "note": "Catalogue text: at the start the torso and the legs make a 90 degree angle; with a 45 degree slope that means a 45 degree seat back." },
+    "hip_height_m": { "value": 0.48, "source": "decision", "note": "Height of the hips above the floor (drawing only)." },
+    "sled_slope_deg": { "value": 45, "source": "decision", "note": "The sled slides up a 45 degree slope; the platform is at right angles to the slope." },
+    "bottom_knee_factor": { "value": 1.0, "source": "text", "note": "Catalogue text: lower the platform until the upper and lower legs make a 90 degree angle." },
+    "lockout_fraction": { "value": 0.97, "source": "text", "note": "Catalogue text: legs fully extended but do not lock the knees." },
+    "foot_width_m": { "value": 0.42, "source": "text", "note": "Catalogue text: medium, shoulder width stance." },
+    "handle_from_hip_m": { "value": [0.33, -0.02, 0.1], "source": "decision", "note": "Hands hold the side handles beside the hips." },
+    "elbow_pole": { "value": [0.5, 0.4, -0.5], "source": "decision", "note": "Elbows point out and down." },
+    "knee_pole": { "value": [0.15, 0.0, 1.0], "source": "decision", "note": "Knees point up and a little out." },
+    "sole_gap_m": { "value": 0.09, "source": "decision", "note": "From the ankle joint to the platform (the height of the foot)." }
+  }
+}

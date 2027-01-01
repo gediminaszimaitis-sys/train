@@ -22,7 +22,7 @@ SEGMENTS = {
 }
 
 # facing: the direction (in the rest pose: x = sideways, y = forwards is -y, z = up) that the surface must look towards
-FACING = {'front': (0, -1, 0), 'back': (0, 1, 0), 'out': (1, 0, 0), 'in': (-1, 0, 0), 'side': (1, 0, 0), 'any': None}
+FACING = {'front_out': (0.7, -0.7, 0), 'front': (0, -1, 0), 'back': (0, 1, 0), 'out': (1, 0, 0), 'in': (-1, 0, 0), 'side': (1, 0, 0), 'any': None}
 
 
 def R(family, t=(0.0, 1.0), face='any', lat=None):
@@ -45,7 +45,7 @@ REGIONS = {
     'forearms': [R('arm_lo', (0.02, 0.98), 'any')],
     'glutes': [R('torso', (0.0, 0.1), 'back'), R('leg_up', (0.0, 0.22), 'back')],
     'hip_flexors': [R('leg_up', (0.0, 0.26), 'front')],
-    'quads': [R('leg_up', (0.14, 0.94), 'front')],
+    'quads': [R('leg_up', (0.14, 0.94), 'front_out')],
     'hamstrings': [R('leg_up', (0.14, 0.94), 'back')],
     'calves': [R('leg_lo', (0.08, 0.78), 'back')],
 }
@@ -59,6 +59,8 @@ def _facing_weight(radial, face, sign):
     if face == 'side':
         return smoothstep(0.35, 0.8, np.abs(radial[:, 0]))
     f = np.array(FACING[face], dtype=float)
+    if face == 'front_out':  # the front and the outer side (quadriceps wrap round the thigh)
+        return smoothstep(0.1, 0.6, radial[:, 0] * sign * f[0] + radial[:, 1] * f[1])
     if face in ('out', 'in'):
         return smoothstep(0.1, 0.6, (radial[:, 0] * f[0]) * sign)  # "out" points away from the middle line on either side
     return smoothstep(0.1, 0.6, radial @ f)

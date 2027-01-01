@@ -558,3 +558,12 @@ Rezultatas: visi 12 failų praeina (94 + 14 testų), jautriausi pakartoti su apk
 - **Nauji/keisti bendri failai:** `scripts/postbuild-web.mjs` (`media/` nepatenka į `sw.js` sąrašą ir į programos versijos santrauką, todėl naujas video nekuria naujos programos versijos), `scripts/sw-template.js` (`/media/` užklausų paslaugos darbuotojas neliečia: iPhone su `Range` per jį nepatikimas), `package.json` (`video:check` įtrauktas į `check`, `video:test`), `.github/workflows/check.yml` (žingsnis `pip install numpy` + `npm run video:test`).
 - **Nepatikrinta:** tikras video grojimas iPhone (programoje dar nerodomas – PR 3); judesio tikslumą vertina savininkas.
 
+### TR-1.11 PR 1b ir PR 2: Bench Press pataisos, Lat Pulldown, Leg Press
+
+- **Figūra (savininkas, 2027-01-01): B (MakeHuman, CC0).** Manekeno (A) kodas **paliktas**, bet jo video negaminame: jis yra lengva bandymų figūra (`make_mannequin`), todėl CI (kur MakeHuman nėra) vis tiek tikrina sprendyklę ir raumenų sritis. Jei nebereikės, ištrinama viena funkcija ir jos naudojimas `tests/test_pose.py`.
+- **Bench Press:** krūtinės sritis platesnė, šoninė kamera 24° (krūtinė matosi šone); žasto kampas nuo liemens apačioje **54°** (testas 45–60° abiem figūroms; „Human Kinetics“, savininko nurodymas); `reference_url` (MSU) ir `extra_references` (JMU) įrašyti, `checked_by_owner` = false.
+- **Kelios sprendyklės:** `spec.solver` parenka `bench` / `lat_pulldown` / `leg_press` (`evlib/solver.py`), `equipment_model` – įrangą (`evlib/scene.py`). Kameros pavadintos `side` ir `angle` (buvo `front`), nes Lat Pulldown 3/4 vaizdas yra iš nugaros pusės (nugaros raumenims matyti).
+- **Lat Pulldown:** liemuo atloštas 30° (tekstas), gniaužtas 85 cm (mano sprendimas), rankena iki viršutinės krūtinės, pauzė apačioje 0,5 s (tekstas siūlo 1 s; trumpinta, kad tilptų 3 s). Viršutinis skriemulys ir lynai tik piešiniui.
+- **Leg Press:** sėdynės atlošas 45° ir platforma 45° (tekstas: pradžioje liemuo ir kojos 90°), keliai apačioje 90° (tekstas), pėdos plokščios ant platformos. Keturgalvio sritis apima ir šlaunies šoną (`front_out`), nes sulenktos kojos priekis žiūri į liemenį.
+- **Nepatikrinta:** grojimas iPhone (programoje video dar nerodomas); judesio tikslumą vertina savininkas; oficialių video aš neatidariau.
+

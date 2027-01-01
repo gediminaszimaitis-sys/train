@@ -28,12 +28,12 @@ export MAKEHUMAN_DIR=~/makehuman/makehuman/data
 
 # kontrolinės nuotraukos (pradžia ir apatinė padėtis, abi temos, šonas ir 3/4 vaizdas)
 python3 tools/exercise-video/render.py --spec data/train/video/bench-press-barbell.json --figures a,b \
-  --themes light,dark --views side,front --frames start,bottom --size 720 --samples 32 --out /tmp/cmp
+  --themes light,dark --views side,angle --frames start,bottom --size 720 --samples 32 --out /tmp/cmp
 
 # visas ciklas ir MP4
 python3 tools/exercise-video/render.py --spec data/train/video/bench-press-barbell.json --figures a --themes light \
-  --views front --frames all --size 512 --samples 20 --out /tmp/loop
-python3 tools/exercise-video/encode.py --frames /tmp/loop --prefix a-front-light --out /tmp/bench-press-barbell-light.mp4
+  --views angle --frames all --size 512 --samples 20 --out /tmp/loop
+python3 tools/exercise-video/encode.py --frames /tmp/loop --prefix a-angle-light --out /tmp/bench-press-barbell-light.mp4
 ```
 
 `Workbench` ir `EEVEE` reikalauja vaizdo plokštės, todėl naudojamas `Cycles` (procesorius). Testai (be atvaizdavimo): `npm run video:test`.

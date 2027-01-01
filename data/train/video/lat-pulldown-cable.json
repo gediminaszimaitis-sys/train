@@ -1,0 +1,36 @@
+{
+  "exercise": "Lat Pulldown (Cable)",
+  "slug": "lat-pulldown-cable",
+  "solver": "lat_pulldown",
+  "equipment_model": "lat_pulldown",
+  "reference_url": "",
+  "extra_references": [],
+  "checked_by_owner": false,
+  "fps": 24,
+  "phases": [
+    { "name": "pull", "s": 0.9, "to": "bottom" },
+    { "name": "pause_bottom", "s": 0.5 },
+    { "name": "return", "s": 1.3, "to": "top" },
+    { "name": "pause_top", "s": 0.3 }
+  ],
+  "cameras": {
+    "side": { "azimuth_deg": 270, "elevation_deg": 6, "ortho_scale_m": 2.8, "target": [0.0, -0.2, 1.08] },
+    "angle": { "azimuth_deg": 35, "elevation_deg": 14, "ortho_scale_m": 2.8, "target": [0.0, -0.2, 1.08] }
+  },
+  "hands": { "forearm_twist_deg": 90, "finger_curl_deg": 60 },
+  "params": {
+    "lean_back_deg": { "value": 30, "source": "text", "note": "Catalogue text: \"bring your torso back around 30 degrees or so\"; the upper torso then stays still." },
+    "grip_width_m": { "value": 0.85, "source": "text", "note": "Wide grip: hands wider than the shoulders (the text gives no number; 85 cm is my choice). Palms face forward." },
+    "hand_above_wrist_m": { "value": 0.055, "source": "decision", "note": "The bar lies in the palm, a little above the wrist." },
+    "bar_y_top_m": { "value": -0.1, "source": "decision", "note": "At the top the hands are above and a little in front of the shoulders." },
+    "lockout_fraction": { "value": 0.985, "source": "decision", "note": "Arms almost straight at the top (a full stretch of the lats)." },
+    "bar_z_bottom_from_shoulder_m": { "value": -0.03, "source": "text", "note": "Catalogue text: the bar comes down until it touches the upper chest (drawn at collarbone height, about 3 cm under the shoulder joint." },
+    "bar_clearance_m": { "value": 0.03, "source": "decision", "note": "The bar stops just in front of the chest." },
+    "foot_width_m": { "value": 0.4, "source": "decision", "note": "Feet flat on the floor, about shoulder width." },
+    "foot_y_from_hip_m": { "value": -0.42, "source": "decision", "note": "Shins near vertical under the knees, thighs under the pad." },
+    "elbow_pole": { "value": [0.3, 0.6, -0.8], "source": "decision", "note": "Elbows go down and a little back." },
+    "knee_pole": { "value": [0.1, 0.0, 1.0], "source": "decision", "note": "Knees point up." },
+    "pulley_y_from_shoulder_m": { "value": -0.15, "source": "decision", "note": "The overhead pulley is a little in front of the user." },
+    "pulley_z_m": { "value": 2.12, "source": "decision", "note": "Height of the pulley (drawing only)." }
+  }
+}
