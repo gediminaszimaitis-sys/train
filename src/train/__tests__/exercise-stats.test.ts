@@ -1,4 +1,4 @@
-import { chartKindsOf, exerciseStats, inCardRange, tonnageOf } from '../domain/exercise-stats';
+import { chartKindsOf, exerciseStats, inCardRange, setLineOf, tonnageOf } from '../domain/exercise-stats';
 import type { ProgressSet, ProgressWorkout } from '../domain/progress';
 import { exerciseProgress } from '../domain/progress';
 import type { SetType } from '../domain/metrics';
@@ -115,5 +115,19 @@ describe('range', () => {
     expect(inCardRange(pts, '3m', '2026-12-30').map((p) => p.localDate)).toEqual(['2026-10-15', '2026-12-20']);
     expect(inCardRange(pts, '1y', '2026-12-30').map((p) => p.localDate)).toEqual(['2026-02-01', '2026-10-15', '2026-12-20']);
     expect(inCardRange(pts, 'all', '2026-12-30')).toHaveLength(4);
+  });
+});
+
+describe('a set as a line of the history', () => {
+  it('weights, time, body weight and assisted; an unknown number is a dash, never 0', () => {
+    expect(setLineOf(s('normal', 80, 8), 'strength', 'external')).toBe('80 kg × 8');
+    expect(setLineOf(s('normal', 22.5, 10), 'strength', 'per_hand')).toBe('22,5 kg × 10');
+    expect(setLineOf(s('normal', null, 8), 'strength', 'external')).toBe('– × 8');
+    expect(setLineOf(s('normal', 80, null), 'strength', 'external')).toBe('80 kg × –');
+    expect(setLineOf(s('normal', null, 12), 'strength', 'bodyweight')).toBe('12 pak.');
+    expect(setLineOf(s('normal', 10, 6), 'strength', 'bodyweight')).toBe('6 pak. (+10 kg)');
+    expect(setLineOf(s('normal', 30, 6), 'strength', 'assisted')).toBe('6 pak. (pagalba 30 kg)');
+    expect(setLineOf({ type: 'normal', weight: null, reps: null, durationS: 90, rpe: null }, 'time', 'bodyweight')).toBe('1:30');
+    expect(setLineOf({ type: 'normal', weight: null, reps: null, durationS: null, rpe: null }, 'time', 'bodyweight')).toBe('–');
   });
 });

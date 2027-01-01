@@ -69,10 +69,15 @@ async function signIn(page: Page, email: string) {
   await expect(page.getByRole('tab', { name: lt.tabs.today })).toBeVisible();
 }
 const openProgress = (page: Page) => page.getByRole('tab', { name: lt.tabs.progress }).click();
+// TR-1.10: a tap on an exercise of the list opens the exercise card (Apžvalga, Istorija, Kaip atlikti); the old "Detail" page is gone.
+const L = lt.card.stats;
 const openExercise = async (page: Page, search: string) => {
   await page.getByLabel(lt.progress.listLabel, { exact: true }).fill(search);
   await page.getByRole('button', { name: lt.progress.openLabel(''), exact: false }).first().click();
+  await expect(page.getByRole('dialog')).toBeVisible();
 };
+const cardTab = (page: Page, name: string) => page.getByRole('dialog').getByRole('tab', { name, exact: true });
+const chartLabel = (title: string, n: number, from: number, to: number) => lt.progress.chartA11y(title, n, dateOf(daysAgo(from)), dateOf(daysAgo(to)));
 
 let owner: Awaited<ReturnType<typeof newUser>>;
 test('seed', async () => {
@@ -100,30 +105,41 @@ test('the list has only exercises with counted sets; the exercise shows best and
   await shot(page, 'sarasas', 'light');
 
   await openExercise(page, 'Bench Press');
-  await expect(page.getByText('80 kg × 10').first()).toBeVisible(); // the best set
-  await expect(page.getByText('100 kg × 1').first()).toBeVisible(); // the heaviest set
-  await expect(page.getByText('e1RM 106,7 kg')).toBeVisible();
-  await expect(page.getByTestId('progress-chart').locator('svg')).toBeVisible();
-  const table = (d: number) => page.getByTestId(`progress-row-${dateOf(daysAgo(d))}`);
-  for (const d of [250, 120, 60, 30, 10]) await expect(table(d)).toBeVisible();
-  await expect(page.getByText(/★ rekordas/)).toHaveCount(3); // 120, 60 and 10 days ago; the first workout is the start
-  await expect(page.getByText(/mažiau tikslus/).first()).toBeVisible();
-  await expect(page.getByText(lt.progress.legendLow)).toBeVisible();
-  await expect(page.getByText('78 kg · 65 kg × 6')).toBeVisible(); // the warm-up and the drop set are not the number
+  const card = page.getByRole('dialog');
+  await expect(card.getByText(L.recordsTitle, { exact: true }).first()).toBeVisible({ timeout: 20_000 });
+  await expect(card.getByText('80 kg × 10').first()).toBeVisible(); // the best set
+  await expect(card.getByText('100 kg', { exact: true })).toBeVisible(); // the heaviest weight (100 kg × 1)
+  await expect(card.getByText('106,7 kg', { exact: true })).toBeVisible(); // the best 1RM
+  await expect(card.getByTestId('progress-chart').locator('svg')).toBeVisible();
+  await expect(card.getByTestId('rep-row-10')).toContainText('80 kg'); // the warm-up and the drop set are not the number:
+  await expect(card.getByTestId('rep-row-15')).toContainText(L.repNone); // a drop set of 15 is no 15-rep best
   await assertFits(page, 44);
   await shot(page, 'pratimas', 'light');
-  await page.getByTestId('progress-chart').scrollIntoViewIfNeeded();
+  await card.getByTestId('progress-chart').scrollIntoViewIfNeeded();
   await shot(page, 'grafikas', 'light');
+  // the 1RM chart: one dot is less exact (14 reps), and the chart says so
+  await card.getByRole('button', { name: L.kindE1rm, exact: true }).click();
+  await expect(card.getByText(lt.progress.legendLow)).toBeVisible();
 
-  await expect(btn(page, lt.progress.rangeAll)).toHaveAttribute('aria-pressed', 'true');
-  await btn(page, lt.progress.range6).click();
-  await expect(table(250)).toHaveCount(0);
-  await expect(table(120)).toBeVisible();
-  await btn(page, lt.progress.range3).click();
-  await expect(table(120)).toHaveCount(0);
-  for (const d of [60, 30, 10]) await expect(table(d)).toBeVisible();
-  await expect(page.getByText(/★ rekordas/)).toHaveCount(2);
-  await btn(page, lt.progress.back).click();
+  // the history tab: every workout with the exercise (the list that was the table of the old page), the records marked
+  await cardTab(page, lt.card.tabHistory).click();
+  const row = (d: number) => card.getByTestId(`history-row-${dateOf(daysAgo(d))}`);
+  for (const d of [250, 120, 60, 30, 10]) await expect(row(d)).toBeVisible();
+  await expect(card.getByText(/★ rekordas/)).toHaveCount(3); // 120, 60 and 10 days ago; the first workout is the start
+  await expect(row(120)).toContainText('Apšilimas'); // the warm-up and the drop set are in the history, with their words
+  await expect(row(120)).toContainText('Drop');
+  await assertFits(page, 44);
+  await shot(page, 'istorija', 'light');
+
+  // periods of the chart: 3 months = the last three workouts, a year and all = all five
+  await cardTab(page, lt.card.tabOverview).click();
+  await expect(card.getByRole('tab', { name: L.rangeAll, exact: true })).toHaveAttribute('aria-selected', 'true');
+  await card.getByRole('button', { name: L.kindHeaviest, exact: true }).click();
+  await card.getByRole('tab', { name: L.range3m, exact: true }).click();
+  await expect(card.getByRole('img', { name: chartLabel(L.chartHeaviest, 3, 60, 10) })).toBeVisible();
+  await card.getByRole('tab', { name: L.range1y, exact: true }).click();
+  await expect(card.getByRole('img', { name: chartLabel(L.chartHeaviest, 5, 250, 10) })).toBeVisible();
+  await card.getByRole('button', { name: lt.card.close, exact: true }).click();
   await expect(page.getByText('Geriausias e1RM 106,7 kg')).toBeVisible();
 });
 
@@ -134,9 +150,9 @@ test('a range with no workouts says so', async ({ browser }) => {
   await signIn(page, u.email);
   await openProgress(page);
   await openExercise(page, 'Bench Press');
-  await btn(page, lt.progress.range3).click();
-  await expect(page.getByText(lt.progress.rangeEmpty)).toBeVisible();
-  await btn(page, lt.progress.rangeAll).click();
+  await cardTab(page, L.range3m).click();
+  await expect(page.getByText(L.rangeEmpty)).toBeVisible({ timeout: 20_000 });
+  await cardTab(page, L.rangeAll).click();
   await expect(page.getByText(lt.progress.chartOnlyOne)).toBeVisible();
 });
 
@@ -181,8 +197,10 @@ test('without a connection the numbers come from the copy on the phone, and say 
     await expect(page.getByText('Geriausias e1RM 106,7 kg')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('Rodomi telefone išsaugoti skaičiai', { exact: false })).toBeVisible();
     await openExercise(page, 'Bench Press');
-    await expect(page.getByText('100 kg × 1').first()).toBeVisible();
+    await expect(page.getByRole('dialog').getByText('100 kg', { exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId('progress-chart').locator('svg')).toBeVisible();
+    await cardTab(page, lt.card.tabHistory).click(); // the history of the exercise also comes from the phone
+    await expect(page.getByRole('dialog').getByTestId(`history-row-${dateOf(daysAgo(10))}`)).toBeVisible();
   } finally {
     await context.close();
   }
@@ -198,7 +216,7 @@ test('dark theme: list and exercise fit 360 px', async ({ browser }) => {
     await assertFits(page, 44);
     await shot(page, 'sarasas', 'dark');
     await openExercise(page, 'Bench Press');
-    await expect(page.getByTestId('progress-chart').locator('svg')).toBeVisible();
+    await expect(page.getByTestId('progress-chart').locator('svg')).toBeVisible({ timeout: 20_000 });
     await assertFits(page, 44);
     await shot(page, 'pratimas', 'dark');
     await page.getByTestId('progress-chart').scrollIntoViewIfNeeded();

@@ -1,20 +1,8 @@
-import type { ExerciseProgress, SessionPoint } from '../domain/progress';
-import { formatValue, heaviestOf, inRange, layoutChart, niceStep, setText, unitOf } from '../domain/progress-view';
+import type { SessionPoint } from '../domain/progress';
+import { formatValue, layoutChart, niceStep, setText } from '../domain/progress-view';
 
 const pt = (localDate: string, value: number, extra: Partial<SessionPoint> = {}): SessionPoint => ({
   workoutId: localDate, localDate, startedAt: `${localDate}T08:00:00Z`, value, best: { weight: value, reps: 1, rpe: null }, lowAccuracy: false, heaviest: null, isRecord: false, ...extra,
-});
-
-describe('ranges', () => {
-  const points = [pt('2026-06-01', 70), pt('2026-09-20', 75), pt('2026-10-01', 76), pt('2026-12-20', 80)];
-  it('3 months and 6 months count back from today; "all" is everything', () => {
-    expect(inRange(points, 'all', '2026-12-24')).toHaveLength(4);
-    expect(inRange(points, '3m', '2026-12-24').map((p) => p.localDate)).toEqual(['2026-10-01', '2026-12-20']);
-    expect(inRange(points, '6m', '2026-12-24').map((p) => p.localDate)).toEqual(['2026-09-20', '2026-10-01', '2026-12-20']);
-  });
-  it('a range without workouts is empty', () => {
-    expect(inRange([pt('2026-01-01', 70)], '3m', '2026-12-24')).toEqual([]);
-  });
 });
 
 describe('numbers as shown', () => {
@@ -25,30 +13,10 @@ describe('numbers as shown', () => {
     expect(formatValue('duration', 65)).toBe('1:05');
     expect(formatValue('reps', 18)).toBe('18');
   });
-  it('writes the unit; dumbbells say one hand', () => {
-    expect(unitOf('e1rm', 'per_hand')).toBe('kg, viena ranka');
-    expect(unitOf('e1rm', 'external')).toBe('kg');
-    expect(unitOf('assist', 'assisted')).toBe('kg');
-    expect(unitOf('reps', 'bodyweight')).toBe('pak.');
-  });
   it('shows an unknown as a dash, never 0', () => {
     expect(setText({ weight: 65, reps: 6, rpe: null })).toBe('65 kg × 6');
     expect(setText({ weight: null, reps: 6, rpe: null })).toBe('– × 6');
     expect(setText({ weight: 22.5, reps: null, rpe: 8 })).toBe('22,5 kg × –');
-  });
-});
-
-describe('the heaviest set', () => {
-  const p = {
-    points: [pt('2026-11-02', 78, { heaviest: { weight: 65, reps: 6, rpe: null } }), pt('2026-11-09', 81.7, { heaviest: { weight: 70, reps: 5, rpe: 9 } }), pt('2026-11-16', 70, { heaviest: { weight: 55, reps: 12, rpe: null } })],
-  } as ExerciseProgress;
-  it('is the set with the most weight of all, with its workout', () => {
-    const h = heaviestOf(p)!;
-    expect(h.ref.weight).toBe(70);
-    expect(h.point.localDate).toBe('2026-11-09');
-  });
-  it('is nothing when no workout has one', () => {
-    expect(heaviestOf({ points: [pt('2026-11-02', 40)] } as ExerciseProgress)).toBeNull();
   });
 });
 

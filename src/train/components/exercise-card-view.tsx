@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useRouter } from 'expo-router';
 import { Linking, StyleSheet, View } from 'react-native';
 
 import { cardName, loadCard } from '../data/exercise-card-client';
@@ -11,16 +12,18 @@ import { TrainScreenState as ScreenState } from '@/train/components/train-screen
 import { Btn, Card, Muted, SectionTitle } from './ui';
 import { AlternativesList } from './alternatives-list';
 import { ExerciseMedia } from './exercise-media';
+import { CardioHistory, CardioOverview } from './exercise-cardio';
+import { ExerciseHistory } from './exercise-history';
 import { ExerciseOverviewStats } from './exercise-overview';
 import { figureFor } from '../domain/muscle-figure';
 import { Text } from '@/components/text';
 import { Notice } from '@/components/notice';
 import { SegmentedControl } from '@/components/segmented-control';
 
-type Tab = 'overview' | 'how';
+type Tab = 'overview' | 'history' | 'how';
 
 /**
- * The card of one exercise, in tabs: Apžvalga (the place for the picture or video, muscles, chart, records) and Kaip atlikti (names, steps
+ * The card of one exercise, in tabs: Apžvalga (the place for the picture or video, muscles, chart, records), Istorija (every workout with it) and Kaip atlikti (names, steps
  * with a button for English, equipment, a YouTube search, similar exercises). The tab is kept while the card is open.
  */
 export function ExerciseCardView({ exerciseId, onClose, onOpenOther, extra }: { exerciseId: string; onClose: () => void; onOpenOther: (id: string) => void; extra?: React.ReactNode }) {
@@ -35,7 +38,7 @@ export function ExerciseCardView({ exerciseId, onClose, onOpenOther, extra }: { 
           <Btn label={lt.card.retry} onPress={res.refresh} />
         </View>
       ) : null}
-      {res.data ? <CardBody card={res.data} fromPhone={res.fromPhone || res.refreshFailed} extra={extra} onOpenOther={onOpenOther} /> : null}
+      {res.data ? <CardBody card={res.data} fromPhone={res.fromPhone || res.refreshFailed} extra={extra} onOpenOther={onOpenOther} onClose={onClose} /> : null}
     </View>
   );
 }
@@ -49,7 +52,13 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-function CardBody({ card, fromPhone, extra, onOpenOther }: { card: CardData; fromPhone: boolean; extra?: React.ReactNode; onOpenOther: (id: string) => void }) {
+function CardBody({ card, fromPhone, extra, onOpenOther, onClose }: { card: CardData; fromPhone: boolean; extra?: React.ReactNode; onOpenOther: (id: string) => void; onClose: () => void }) {
+  const router = useRouter();
+  // the card is a window on top of the screen: it closes, then the history opens that workout (or cardio record)
+  const openInHistory = (id: string) => {
+    onClose();
+    router.navigate({ pathname: '/train/istorija', params: { open: id } });
+  };
   const { nameLang } = usePrefs();
   const [english, setEnglish] = useState(false);
   const [tab, setTab] = useState<Tab>('overview');
@@ -70,12 +79,12 @@ function CardBody({ card, fromPhone, extra, onOpenOther }: { card: CardData; fro
         label={lt.card.tabsLabel}
         value={tab}
         onChange={setTab}
-        options={[{ value: 'overview', label: lt.card.tabOverview }, { value: 'how', label: lt.card.tabHow }]}
+        options={[{ value: 'overview', label: lt.card.tabOverview }, { value: 'history', label: lt.card.tabHistory }, { value: 'how', label: lt.card.tabHow }]}
       />
       {tab === 'overview' ? (
         <View style={styles.gap} accessibilityLabel={lt.card.tabOverview}>
           <ExerciseMedia muscles={card.muscles} />
-          <Card label={lt.card.muscles}>
+          {isCardio && card.muscles.length === 0 ? null : <Card label={lt.card.muscles}>
             <SectionTitle>{lt.card.muscles}</SectionTitle>
             {card.muscles.length === 0 ? <Muted>{lt.card.musclesNone}</Muted> : null}
             {main.length > 0 ? <Row label={lt.card.musclesMain} value={muscleText(main)} /> : null}
@@ -89,8 +98,12 @@ function CardBody({ card, fromPhone, extra, onOpenOther }: { card: CardData; fro
                 {figure.hasDeltoid ? <Muted>{lt.card.figureDeltoid}</Muted> : null}
               </>
             ) : null}
-          </Card>
-          {isCardio ? <Muted>{lt.card.stats.cardioSoon}</Muted> : <ExerciseOverviewStats exerciseId={card.id} equipment={card.equipment} />}
+          </Card>}
+          {isCardio ? <CardioOverview exerciseId={card.id} /> : <ExerciseOverviewStats exerciseId={card.id} equipment={card.equipment} name={names.main} />}
+        </View>
+      ) : tab === 'history' ? (
+        <View style={styles.gap} accessibilityLabel={lt.card.tabHistory}>
+          {isCardio ? <CardioHistory exerciseId={card.id} onOpenCardio={openInHistory} /> : <ExerciseHistory exerciseId={card.id} onOpenWorkout={openInHistory} />}
         </View>
       ) : (
         <View style={styles.gap} accessibilityLabel={lt.card.tabHow}>

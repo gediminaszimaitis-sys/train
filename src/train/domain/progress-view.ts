@@ -1,35 +1,11 @@
 /** What the progress screen shows and where the chart's dots go. Pure: no React, no clock (the day is passed in). */
 import { formatDecimal } from './numbers';
-import type { ExerciseProgress, Metric, SessionPoint, SetRef } from './progress';
-
-export type Range = '3m' | '6m' | 'all';
-export const RANGES: Range[] = ['3m', '6m', 'all'];
-const RANGE_DAYS: Record<Exclude<Range, 'all'>, number> = { '3m': 92, '6m': 183 };
+import type { Metric, SessionPoint, SetRef } from './progress';
 
 export const dayNumber = (date: string): number => {
   const [y, m, d] = date.split('-').map(Number);
   return Math.floor(Date.UTC(y, m - 1, d) / 86_400_000);
 };
-
-/** The points from the last 3 or 6 months (counted back from `today`, a Vilnius day), or all of them. */
-export function inRange(points: SessionPoint[], range: Range, today: string): SessionPoint[] {
-  if (range === 'all') return points;
-  const from = dayNumber(today) - RANGE_DAYS[range];
-  return points.filter((p) => dayNumber(p.localDate) >= from);
-}
-
-/** The heaviest counted set of the whole history, and the workout it was in. `null` when the exercise has no such number (time, assisted). */
-export function heaviestOf(p: ExerciseProgress): { ref: SetRef; point: SessionPoint } | null {
-  let top: { ref: SetRef; point: SessionPoint } | null = null;
-  for (const point of p.points) {
-    const h = point.heaviest;
-    if (h && h.weight !== null && (!top || h.weight > (top.ref.weight ?? 0))) top = { ref: h, point };
-  }
-  return top;
-}
-
-export const unitOf = (metric: Metric, loadKind: string): string =>
-  metric === 'reps' ? 'pak.' : metric === 'duration' ? '' : loadKind === 'per_hand' ? 'kg, viena ranka' : 'kg';
 
 /** 78 → "78", 81.7 → "81,7"; a time in seconds → "1:30". */
 export function formatValue(metric: Metric, v: number): string {

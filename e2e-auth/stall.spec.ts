@@ -104,7 +104,7 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
-test('stall: the Progress screen marks the exercise in the list and shows the notice on its page; "Supratau" hides both', async ({ browser }) => {
+test('stall: the Progress screen marks the exercise in the list and shows the notice on its card; "Supratau" hides both', async ({ browser }) => {
   test.setTimeout(90_000);
   const u = await makeUser([80, 78, 79.5, 80]);
   const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
@@ -115,11 +115,12 @@ test('stall: the Progress screen marks the exercise in the list and shows the no
     await expectNotice(page.getByText(lt.stall.rowMark), 'unclear', undefined, 20_000);
     await assertFits(page, 44);
     await openBench(page);
-    await expect(notice(page)).toBeVisible();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(notice(page)).toBeVisible({ timeout: 20_000 }); // on the card's Apžvalga
     await assertFits(page, 44);
     await btn(page, lt.stall.dismissLabel(BENCH_NAME)).click();
     await expect(notice(page)).toHaveCount(0);
-    await btn(page, lt.progress.back).click();
+    await btn(page, lt.card.close).click();
     await expect(page.getByText(lt.stall.rowMark)).toHaveCount(0);
   } finally {
     await context.close();

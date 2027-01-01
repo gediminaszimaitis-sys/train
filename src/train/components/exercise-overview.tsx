@@ -7,12 +7,14 @@ import { Text } from '@/components/text';
 import { TrainScreenState as ScreenState } from '@/train/components/train-screen-state';
 
 import { useProgress } from '../data/use-progress';
+import { useStalls } from '../data/use-stalls';
 import { CARD_RANGES, chartKindsOf, exerciseStats, inCardRange, type CardRange, type ChartKind, type ExerciseStats, type Rec } from '../domain/exercise-stats';
 import { formatDecimal } from '../domain/numbers';
 import { formatValue, setText } from '../domain/progress-view';
 import { localDateOf } from '../domain/vilnius-time';
 import { trainLt as lt } from '../i18n/lt';
 import { ProgressChart } from './progress-chart';
+import { StallNotice } from './stall-notice';
 import { Btn, Card, Chip, Muted, SectionTitle } from './ui';
 
 const L = lt.card.stats;
@@ -33,8 +35,9 @@ function RecordRow({ label, value, note }: { label: string; value: string; note:
 }
 
 /** The chart, the records and the "reps → best weight" table of one exercise, from the phone's copy of the workouts when there is no connection. */
-export function ExerciseOverviewStats({ exerciseId, equipment }: { exerciseId: string; equipment: string | null }) {
+export function ExerciseOverviewStats({ exerciseId, equipment, name }: { exerciseId: string; equipment: string | null; name: string }) {
   const res = useProgress();
+  const stall = useStalls(localDateOf(new Date().toISOString()), { recentOnly: true }).get(exerciseId);
   const stats = useMemo(() => (res.workouts ? exerciseStats(res.workouts, exerciseId) : null), [res.workouts, exerciseId]);
   if (res.phase === 'loading' && !res.workouts) return <ScreenState kind="loading" />;
   if (!res.workouts) {
@@ -50,6 +53,7 @@ export function ExerciseOverviewStats({ exerciseId, equipment }: { exerciseId: s
     <View style={styles.gap} testID="exercise-stats">
       <SectionTitle>{L.title}</SectionTitle>
       {stale ? <Muted>{L.fromPhone}</Muted> : null}
+      {stall ? <StallNotice stall={stall} name={name} /> : null}
       {stats ? <StatsBody stats={stats} equipment={equipment} /> : <Muted>{L.neverDone}</Muted>}
     </View>
   );
