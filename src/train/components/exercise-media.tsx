@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { ExerciseVideo } from '@/platform/exercise-video';
 import { isOnline } from '@/platform/network';
 import { useReducedMotion } from '@/platform/reduced-motion';
-import { useThemeName } from '@/theme/theme-override';
+import { useThemeName } from '@/train/theme/use-theme-name';
 import type { MuscleInput } from '../domain/muscle-figure';
 import { mediaMode, videoUrl } from '../domain/exercise-video';
 import { trainLt as lt } from '../i18n/lt';

@@ -4,9 +4,13 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "train",
   "compatibility_date": "2026-12-01",
+  // Only /media/* goes through the Worker (worker/index.js: 404 for a missing file, Range/206 for video); everything else is plain static assets.
+  "main": "worker/index.js",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/media/*"]
   },
   "workers_dev": true,
   "preview_urls": false
