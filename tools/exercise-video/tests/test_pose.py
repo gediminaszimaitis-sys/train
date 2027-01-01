@@ -159,7 +159,7 @@ class LatPulldown(unittest.TestCase):
                 self.assertTrue(75 < solver.angle_deg(top.joints['hip_' + side], top.joints['kn_' + side], top.joints['an_' + side]) < 110)
                 self.assertAlmostEqual(top.joints['an_' + side][2], sv.ankle_z, places=6)
                 self.assertAlmostEqual(top.joints['wr_' + side][1], top.bar[1], places=6)
-            self.assertTrue(25 <= sv.lean <= 35)  # the catalogue text: about 30 degrees
+            self.assertTrue(15 <= sv.lean <= 20)  # owner guidance: about 15-20 degrees
 
 
 class LegPress(unittest.TestCase):

@@ -1,6 +1,6 @@
 # Lat Pulldown (Cable): judesio šaltiniai ir skaičiai
 
-Aprašas: `data/train/video/lat-pulldown-cable.json`. **Patikrinta savininko – ne** (`checked_by_owner: false`). Oficialus video palyginimui (`reference_url`): **dar neįrašytas**. Raumenys (katalogas): nugara (pagrindinis), bicepsas (pagalbinis).
+Aprašas: `data/train/video/lat-pulldown-cable.json`. **Patikrinta savininko – ne** (`checked_by_owner: false`). Oficialus video palyginimui (`reference_url`): https://www.canr.msu.edu/videos/lat-pulldown (MSU Extension; neatidariau). Raumenys (katalogas): nugara (pagrindinis), bicepsas (pagalbinis).
 
 ## Technikos tekstas (katalogas, Unlicense)
 
@@ -8,7 +8,7 @@ Aprašas: `data/train/video/lat-pulldown-cable.json`. **Patikrinta savininko –
 
 1. Atsisėsti prie traukos treniruoklio su plačia rankena prie viršutinio skriemulio; **keliai po pagalvėlėmis**.
 2. Paimti rankeną **delnais į priekį**; platus griebimas: rankos **platesnės už pečius**.
-3. Rankos ištiestos priekyje; **liemuo atlošiamas apie 30°**, apatinė nugaros dalis įlenkta, krūtinė pastumta į priekį. Tai pradinė padėtis.
+3. Rankos ištiestos priekyje; **liemuo atlošiamas apie 30°** (katalogo tekstas; mes rodome mažiau, žr. žemiau), apatinė nugaros dalis įlenkta, krūtinė pastumta į priekį. Tai pradinė padėtis.
 4. Iškvepiant nuleisti rankeną, **kol ji paliečia viršutinę krūtinę**, traukiant pečius ir žastus žemyn ir atgal. **Viršutinė kūno dalis nejuda**, juda tik rankos; dilbiai tik laiko.
 5. **Sekundę** palaikyti apačioje, lėtai grąžinti į pradžią, kol rankos visiškai ištiestos ir nugaros raumenys ištempti.
 
@@ -16,7 +16,7 @@ Aprašas: `data/train/video/lat-pulldown-cable.json`. **Patikrinta savininko –
 
 | Skaičius | Reikšmė | Šaltinis |
 |---|---|---|
-| liemuo atloštas 30° | „apie 30 laipsnių“ | **tekstas** |
+| liemuo atloštas ~17° (15–20°), be juosmens išlenkimo | savininko nurodymas 2027-01-01: didelis atlošimas perkelia darbą į vidurinę trapeciją; **nukrypstame nuo katalogo „apie 30°“** | **tekstas** (savininko pateiktas; šaltinio nuorodos neatidariau) |
 | liemuo nejuda per pakartojimą | „viršutinė kūno dalis nejuda“ | **tekstas** |
 | delnai į priekį, gniaužtas 85 cm (platesnis už pečius) | „platus griebimas“; skaičius tekste nenurodytas | tekstas + mano sprendimas (85 cm) |
 | rankena liečia viršutinę krūtinę (raktikaulio aukštyje, 3 cm po peties sąnariu) | „paliečia viršutinę krūtinę“ | **tekstas** (aukštis – mano sprendimas) |

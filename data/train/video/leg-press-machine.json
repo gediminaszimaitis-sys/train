@@ -3,7 +3,7 @@
   "slug": "leg-press-machine",
   "solver": "leg_press",
   "equipment_model": "leg_press",
-  "reference_url": "",
+  "reference_url": "https://www.nasm.org/resource-center/exercise-library/leg-press",
   "extra_references": [],
   "checked_by_owner": false,
   "fps": 24,

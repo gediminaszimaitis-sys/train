@@ -3,7 +3,7 @@
   "slug": "lat-pulldown-cable",
   "solver": "lat_pulldown",
   "equipment_model": "lat_pulldown",
-  "reference_url": "",
+  "reference_url": "https://www.canr.msu.edu/videos/lat-pulldown",
   "extra_references": [],
   "checked_by_owner": false,
   "fps": 24,
@@ -19,7 +19,7 @@
   },
   "hands": { "forearm_twist_deg": 90, "finger_curl_deg": 60 },
   "params": {
-    "lean_back_deg": { "value": 30, "source": "text", "note": "Catalogue text: \"bring your torso back around 30 degrees or so\"; the upper torso then stays still." },
+    "lean_back_deg": { "value": 17, "source": "text", "note": "Owner guidance 2027-01-01: lean back about 15-20 degrees, no arching of the lower back (a bigger lean moves work to the middle trapezius). Replaces the catalogue text \"around 30 degrees\". The upper torso stays still." },
     "grip_width_m": { "value": 0.85, "source": "text", "note": "Wide grip: hands wider than the shoulders (the text gives no number; 85 cm is my choice). Palms face forward." },
     "hand_above_wrist_m": { "value": 0.055, "source": "decision", "note": "The bar lies in the palm, a little above the wrist." },
     "bar_y_top_m": { "value": -0.1, "source": "decision", "note": "At the top the hands are above and a little in front of the shoulders." },

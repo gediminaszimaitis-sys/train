@@ -1,6 +1,6 @@
 # Leg Press (Machine): judesio šaltiniai ir skaičiai
 
-Aprašas: `data/train/video/leg-press-machine.json`. **Patikrinta savininko – ne** (`checked_by_owner: false`). Oficialus video palyginimui (`reference_url`): **dar neįrašytas**. Raumenys (katalogas): keturgalvis (pagrindinis), sėdmenys (pagalbinis).
+Aprašas: `data/train/video/leg-press-machine.json`. **Patikrinta savininko – ne** (`checked_by_owner: false`). Oficialus video palyginimui (`reference_url`): https://www.nasm.org/resource-center/exercise-library/leg-press (NASM; neatidariau). Raumenys (katalogas): keturgalvis (pagrindinis), sėdmenys (pagalbinis).
 
 ## Technikos tekstas (katalogas, Unlicense)
 
@@ -23,7 +23,9 @@ Aprašas: `data/train/video/leg-press-machine.json`. **Patikrinta savininko – 
 | leidimas 1,4 s, kėlimas 1,0 s, pauzės 0,2 s ir 0,4 s | „lėtai leisti“ | mano sprendimas |
 | rankos ant šoninių rankenų prie klubų | bendra padėtis | mano sprendimas |
 
-**Supaprastinimai:** figūra nejuda nuo atlošo (realiai klubai šiek tiek kyla apačioje); stumiama „daugiausia kulnais“ nerodoma (pėdos plokščios). Įranga (supaprastinta): pasvirusi sėdynė su atlošu, bėgeliai, platforma, rankenos.
+**Klubai lieka ant sėdynės (teisinga technika):** kilstelėjimas nuo sėdynės apačioje yra klaida, todėl jo nerodome (savininko nurodymas).
+
+**Supaprastinimai:** stumiama „daugiausia kulnais“ nerodoma (pėdos plokščios). Įranga (supaprastinta): pasvirusi sėdynė su atlošu, bėgeliai, platforma, rankenos.
 
 ## Palyginimas
 
