@@ -109,6 +109,76 @@ class Bench(unittest.TestCase):
             np.testing.assert_allclose(a.joints[k], b.joints[k], atol=1e-9)
 
 
+def all_specs():
+    d = os.path.join(HERE, '..', '..', '..', 'data', 'train', 'video')
+    out = {}
+    for f in sorted(os.listdir(d)):
+        if f.endswith('.json'):
+            with open(os.path.join(d, f), encoding='utf-8') as fh:
+                out[f[:-5]] = json.load(fh)
+    return out
+
+
+class EveryExercise(unittest.TestCase):
+    def test_loops_are_exact_and_bones_keep_their_length(self):
+        for slug, spec in all_specs().items():
+            n = int(round(spec['fps'] * sum(p['s'] for p in spec['phases'])))
+            for rg in figures():
+                sv = solver.make_solver(rg, spec)
+                a, b = sv.frame(0.0), sv.frame(n / spec['fps'])
+                for k in a.joints:
+                    np.testing.assert_allclose(a.joints[k], b.joints[k], atol=1e-9, err_msg=f'{slug} {k}')
+                for i in range(0, n, 3):
+                    j = sv.frame(i / spec['fps']).joints
+                    for side in 'lr':
+                        for a_, b_, ln in (('sh', 'el', sv.arm[0]), ('el', 'wr', sv.arm[1]), ('hip', 'kn', sv.leg[0]), ('kn', 'an', sv.leg[1])):
+                            self.assertAlmostEqual(np.linalg.norm(j[f'{b_}_{side}'] - j[f'{a_}_{side}']), ln, places=5, msg=f'{slug} frame {i}')
+
+    def test_the_muscles_of_every_exercise_are_in_the_catalogue_and_on_the_figure(self):
+        import csv
+        with open(os.path.join(HERE, '..', '..', '..', 'data', 'train', 'pratimai.csv'), encoding='utf-8') as fh:
+            rows = {r['hevy_name']: r for r in csv.DictReader(fh)}
+        for slug, spec in all_specs().items():
+            self.assertIn(spec['exercise'], rows)
+            for m in [rows[spec['exercise']]['primary']] + [x for x in rows[spec['exercise']]['secondary'].split('|') if x]:
+                self.assertIn(m, muscles.MUSCLES)
+
+
+class LatPulldown(unittest.TestCase):
+    def test_bar_path_and_posture(self):
+        spec = all_specs()['lat-pulldown-cable']
+        for rg in figures():
+            sv = solver.make_solver(rg, spec)
+            top, bot = sv.frame(0.0), sv.frame(spec['phases'][0]['s'] + 0.1)
+            self.assertGreater(top.bar[2] - bot.bar[2], 0.3)            # the bar comes down a real distance
+            near = sv.body & (np.abs(sv.verts_w[:, 2] - bot.bar[2]) < 0.05) & (np.abs(sv.verts_w[:, 0]) < 0.2)
+            self.assertLess(bot.bar[1], sv.verts_w[near][:, 1].min())  # and stops in front of the chest, not inside it
+            for side in 'lr':
+                self.assertGreater(solver.angle_deg(top.joints['sh_' + side], top.joints['el_' + side], top.joints['wr_' + side]), 150)
+                self.assertTrue(50 < solver.angle_deg(bot.joints['sh_' + side], bot.joints['el_' + side], bot.joints['wr_' + side]) < 120)
+                self.assertTrue(75 < solver.angle_deg(top.joints['hip_' + side], top.joints['kn_' + side], top.joints['an_' + side]) < 110)
+                self.assertAlmostEqual(top.joints['an_' + side][2], sv.ankle_z, places=6)
+                self.assertAlmostEqual(top.joints['wr_' + side][1], top.bar[1], places=6)
+            self.assertTrue(15 <= sv.lean <= 20)  # owner guidance: about 15-20 degrees
+
+
+class LegPress(unittest.TestCase):
+    def test_feet_stay_flat_on_the_sled_and_knees_bend_about_90_degrees(self):
+        spec = all_specs()['leg-press-machine']
+        for rg in figures():
+            sv = solver.make_solver(rg, spec)
+            top, bot = sv.frame(0.0), sv.frame(spec['phases'][0]['s'] + 0.1)
+            for side in 'lr':
+                k = lambda fr: solver.angle_deg(fr.joints['hip_' + side], fr.joints['kn_' + side], fr.joints['an_' + side])
+                self.assertGreater(k(top), 150)
+                self.assertTrue(85 <= k(bot) <= 95, k(bot))
+                for fr in (top, bot):  # the sole stays at the same distance from the platform plane along the slope
+                    self.assertAlmostEqual(np.dot(fr.bar - fr.joints['an_' + side], sv.u), sv.spec['params']['sole_gap_m']['value'], places=6)
+            self.assertGreater(np.dot(top.bar - bot.bar, sv.u), 0.2)  # the sled travels
+            # the catalogue text: at the start the torso and the legs make a 90 degree angle
+            self.assertAlmostEqual(solver.angle_deg(top.joints['neck'], top.joints['hip_l'], top.joints['an_l']), 90, delta=8)
+
+
 class Muscles(unittest.TestCase):
     def test_weights_are_in_range_and_every_muscle_is_somewhere(self):
         for rg in figures():

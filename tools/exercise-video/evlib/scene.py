@@ -163,35 +163,136 @@ def cylinder(name, centre, axis, radius, length, material, segs=32):
     return o
 
 
-def bench_equipment(theme, bench_top=0.45, bar=None):
-    """A flat bench, two uprights and a barbell with plates. Returns the bar object (moved by the caller)."""
-    frame_m = _material('frame', (0.24, 0.25, 0.26), rough=0.5, metallic=0.2)
-    pad_m = _material('pad', (0.16, 0.17, 0.18), rough=0.8)
-    steel = _material('steel', (0.72, 0.74, 0.76), rough=0.3, metallic=0.9)
-    plate_m = _material('plate', (0.12, 0.12, 0.13), rough=0.6)
-    box('pad', (0, -0.15, bench_top - 0.045), (0.30, 1.40, 0.09), pad_m)
-    box('beam', (0, -0.15, bench_top - 0.16), (0.07, 1.10, 0.07), frame_m)
-    for y in (-0.62, 0.32):
-        box(f'foot_{y}', (0, y, 0.025), (0.62, 0.06, 0.05), frame_m)
-        box(f'leg_{y}', (0, y, 0.15), (0.06, 0.06, 0.25), frame_m)
-    for x in (-0.58, 0.58):
-        box(f'upright_{x}', (x, 0.5, 0.65), (0.06, 0.06, 1.3), frame_m)
-        box(f'upfoot_{x}', (x, 0.5, 0.025), (0.08, 0.6, 0.05), frame_m)
-        box(f'hook_{x}', (x, 0.42, 1.05), (0.05, 0.16, 0.03), frame_m)
-    r = 0.014
-    bar_obj = bpy.data.objects.new('bar', None)  # an empty: the parts below are placed in world-aligned coordinates around it
-    bpy.context.collection.objects.link(bar_obj)
+class Rod:
+    """A thin cylinder between two points that can be moved every frame (cables, rails)."""
 
-    def part(name, x, radius, length, material, segs=32):
-        o = cylinder(name, (0, 0, 0), (1, 0, 0), radius, length, material, segs)
-        o.parent = bar_obj
-        o.location = Vector((x, 0, 0))
+    def __init__(self, name, radius, material):
+        self.obj = cylinder(name, (0, 0, 0), (0, 0, 1), radius, 1.0, material, segs=12)
 
-    part('shaft', 0, r, 2.2, steel)
-    for sg in (-1, 1):
-        part(f'sleeve_{sg}', sg * 0.78, 0.025, 0.4, steel)
-        part(f'plate_{sg}', sg * 0.62, 0.14, 0.03, plate_m, 48)  # small plates, so that they do not hide the arms in a side view
-    return bar_obj
+    def set(self, a, b):
+        a, b = Vector(a), Vector(b)
+        d = b - a
+        self.obj.location = (a + b) / 2
+        self.obj.rotation_mode = 'QUATERNION'
+        self.obj.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(d.normalized())
+        self.obj.scale = (1, 1, d.length)
+
+
+def _mats():
+    return {
+        'frame': _material('frame', (0.24, 0.25, 0.26), rough=0.5, metallic=0.2),
+        'pad': _material('pad', (0.16, 0.17, 0.18), rough=0.8),
+        'steel': _material('steel', (0.72, 0.74, 0.76), rough=0.3, metallic=0.9),
+        'plate': _material('plate', (0.12, 0.12, 0.13), rough=0.6),
+        'cable': _material('cable', (0.08, 0.08, 0.09), rough=0.5),
+    }
+
+
+class BenchEquip:
+    """A flat bench, two uprights and a barbell with small plates."""
+
+    def __init__(self, sv, bench_top=0.45):
+        m = _mats()
+        frame_m, pad_m, steel, plate_m = m['frame'], m['pad'], m['steel'], m['plate']
+        box('pad', (0, -0.15, bench_top - 0.045), (0.30, 1.40, 0.09), pad_m)
+        box('beam', (0, -0.15, bench_top - 0.16), (0.07, 1.10, 0.07), frame_m)
+        for y in (-0.62, 0.32):
+            box(f'foot_{y}', (0, y, 0.025), (0.62, 0.06, 0.05), frame_m)
+            box(f'leg_{y}', (0, y, 0.15), (0.06, 0.06, 0.25), frame_m)
+        for x in (-0.58, 0.58):
+            box(f'upright_{x}', (x, 0.5, 0.65), (0.06, 0.06, 1.3), frame_m)
+            box(f'upfoot_{x}', (x, 0.5, 0.025), (0.08, 0.6, 0.05), frame_m)
+            box(f'hook_{x}', (x, 0.42, 1.05), (0.05, 0.16, 0.03), frame_m)
+        self.bar = bpy.data.objects.new('bar', None)  # an empty: the parts are placed around it in world-aligned coordinates
+        bpy.context.collection.objects.link(self.bar)
+
+        def part(name, x, radius, length, material, segs=32):
+            o = cylinder(name, (0, 0, 0), (1, 0, 0), radius, length, material, segs)
+            o.parent = self.bar
+            o.location = Vector((x, 0, 0))
+
+        part('shaft', 0, 0.014, 2.2, steel)
+        for sg in (-1, 1):
+            part(f'sleeve_{sg}', sg * 0.78, 0.025, 0.4, steel)
+            part(f'plate_{sg}', sg * 0.62, 0.14, 0.03, plate_m, 48)  # small plates, so that they do not hide the arms in a side view
+
+    def update(self, fr):
+        self.bar.location = fr.bar.tolist()
+
+
+class LatPulldownEquip:
+    """A seat with thigh pads, a tower with a weight stack in front, an overhead pulley and a wide bar on a cable."""
+
+    def __init__(self, sv):
+        m = _mats()
+        self.sv = sv
+        hip, f0 = sv.J['hip_l'], sv.frame(0.0)
+        top = sv.seat_top
+        box('seat', (0, hip[1], top - 0.04), (0.38, 0.42, 0.08), m['pad'])
+        box('seat_post', (0, hip[1], top / 2 - 0.04), (0.08, 0.08, top - 0.08), m['frame'])
+        ty = float(sv.pulley[1]) - 1.05  # the tower stands in front of the user
+        box('base', (0, (hip[1] + ty) / 2, 0.025), (0.7, abs(hip[1] - ty) + 0.5, 0.05), m['frame'])
+        for x in (-0.22, 0.22):
+            box(f'tower_{x}', (x, ty, 1.12), (0.06, 0.08, 2.25), m['frame'])
+        box('stack', (0, ty - 0.14, 0.7), (0.4, 0.22, 1.3), m['plate'])
+        box('beam', (0, (ty + sv.pulley[1]) / 2, 2.22), (0.08, abs(ty - sv.pulley[1]) + 0.1, 0.07), m['frame'])
+        p = cylinder('pulley', tuple(sv.pulley), (1, 0, 0), 0.075, 0.04, m['steel'], 40)
+        p.location = Vector(sv.pulley.tolist())
+        # thigh pads: a bar across the thighs, held by an arm from the side
+        kz = f0.joints['kn_l'][2] + 0.105
+        ky = f0.joints['kn_l'][1] + 0.08
+        cylinder('thigh_pad', (0, ky, kz), (1, 0, 0), 0.05, 0.5, m['pad'])
+        for x in (-0.27, 0.27):
+            box(f'pad_arm_{x}', (x, ky, kz / 2 + 0.05), (0.04, 0.05, kz - 0.1), m['frame'])
+        self.bar = cylinder('bar', (0, 0, 0), (1, 0, 0), 0.015, 1.12, m['steel'])
+        self.cables = [Rod(f'cable_{i}', 0.006, m['cable']) for i in range(3)]
+        self.ends = [Rod(f'end_{i}', 0.015, m['steel']) for i in (-1, 1)]
+
+    def update(self, fr):
+        bar = fr.bar
+        self.bar.location = bar.tolist()
+        junction = bar + np.array([0.0, 0.0, 0.42])
+        for rod, sg in zip(self.cables[:2], (-1, 1)):
+            rod.set(bar + np.array([sg * 0.5, 0, 0]), junction)
+        self.cables[2].set(junction, self.sv.pulley)
+        for rod, sg in zip(self.ends, (-1, 1)):
+            rod.set(bar + np.array([sg * 0.56, 0, 0]), bar + np.array([sg * 0.5, 0, -0.07]))
+
+
+class LegPressEquip:
+    """A reclined seat and back pad, rails up a slope and a platform on a sled; handles beside the hips."""
+
+    def __init__(self, sv):
+        m = _mats()
+        self.sv, u = sv, sv.u
+        rot, shift = sv.rot, sv.shift
+        hipm = (sv.J['hip_l'] + sv.J['hip_r']) / 2.0
+        top = sv.seat_top
+        box('seat', (0, hipm[1] + 0.02, top - 0.04), (0.42, 0.40, 0.08), m['pad'])
+        back = box('back_pad', (0, 0, 0), (0.42, 0.09, 0.8), m['pad'])
+        rest_c = np.array([0.0, 0.135, float(sv.rest['pelvis'][2]) + 0.3])
+        back.location = Vector((rot @ rest_c + shift).tolist())
+        back.rotation_mode = 'QUATERNION'
+        back.rotation_quaternion = Matrix(rot.tolist()).to_quaternion()
+        perp = np.array([0.0, -u[2], u[1]])  # at right angles to the slope, pointing down and forward (under the sled)
+        mid = sv.frame(0.5 * sum(p['s'] for p in sv.spec['phases'])).bar
+        for x in (-0.36, 0.36):
+            start = np.array([x, *(mid[1:] + perp[1:] * 0.3)]) - u * 0.9
+            end = start + u * 1.9
+            Rod(f'rail_{x}', 0.03, m['frame']).set(start, end)
+            box(f'handle_{x}', (x * 0.95, hipm[1] - 0.02, hipm[2] + 0.13), (0.04, 0.22, 0.04), m['frame'])
+            box(f'side_{x}', (x * 1.02, hipm[1], top / 2), (0.05, 0.5, top), m['frame'])
+        box('base', (0, hipm[1] - 0.45, 0.025), (0.95, 1.9, 0.05), m['frame'])
+        self.platform = box('platform', (0, 0, 0), (0.62, 0.5, 0.05), m['steel'])
+        self.platform.rotation_mode = 'QUATERNION'
+        self.platform.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(Vector(u.tolist()))
+
+    def update(self, fr):
+        self.platform.location = fr.bar.tolist()
+
+
+def equipment(model, sv):
+    return {'bench_barbell': BenchEquip, 'lat_pulldown': LatPulldownEquip, 'leg_press': LegPressEquip}[model](sv)
 
 
 def stage(theme, cam_spec, size, samples):

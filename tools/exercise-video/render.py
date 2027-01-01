@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Renders still frames (or a whole loop) of an exercise spec with one of the two figures.
 
-  python render.py --spec ../../data/train/video/bench-press-barbell.json --figures a,b --themes light,dark --views side,front \
+  python render.py --spec ../../data/train/video/bench-press-barbell.json --figures a,b --themes light,dark --views side,angle \
                    --frames start,bottom --out /tmp/out
 
 `--frames all` writes every frame of the loop (frame_000.png ...). Figure `a` is our mannequin, `b` the MakeHuman body
@@ -49,7 +49,7 @@ def main():
     for f in a.figures.split(','):
         rigs[f] = rigmod.make_mannequin() if f == 'a' else rigmod.load_makehuman(a.makehuman)
     total = sum(p['s'] for p in spec['phases'])
-    t_of = {'start': 0.0, 'bottom': spec['phases'][0]['s'] + spec['phases'][1]['s'] * 0.5}
+    t_of = {'start': 0.0, 'bottom': spec['phases'][0]['s'] + spec['phases'][1]['s'] * 0.5}  # start = first frame, bottom = the turning point of the loop
     for f, rg in rigs.items():
         weights = muscles.smooth(muscles.muscle_weights(rg.verts, rg.parts, rg.joints), rg.faces)
         for th in a.themes.split(','):
@@ -58,15 +58,15 @@ def main():
             for view in a.views.split(','):
                 scene.reset()
                 arm, _ = scene.build_figure(rg, cols)
-                bar = scene.bench_equipment(T)
+                sv = solver.make_solver(rg, spec)
+                eq = scene.equipment(spec['equipment_model'], sv)
                 scene.stage(T, spec['cameras'][view], a.size, a.samples)
-                sv = solver.BenchSolver(rg, spec)
                 times = ([i / spec['fps'] for i in range(int(round(spec['fps'] * total)))] if a.frames == 'all' else [t_of[k] for k in a.frames.split(',')])
                 names = ([f'frame_{i:03d}' for i in range(len(times))] if a.frames == 'all' else a.frames.split(','))
                 for t, nm in zip(times, names):
                     fr = sv.frame(t)
                     scene.pose_figure(arm, rg, fr, spec.get('hands'))
-                    bar.location = fr.bar.tolist()
+                    eq.update(fr)
                     raw = os.path.join(a.out, f'_raw_{f}_{view}_{th}_{nm}.png')
                     scene.render_png(raw)
                     im = Image.open(raw).convert('RGBA')

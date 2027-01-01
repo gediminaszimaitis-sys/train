@@ -38,7 +38,7 @@ for (const file of readdirSync(DIR).filter((f) => f.endsWith('.json')).sort()) {
     if (total < 2 || total > 4) bad(`one repetition lasts ${total.toFixed(2)} s; it must be 2 to 4 s`);
     if (Math.abs(total * spec.fps - Math.round(total * spec.fps)) > 1e-6) bad('the loop length must be a whole number of frames');
   }
-  for (const cam of ['side', 'front']) if (!spec.cameras?.[cam]) bad(`camera "${cam}" is missing`);
+  for (const cam of ['side', 'angle']) if (!spec.cameras?.[cam]) bad(`camera "${cam}" is missing`);
   for (const [name, p] of Object.entries(spec.params ?? {})) {
     if (p.value === undefined || !SOURCES.includes(p.source) || typeof p.note !== 'string' || !p.note) bad(`param ${name} needs value, source (${SOURCES.join('/')}) and note`);
   }
