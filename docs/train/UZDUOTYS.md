@@ -144,8 +144,8 @@ Abu praėjo perleidus tik nepraėjusį CI darbą; kodo dėl jų nekeista, laiko 
 
 ### [~] TR-1.10 Pratimo kortelė su skirtukais (K7, T1; savininko planas patvirtintas 2026-12-31)
 _Planas: `TR-1.10-PLANAS.md`. Savininko sprendimai: drop serijos į treniruotės tonažą taip, į 1RM ir rekordinį svorį ne; assisted – tik mažiausia pagalba ir daugiausia pakartojimų; laikotarpiai 3 mėn. / metai / viskas; kardio rodikliai, tempo rekordas tik nuo 1 km; Pažangos `Detail` ekranas dingsta (paspaudimas atidaro kortelę, testai perkeliami); „vertimas nepatikrintas“ lieka kaip dabar (`CardText.review = 'machine'`), migracijos nereikia; video – atskira užduotis TR-1.11, čia tik `ExerciseMedia` vieta su raumenų schema._
-- **PR 1 (kodas ir testai baigti, laukia savininko patvirtinimo):** skaičiavimai `src/train/domain/exercise-stats.ts` ir `cardio-stats.ts`, duomenys (treniruotės pavadinimas progreso skaitymui, `loadCardioRecords`), vienetiniai testai ir DB testas; ekranų nekeičia; planas ir dokumentai.
-- **PR 2:** kortelė su skirtukais, „Apžvalga“ (media vieta, raumenys, grafikas, rekordai, lentelė) ir „Kaip atlikti“, būsenos, 360 px abi temos.
+- **PR 1 (sujungta #70, main patikros žalios):** skaičiavimai `src/train/domain/exercise-stats.ts` ir `cardio-stats.ts`, duomenys (treniruotės pavadinimas progreso skaitymui, `loadCardioRecords`), vienetiniai testai ir DB testas; ekranų nekeičia; planas ir dokumentai.
+- **PR 2 (kodas ir testai baigti, laukia peržiūros):** kortelė su dviem skirtukais (Apžvalga ir Kaip atlikti; trečias, Istorija, – PR 3): `ExerciseMedia` vieta su raumenų schema, raumenys, grafikas su rodikliu ir laikotarpiu, rekordai, lentelė „pakartojimai → svoris“, būsenos (tuščia, krovimasis, klaida su bandymu iš naujo, be ryšio), 360 px abi temos. Kardio kortelėje skaičių dar nėra (PR 3).
 - **PR 3:** „Istorija“, kardio rodikliai, Pažangos sąrašas atidaro kortelę, `Detail` ištrinamas, `progress-screen` ir `stall` e2e perkeliami.
 - **Baigta, kai:** savininkas telefone mato kortelę su skirtukais, rekordai sutampa su ranka suskaičiuotais, o iš Pažangos atsidaro ta pati kortelė.
 

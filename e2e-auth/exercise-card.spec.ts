@@ -57,6 +57,7 @@ async function openPicker(page: Page) {
   await page.getByRole('button', { name: lt.live.addExercise, exact: true }).click();
   await expect(page.getByLabel(lt.workout.pickerSearch, { exact: true })).toBeVisible({ timeout: 30_000 });
 }
+const openHow = (page: Page) => page.getByRole('dialog').getByRole('tab', { name: lt.card.tabHow, exact: true }).click();
 const openCardOf = async (page: Page, query: string, name: string) => {
   await page.getByLabel(lt.workout.pickerSearch, { exact: true }).fill(query);
   await page.getByRole('button', { name: lt.card.openLabel(name), exact: true }).first().click();
@@ -74,8 +75,9 @@ test('the list starts with what was done (latest first), and the card shows step
   await openCardOf(page, 'Bench Press (Barbell)', 'Bench Press (Barbell)');
   const card = page.getByRole('dialog');
   await expect(card.getByRole('heading', { name: 'Bench Press (Barbell)' })).toBeVisible();
+  await expect(card.getByText('Krūtinė').first()).toBeVisible(); // the overview: muscles
+  await card.getByRole('tab', { name: lt.card.tabHow, exact: true }).click(); // TR-1.10: the steps are in the second tab
   await expect(card.getByText(/Įranga: Štanga/)).toBeVisible();
-  await expect(card.getByText('Krūtinė').first()).toBeVisible();
   await expect(card.getByText(/^1\. /)).toBeVisible();
   await expect(card.getByText(lt.card.stepsMachine)).toBeVisible();
   const lithuanian = await card.getByText(/^1\. /).textContent();
@@ -100,6 +102,7 @@ test('an exercise from the text parts shows its Lithuanian steps (marked as unre
   await page.setViewportSize({ width: 360, height: 740 });
   await openPicker(page);
   await openCardOf(page, 'Alternate Hammer Curl', 'Alternate Hammer Curl');
+  await openHow(page);
   const card = page.getByRole('dialog');
   await expect(card.getByText(`1. ${steps[0]}`)).toBeVisible();
   await expect(card.getByText(`${steps.length}. ${steps.at(-1)}`)).toBeVisible();
@@ -114,9 +117,11 @@ test('a borrowed description says where it is from; a missing one says so', asyn
   await page.setViewportSize({ width: 360, height: 740 });
   await openPicker(page);
   await openCardOf(page, 'Pull Up (Assisted)', 'Pull Up (Assisted)');
+  await openHow(page);
   await expect(page.getByRole('dialog').getByText(lt.card.stepsBorrowed('Band Assisted Pull-Up'))).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: lt.card.close, exact: true }).click();
   await openCardOf(page, 'Dead Hang', 'Dead Hang');
+  await openHow(page);
   await expect(page.getByRole('dialog').getByText(lt.card.stepsNone)).toBeVisible();
 });
 
@@ -124,16 +129,19 @@ test('a card of an exercise that was done opens without a connection; so does on
   await page.setViewportSize({ width: 360, height: 740 });
   await openPicker(page);
   await openCardOf(page, 'Bench Press (Barbell)', 'Bench Press (Barbell)');
+  await openHow(page);
   await expect(page.getByRole('dialog').getByText(/^1\. /)).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: lt.card.close, exact: true }).click();
   // the history was read at sign-in, which also kept the cards of the exercises that were done
   await page.waitForTimeout(1500);
   await context.setOffline(true);
   await openCardOf(page, 'Bench Press (Barbell)', 'Bench Press (Barbell)');
+  await openHow(page);
   await expect(page.getByRole('dialog').getByText(/^1\. /)).toBeVisible();
   await expect(page.getByRole('dialog').getByText(lt.card.fromPhone)).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: lt.card.close, exact: true }).click();
   await openCardOf(page, 'Squat (Barbell)', 'Squat (Barbell)');
+  await openHow(page);
   await expect(page.getByRole('dialog').getByText(/^1\. /)).toBeVisible();
   await context.setOffline(false);
 });
@@ -162,6 +170,7 @@ test('alternatives: the card lists up to five with a reason; opening one shows i
   await openPicker(page);
   await openCardOf(page, 'Bench Press (Barbell)', 'Bench Press (Barbell)');
   const card = page.getByRole('dialog');
+  await card.getByRole('tab', { name: lt.card.tabHow, exact: true }).click();
   await expect(card.getByText(lt.alt.title, { exact: true })).toBeVisible();
   const picks = card.getByRole('button', { name: /^Pratimo kortelė: / });
   await expect(picks.first()).toBeVisible({ timeout: 15_000 });

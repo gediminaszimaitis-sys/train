@@ -531,3 +531,12 @@ Rezultatas: visi 12 failų praeina (94 + 14 testų), jautriausi pakartoti su apk
 - **Bendri failai:** `progress-view.ts` – `dayNumber` eksportuotas (be kitų pakeitimų).
 - **Testai:** `exercise-stats`, `cardio-stats`, `progress` (pavadinimas), `scripts/test-db-cardio.mjs` (kortelė skaito tik savo, ne ištrintą, reikiamus stulpelius).
 
+### TR-1.10 PR 2: kortelė su skirtukais
+
+- **Skirtukai:** `SegmentedControl` „Apžvalga“ ir „Kaip atlikti“ (Istorija ateis PR 3, kad nebūtų tuščio skirtuko). Atidarius kortelė visada prasideda Apžvalga; iš panašaus pratimo atidarius kitą kortelę (`key` pagal pratimą) skirtukas vėl Apžvalga.
+- **`ExerciseMedia`:** vieta kortelės viršuje; dabar rodo raumenų schemą. Video (TR-1.11) bus dedamas čia, kortelės nekeičiant.
+- **Kas kur:** raumenų tekstas ir schema – Apžvalgoje; pavadinimai, įranga, lygis, judesys, žingsniai su „vertimas nepatikrintas“ žyma (`CardText.review = 'machine'`, kaip buvo), YouTube ir alternatyvos – „Kaip atlikti“.
+- **Skaičiai:** `ExerciseOverviewStats` naudoja `useProgress()` (telefono kopija + nesiųstos treniruotės) ir `exerciseStats`; be ryšio ir be kopijos – pranešimas su „Bandyti dar kartą“, kortelė kitaip veikia. Grafiko rodiklio pasirinkimas – `Chip` su lūžtančia eilute, nes trys ilgi pavadinimai netilpo į vieną `SegmentedControl` eilutę 360 px.
+- **Kardio** kortelėje skaičių dar nerodo (tekstas „bus kitame etape“); PR 3 juos prideda.
+- **Pažangos `Detail` kol kas lieka** (dingsta PR 3). Bendri failai nekeisti; `exercise-card.spec` pritaikytas prie skirtukų, nauja `exercise-card-tabs.spec`.
+
