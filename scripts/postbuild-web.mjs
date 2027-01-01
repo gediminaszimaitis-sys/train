@@ -6,6 +6,9 @@ import { join, relative, sep } from 'node:path';
 const dist = process.argv[2] ?? 'dist';
 // index.html is stored as "/": Cloudflare redirects /index.html to "/", and a cached redirect breaks page loads.
 const SKIP = new Set(['sw.js', '_headers', 'version.json', 'metadata.json', 'index.html']);
+// Exercise videos (media/...) are never kept by the service worker: they are large, they are only fetched when a card opens, and a
+// service worker answering video Range requests is unreliable on iPhone. Without them the card shows the muscle figure.
+const SKIP_PREFIXES = ['media/'];
 
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
@@ -16,7 +19,7 @@ function walk(dir) {
 
 const files = walk(dist)
   .map((p) => relative(dist, p).split(sep).join('/'))
-  .filter((f) => !SKIP.has(f))
+  .filter((f) => !SKIP.has(f) && !SKIP_PREFIXES.some((p) => f.startsWith(p)))
   .sort();
 
 const hash = createHash('sha256');

@@ -1,0 +1,18 @@
+{
+  "light": {
+    "surface": "#FFFFFF",
+    "bg": "#F2F3F0",
+    "figure": "#E7E7E7",
+    "main": "#0A3A32",
+    "helping": "#009C84",
+    "outline": "#7F8580"
+  },
+  "dark": {
+    "surface": "#161816",
+    "bg": "#0B0C0B",
+    "figure": "#3E403D",
+    "main": "#D5EFE7",
+    "helping": "#26927D",
+    "outline": "#6B716C"
+  }
+}

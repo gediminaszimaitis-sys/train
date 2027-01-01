@@ -548,3 +548,13 @@ Rezultatas: visi 12 failų praeina (94 + 14 testų), jautriausi pakartoti su apk
 - **Sustojimo įspėjimas** rodomas kortelės Apžvalgoje (jėgos pratimams); treniruotės ekrane kaip ir buvo.
 - Bendri failai: `progress-view.ts` (pašalinti nebenaudojami), `history-view.tsx` (parametras `open`). Failas `exercise-card-istorija.spec.ts` pavadintas taip, nes `history` pavadinime jį būtų paleidęs `heavy` projektas.
 
+### TR-1.11 PR 1: pratimų video pagrindas ir Bench Press
+
+- **Licencijos (savininkas, 2027-01-01):** `bpy` skriptai viešai kataloge `tools/exercise-video/` su savo `LICENSE` (GPL-3.0-or-later) ir `README.md`; programos kodas jo neimportuoja. Pagaminti video ir aprašai – ne GPL. MakeHuman (CC0) skaitomas iš savininko / mūsų kopijos, **į saugyklą nekeliamas**; commit ir failų SHA-256 – `docs/train/video/LICENCIJOS.md`. Prieš komercinę versiją parodyti teisininkui.
+- **Plano pataisa:** programoje 17 raumenų kodų (`MUSCLES`), ne 20; figūra ir video naudoja tuos pačius 17 (`evlib/muscles.py`, viena lentelė abiem figūroms).
+- **Spalvos** imamos iš programos raumenų schemos (`trainColors().muscle`) per `scripts/make-video-theme.mjs` → `tools/exercise-video/theme.json` (`npm run video:check` tikrina, ar atnaujinta). Šviesi tema: pagrindiniai tamsiai žali, pagalbiniai sodrūs; tamsi tema: pagrindiniai šviesūs, pagalbiniai sodrūs (kaip schemoje).
+- **Judesys:** kadras yra laiko funkcija (tikslus ciklas), sąnariai iš dviejų kaulų atvirkštinės kinematikos; kiekvienas skaičius aprašo faile pažymėtas `text` (iš technikos teksto) arba `decision` (mano sprendimas). Leidimas 1,6 s, kėlimas 0,8 s, nes tekstas sako „leidimas ~2× ilgesnis“ (plane buvo 1,3/1,1).
+- **Įranga sąmoningai supaprastinta:** mažos plokštelės (didelės uždengdavo rankas šoniniame vaizde), stovai už galvos. Trečias vaizdas „front“ yra 3/4 iš kojų galo (iš galvos galo stovai uždengdavo krūtinę).
+- **Nauji/keisti bendri failai:** `scripts/postbuild-web.mjs` (`media/` nepatenka į `sw.js` sąrašą ir į programos versijos santrauką, todėl naujas video nekuria naujos programos versijos), `scripts/sw-template.js` (`/media/` užklausų paslaugos darbuotojas neliečia: iPhone su `Range` per jį nepatikimas), `package.json` (`video:check` įtrauktas į `check`, `video:test`), `.github/workflows/check.yml` (žingsnis `pip install numpy` + `npm run video:test`).
+- **Nepatikrinta:** tikras video grojimas iPhone (programoje dar nerodomas – PR 3); judesio tikslumą vertina savininkas.
+
