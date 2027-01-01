@@ -90,6 +90,9 @@ export const trainLt = {
     stepsMachine: 'Lietuvišką tekstą parašė programa, jo žmogus dar neperskaitė.',
     tabsLabel: 'Pratimo kortelės skirtukai',
     tabOverview: 'Apžvalga',
+    videoLabel: (name: string) => `Pratimo judesys, kartojamas video: ${name}.`,
+    videoPause: 'Sustabdyti video',
+    videoPlay: 'Paleisti video',
     tabHow: 'Kaip atlikti',
     tabHistory: 'Istorija',
     stats: {
