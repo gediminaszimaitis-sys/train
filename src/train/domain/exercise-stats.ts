@@ -77,13 +77,15 @@ export function tonnageOf(sets: { type: SetType; weight: number | null; reps: nu
 }
 
 /** The workouts of one exercise (several entries of it in one workout are one session), newest first. */
-function sessionsOf(workouts: ProgressWorkout[], exerciseId: string, recordIds: Set<string>): ExerciseSession[] {
+function sessionsOf(workouts: ProgressWorkout[], exerciseId: string, recordIds: Set<string>, loadKind: string): ExerciseSession[] {
+  // Assisted weight is no load, and a body-weight exercise's weight is only what was added: neither makes a tonnage.
+  const hasTonnage = loadKind !== 'assisted' && loadKind !== 'bodyweight';
   const out: ExerciseSession[] = [];
   for (const w of workouts) {
     const sets: ProgressSet[] = [];
     for (const e of w.exercises) if (e.exerciseId === exerciseId) sets.push(...e.sets);
     if (sets.length === 0) continue;
-    out.push({ workoutId: w.id, localDate: w.localDate, startedAt: w.startedAt, name: w.name ?? null, sets, isRecord: recordIds.has(w.id), tonnage: tonnageOf(sets) });
+    out.push({ workoutId: w.id, localDate: w.localDate, startedAt: w.startedAt, name: w.name ?? null, sets, isRecord: recordIds.has(w.id), tonnage: hasTonnage ? tonnageOf(sets) : null });
   }
   return out.sort((a, b) => (a.startedAt < b.startedAt ? 1 : a.startedAt > b.startedAt ? -1 : a.workoutId < b.workoutId ? 1 : -1));
 }
@@ -98,7 +100,7 @@ export function exerciseStats(workouts: ProgressWorkout[], exerciseId: string): 
   const first = workouts.flatMap((w) => w.exercises).filter((e) => e.exerciseId === exerciseId).pop();
   if (!first) return null;
   const recordIds = new Set(progress ? progress.points.filter((p) => p.isRecord).map((p) => p.workoutId) : []);
-  const sessions = sessionsOf(workouts, exerciseId, recordIds);
+  const sessions = sessionsOf(workouts, exerciseId, recordIds, progress?.loadKind ?? first.loadKind);
   if (sessions.length === 0) return null;
   const oldestFirst = [...sessions].reverse();
   const loadKind = progress?.loadKind ?? first.loadKind;

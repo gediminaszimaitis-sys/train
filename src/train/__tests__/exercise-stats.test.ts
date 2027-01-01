@@ -70,6 +70,8 @@ describe('other kinds', () => {
     expect(st.records).toMatchObject({ heaviest: null, e1rm: null, bestSet: null, tonnage: null });
     expect(st.records.repTable.every((r) => r === null)).toBe(true);
     expect(chartKindsOf(st)).toEqual(['native']);
+    // the history must agree with the records: no "tonnage" of help (20x4 + 25x9 would be 305)
+    expect(st.sessions.map((x) => x.tonnage)).toEqual([null, null]);
   });
   it('body weight: the most reps and the most added weight; no 1RM or tonnage', () => {
     const st = exerciseStats([w('2026-11-01', [s('normal', null, 12)], 'bodyweight'), w('2026-12-01', [s('normal', 10, 6), s('normal', 5, 8)], 'bodyweight')], 'x')!;
@@ -78,6 +80,7 @@ describe('other kinds', () => {
     expect(st.records.mostAdded).toMatchObject({ value: 10, localDate: '2026-12-01' });
     expect(st.records.e1rm).toBeNull();
     expect(st.records.tonnage).toBeNull();
+    expect(st.sessions.map((x) => x.tonnage)).toEqual([null, null]); // the added weight is not the whole load
   });
   it('time exercises: the longest time', () => {
     const t = (date: string, secs: number): ProgressWorkout => ({ id: `t${++n}`, localDate: date, startedAt: `${date}T10:00:00Z`, exercises: [{ exerciseId: 'p', kind: 'time', loadKind: 'none', sets: [{ type: 'normal', weight: null, reps: null, durationS: secs, rpe: null }] }] });
