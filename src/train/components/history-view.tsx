@@ -1,5 +1,5 @@
 import { UnsentWorkouts } from './unsent-workouts';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
@@ -111,7 +111,11 @@ export function HistoryView() {
   const h = useHistory();
   const router = useRouter();
   const shownNames = useLocalizedNames(h.names);
-  const [open, setOpen] = useState<HistoryRow | null>(null);
+  const [picked, setOpen] = useState<HistoryRow | null>(null);
+  // the exercise card sends here with ?open=<id>: that workout or cardio record opens as soon as the list has it
+  const { open: wanted } = useLocalSearchParams<{ open?: string }>();
+  const wantedRow = wanted ? h.rows.find((x) => x.id === wanted) ?? null : null;
+  const open = picked ?? wantedRow;
   const [mode, setMode] = useState<'list' | 'calendar'>('list');
   const [yearPick, setYearPick] = useState<number | null>(null);
   const [monthPick, setMonthPick] = useState<number | null>(null);
@@ -130,7 +134,10 @@ export function HistoryView() {
   if (open) {
     return (
       <Screen title={lt.screens.history.title}>
-        <HistoryDetail row={open} names={shownNames} onBack={() => setOpen(null)} />
+        <HistoryDetail row={open} names={shownNames} onBack={() => {
+          setOpen(null);
+          if (wanted) router.setParams({ open: '' });
+        }} />
       </Screen>
     );
   }

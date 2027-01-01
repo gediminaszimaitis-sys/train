@@ -1,4 +1,5 @@
-import { cardioInRange, cardioStats, formatPace, paceOf, type CardioRecord } from '../domain/cardio-stats';
+import type { QueueDoc } from '../domain/change-queue';
+import { cardioChartPoints, cardioInRange, cardioStats, formatPace, overlayCardioRecords, paceOf, type CardioRecord } from '../domain/cardio-stats';
 
 let n = 0;
 const c = (date: string, durationS: number | null, distanceM: number | null, exerciseId = 'run', avgHr: number | null = null): CardioRecord => ({
@@ -43,5 +44,29 @@ describe('cardio numbers', () => {
     expect(cardioInRange(st.series.distance, '3m', '2026-12-30').map((p) => p.localDate)).toEqual(['2026-11-01', '2026-11-10', '2026-12-01', '2026-12-05']);
     expect(cardioInRange(st.series.distance, '3m', '2027-03-15').map((p) => p.localDate)).toEqual([]);
     expect(cardioInRange(st.series.distance, 'all', '2027-03-15')).toHaveLength(4);
+  });
+});
+
+describe('chart points and the records that wait to be sent', () => {
+  it('distance is in km (two decimals); pace and time stay in seconds; nothing is marked a record', () => {
+    const st = cardioStats([c('2026-11-01', 1800, 5250), c('2026-11-10', 3600, 9000)], 'run')!;
+    expect(cardioChartPoints(st.series.distance, 'distance').map((p) => p.value)).toEqual([5.25, 9]);
+    expect(cardioChartPoints(st.series.pace, 'pace').map((p) => p.value)).toEqual([343, 400]);
+    expect(cardioChartPoints(st.series.duration, 'duration').every((p) => !p.isRecord && p.best === null)).toBe(true);
+  });
+
+  const waiting = (entries: { kind: string; target: string; payload: unknown }[]) => ({ entries } as unknown as QueueDoc);
+  const server = [c('2026-11-01', 1800, 5000)];
+  it('a new record that waits is added, a changed one replaces the server\'s, a delete that waits hides it', () => {
+    const made = { exercise_id: 'run', type: 'tempo', started_at: '2026-12-05T08:00:00Z', duration_s: 1200, distance_m: 4000, avg_hr: 150, max_hr: null, rpe: null };
+    const added = overlayCardioRecords(server, waiting([{ kind: 'cardio', target: 'new1', payload: { cardio: made } }]));
+    expect(added).toHaveLength(2);
+    expect(added.find((r) => r.id === 'new1')).toMatchObject({ localDate: '2026-12-05', durationS: 1200, distanceM: 4000, type: 'tempo', maxHr: null });
+    const changed = overlayCardioRecords(server, waiting([{ kind: 'cardio', target: server[0].id, payload: { cardio: { ...made, duration_s: 1500 } } }]));
+    expect(changed).toHaveLength(1);
+    expect(changed[0].durationS).toBe(1500);
+    const hidden = overlayCardioRecords(server, waiting([{ kind: 'cdelete', target: server[0].id, payload: { deleted: true } }]));
+    expect(hidden).toEqual([]);
+    expect(overlayCardioRecords(server, null)).toBe(server);
   });
 });

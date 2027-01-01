@@ -17,7 +17,7 @@ const PAD = { l: 44, r: 12, t: 14, b: 26 };
  * The line of the best number of every workout. A record is a big filled dot and a less exact estimate is an empty dot, so
  * neither depends on colour; every number is also in the table under the chart (this picture is not the only source).
  */
-export function ProgressChart({ points, metric, title }: { points: SessionPoint[]; metric: Metric; title: string }) {
+export function ProgressChart({ points, metric, title, strengthHints = true }: { points: SessionPoint[]; metric: Metric; title: string; /** The sentences about counted sets and less exact numbers belong to weights; cardio leaves them out. */ strengthHints?: boolean }) {
   const tok = useTokens();
   const [width, setWidth] = useState(320);
   const chart = layoutChart(points, metric, width, HEIGHT, PAD);
@@ -49,7 +49,7 @@ export function ProgressChart({ points, metric, title }: { points: SessionPoint[
         </Svg>
       </View>
       {points.length === 1 ? <Muted>{lt.progress.chartOnlyOne}</Muted> : null}
-      <Muted>{lt.progress.chartHint}</Muted>
+      {strengthHints ? <Muted>{lt.progress.chartHint}</Muted> : null}
       {hasRecord ? <Muted>{lt.progress.legendRecord}</Muted> : null}
       {hasLow ? <Muted>{lt.progress.legendLow}</Muted> : null}
     </View>

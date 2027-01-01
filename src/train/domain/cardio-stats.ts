@@ -2,8 +2,11 @@
  * The numbers of the exercise card for a cardio exercise (TR-1.10): duration, distance, average pace and heart rate, records and the chart
  * series. Pure: no React, no clock. Unknown values are `null`, never 0; a number that needs two values (pace) is `null` when one is missing.
  */
-import { dayNumber } from './progress-view';
+import { pendingCardio, pendingDeletes, type QueueDoc } from './change-queue';
 import type { CardRange } from './exercise-stats';
+import { dayNumber } from './progress-view';
+import type { SessionPoint } from './progress';
+import { localDateOf } from './vilnius-time';
 
 export const CARDIO_RULES = {
   version: 'v1',
@@ -42,8 +45,6 @@ export type CardioStats = {
   series: { distance: CardioPoint[]; pace: CardioPoint[]; duration: CardioPoint[] };
 };
 export type CardioPoint = { id: string; localDate: string; value: number };
-export type CardioChartKind = 'distance' | 'pace' | 'duration';
-
 export const paceOf = (durationS: number | null, distanceM: number | null): number | null =>
   durationS !== null && durationS > 0 && distanceM !== null && distanceM > 0 ? Math.round((durationS / distanceM) * 1000) : null;
 
@@ -84,3 +85,33 @@ export function cardioInRange(points: CardioPoint[], range: CardRange, today: st
 
 /** 372 → "6:12" (minutes and seconds per kilometre). */
 export const formatPace = (sPerKm: number): string => `${Math.floor(sPerKm / 60)}:${String(sPerKm % 60).padStart(2, '0')}`;
+
+export type CardioChartKind = 'distance' | 'pace' | 'duration';
+
+/** The chart points of one cardio number: distance in km, pace and time in seconds (the chart writes those as minutes and seconds). */
+export function cardioChartPoints(points: CardioPoint[], kind: CardioChartKind): SessionPoint[] {
+  return points.map((p) => ({
+    workoutId: p.id, localDate: p.localDate, startedAt: p.localDate, value: kind === 'distance' ? Math.round(p.value / 10) / 100 : p.value,
+    best: null, lowAccuracy: false, heaviest: null, isRecord: false,
+  }));
+}
+
+/**
+ * The server's cardio records with what only the phone knows: a record that waits to be sent is added (or replaces the server's version)
+ * and a delete that waits hides it, so the card shows what the owner did also before the server has it.
+ */
+export function overlayCardioRecords(server: CardioRecord[], q: QueueDoc | null): CardioRecord[] {
+  if (!q) return server;
+  const waiting = pendingCardio(q);
+  const deleted = pendingDeletes(q).cardio;
+  const out = server.filter((r) => !waiting.has(r.id) && deleted.get(r.id) !== true);
+  for (const [id, c] of waiting) {
+    if (deleted.get(id) === true) continue;
+    const was = server.find((r) => r.id === id);
+    out.push({
+      id, workoutId: was?.workoutId ?? null, exerciseId: c.exercise_id, startedAt: c.started_at, localDate: localDateOf(c.started_at), type: c.type,
+      durationS: c.duration_s, distanceM: c.distance_m, avgHr: c.avg_hr, maxHr: c.max_hr, rpe: c.rpe,
+    });
+  }
+  return out;
+}

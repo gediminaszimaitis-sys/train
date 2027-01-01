@@ -540,3 +540,11 @@ Rezultatas: visi 12 failų praeina (94 + 14 testų), jautriausi pakartoti su apk
 - **Kardio** kortelėje skaičių dar nerodo (tekstas „bus kitame etape“); PR 3 juos prideda.
 - **Pažangos `Detail` kol kas lieka** (dingsta PR 3). Bendri failai nekeisti; `exercise-card.spec` pritaikytas prie skirtukų, nauja `exercise-card-tabs.spec`.
 
+### TR-1.10 PR 3: Istorija, kardio kortelėje, Pažangos suvienijimas
+
+- **Istorija:** trečias skirtukas. Jėgos pratimams eilutės iš `exerciseStats().sessions` (serijos žodžiais: apšilimas, drop, iki nesėkmės; tonažas; „rekordas“), kardio – iš `cardioStats().sessions`. Paspaudus kortelė užsidaro ir atsidaro `/train/istorija?open=<id>`: `HistoryView` atidaro tą treniruotę ar kardio įrašą, kai sąrašas ją turi, ir „Atgal“ išvalo parametrą. Dar neišsiųsta treniruotė sąraše (ir todėl nesiatidaro) pasirodo tik po išsiuntimo.
+- **Kardio:** `useCardioRecords` (serverio kopija + laukiantys įrašai ir ištrynimai, `overlayCardioRecords`). Grafikas (atstumas km / tempas / trukmė) naudoja tą patį `ProgressChart`, be „skaičiuojamų serijų“ sakinių (`strengthHints={false}`); raumenų kortelė nerodoma, jei jų nėra.
+- **Pažanga:** sąrašo paspaudimas kviečia `openCard` (ta pati kortelė), `Detail` ir jo pagalbinės funkcijos (`inRange`, `heaviestOf`, `unitOf`, 3/6 mėn. laikotarpis) bei tik jam skirti tekstai pašalinti kartu su jų testais; jų tikrinimai perkelti: e2e `progress-screen` (rekordai, lentelė, laikotarpiai, be ryšio, tamsi tema) ir `stall` (įspėjimas kortelėje, „Supratau“ paslepia ir sąraše).
+- **Sustojimo įspėjimas** rodomas kortelės Apžvalgoje (jėgos pratimams); treniruotės ekrane kaip ir buvo.
+- Bendri failai: `progress-view.ts` (pašalinti nebenaudojami), `history-view.tsx` (parametras `open`). Failas `exercise-card-istorija.spec.ts` pavadintas taip, nes `history` pavadinime jį būtų paleidęs `heavy` projektas.
+

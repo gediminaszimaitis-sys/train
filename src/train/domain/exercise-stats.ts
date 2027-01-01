@@ -9,7 +9,8 @@
  * Assisted weight is no load: no e1RM, tonnage or table, only the least help and the most reps. Different machines are different exercises.
  */
 import { isRecordSet, type SetType } from './metrics';
-import { dayNumber } from './progress-view';
+import { formatDecimal } from './numbers';
+import { dayNumber, formatValue } from './progress-view';
 import { exerciseProgress, type ExerciseProgress, type ProgressSet, type ProgressWorkout, type SessionPoint, type SetRef } from './progress';
 
 export type CardRange = '3m' | '1y' | 'all';
@@ -179,3 +180,16 @@ export function exerciseStats(workouts: ProgressWorkout[], exerciseId: string): 
 /** The chart choices of an exercise, the first one is the default. */
 export const chartKindsOf = (st: ExerciseStats): ChartKind[] => (Object.keys(st.series) as ChartKind[]).sort((a, b) => order.indexOf(a) - order.indexOf(b));
 const order: ChartKind[] = ['heaviest', 'e1rm', 'bestSet', 'native'];
+
+/**
+ * One set as a line of the history: "80 kg × 8", a time "1:30", body weight "12 pak. (+10 kg)", assisted "6 pak. (pagalba 30 kg)". An unknown number is "–",
+ * never 0. The set type (warm-up, drop ...) and the RPE are added by the screen.
+ */
+export function setLineOf(s: ProgressSet, kind: 'strength' | 'time', loadKind: string): string {
+  const w = s.weight === null ? null : formatDecimal(s.weight);
+  const reps = s.reps === null ? '–' : String(s.reps);
+  if (kind === 'time') return s.durationS === null ? '–' : formatValue('duration', s.durationS);
+  if (loadKind === 'assisted') return `${reps} pak.${w === null ? '' : ` (pagalba ${w} kg)`}`;
+  if (loadKind === 'bodyweight') return `${reps} pak.${w === null ? '' : ` (+${w} kg)`}`;
+  return `${w === null ? '–' : w + ' kg'} × ${reps}`;
+}
