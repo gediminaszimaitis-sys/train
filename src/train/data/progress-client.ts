@@ -5,7 +5,7 @@ import type { ProgressSet, ProgressWorkout } from '../domain/progress';
 import { readAll } from './hevy-import-client';
 
 type ExerciseRow = { id: string; kind: string; load_kind: string };
-type WorkoutRow = { id: string; local_date: string; started_at: string };
+type WorkoutRow = { id: string; local_date: string; started_at: string; name?: string | null };
 type EntryRow = { id: string; workout_id: string; exercise_id: string; position: number; pain?: boolean };
 type SetRow = { workout_exercise_id: string; position: number; set_type: SetType; weight_kg: number | string | null; reps: number | null; duration_s: number | null; rpe: number | string | null };
 
@@ -19,7 +19,7 @@ const num = (v: number | string | null): number | null => (v === null ? null : N
  */
 export async function loadProgressInput(sb: SupabaseClient): Promise<ProgressWorkout[]> {
   const exercises = await readAll<ExerciseRow>((a, b) => sb.from('train_exercises').select('id,kind,load_kind').order('id').range(a, b));
-  const workouts = await readAll<WorkoutRow>((a, b) => sb.from('train_workouts_live').select('id,local_date,started_at').eq('status', 'done').order('id').range(a, b));
+  const workouts = await readAll<WorkoutRow>((a, b) => sb.from('train_workouts_live').select('id,local_date,started_at,name').eq('status', 'done').order('id').range(a, b));
   const entries = await readAll<EntryRow>((a, b) => sb.from('train_workout_exercises_live').select('id,workout_id,exercise_id,position,pain').order('id').range(a, b));
   const sets = await readAll<SetRow>((a, b) =>
     sb.from('train_sets_live').select('workout_exercise_id,position,set_type,weight_kg,reps,duration_s,rpe').order('id').range(a, b));
@@ -45,6 +45,7 @@ export function buildProgressInput(exercises: ExerciseRow[], workouts: WorkoutRo
     id: w.id,
     localDate: w.local_date,
     startedAt: w.started_at,
+    ...(w.name ? { name: w.name } : {}),
     exercises: (entriesOf.get(w.id) ?? [])
       .sort((a, b) => a.position - b.position)
       .flatMap((e) => {

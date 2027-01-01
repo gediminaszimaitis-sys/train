@@ -6,7 +6,7 @@ export type Range = '3m' | '6m' | 'all';
 export const RANGES: Range[] = ['3m', '6m', 'all'];
 const RANGE_DAYS: Record<Exclude<Range, 'all'>, number> = { '3m': 92, '6m': 183 };
 
-const dayNumber = (date: string): number => {
+export const dayNumber = (date: string): number => {
   const [y, m, d] = date.split('-').map(Number);
   return Math.floor(Date.UTC(y, m - 1, d) / 86_400_000);
 };

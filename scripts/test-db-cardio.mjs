@@ -101,4 +101,19 @@ describe('cardio on its own', () => {
     assert.equal((await row(id)).duration_s, 600);
     assert.equal((await row(id)).user_id, a.id);
   });
+
+  it('the exercise card reads its own cardio from the live view: the columns it needs, nobody else\'s, not a deleted one', async () => {
+    const mine = uuid();
+    const gone = uuid();
+    assert.equal((await save(a, mine, null, { duration_s: 1800, distance_m: 5000, avg_hr: 150 })).data.result, 'saved');
+    const g = await save(a, gone, null, { duration_s: 60 });
+    assert.equal(g.data.result, 'saved');
+    assert.equal((await save(b, uuid(), null, { duration_s: 999 })).data.result, 'saved');
+    assert.equal((await a.client.rpc('train_set_cardio_deleted', { p_id: gone, p_base_revision: g.data.revision, p_change_id: uuid(), p_deleted: true })).data.result, 'saved');
+    const r = await a.client.from('train_cardio_live').select('id,workout_id,exercise_id,started_at,local_date,type,duration_s,distance_m,avg_hr,max_hr,rpe').order('id');
+    assert.equal(r.error, null);
+    assert.ok(r.data.some((x) => x.id === mine && x.duration_s === 1800 && Number(x.distance_m) === 5000 && x.max_hr === null && x.workout_id === null));
+    assert.ok(!r.data.some((x) => x.id === gone));
+    assert.ok(r.data.every((x) => x.exercise_id === RUN && x.duration_s !== 999));
+  });
 });

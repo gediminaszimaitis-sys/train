@@ -6,7 +6,7 @@ Versija: 2026-12-16
 
 TRAIN kol kas yra atskira programa, nesusieta su EAT. Savininkas registruoja visas jėgos, bėgimo ir dviračio treniruotes TRAIN ir nebenaudoja Hevy. Tikslas – subalansuotas kūnas: raumenys, mažai riebalų, gera ištvermė. Treniruojamasi bent 3 kartus per savaitę, pastangos vertinamos RPE skale.
 
-Ne dabar: laikrodžio programėlės, socialinis srautas, technikos vertinimas iš vaizdo, įterpti ir savi vaizdo įrašai (kortelėje tik nuoroda į YouTube paiešką, K7), telefonų programėlės, keli naudotojai.
+Ne dabar: laikrodžio programėlės, socialinis srautas, technikos vertinimas iš vaizdo, įterpti svetimi vaizdo įrašai (savi pratimų video – TR-1.11 „Pratimų video“, K11; kol jų nėra, kortelėje tik nuoroda į YouTube paiešką, K7), telefonų programėlės, keli naudotojai.
 
 ## Funkcijos
 
@@ -37,10 +37,11 @@ P1 – būtina pereiti nuo Hevy. P2 – patarėjas ir Claude jungtis. P3 – pla
 | K4 | Rutinos | Sukuriamos iš nulio arba iš atliktos treniruotės | P1 |
 | K5 | Pratimų katalogas | Prie savininko 62 pratimų prijungtas katalogas (897 šaltinio pratimai: 45 sutampa su savininko, 852 nauji) su kategorija, įranga, lygiu, raumenimis ir judesio rūšimi; savininko pratimų ID, pavadinimai, istorija, rutinos ir Hevy importas nepakinta; šaltinis, jo ID ir licencija saugomi prie kiekvieno pratimo. Kardio ir tempimas slepiami pasirinkime, filtras „Rodyti visus“ | P1 |
 | K6 | Pavadinimai ir paieška | Pagrindinis pavadinimas anglų, lietuviškas po juo; kalbos eilė keičiama Nustatymuose; paieška be lietuviškų raidžių pagal anglišką, lietuvišką, Hevy pavadinimą ir sinonimus; ~900 pratimų sąrašas nesulėtina treniruotės ekrano ir pasirinkimo (virtualizuotas sąrašas) | P1 |
-| K7 | Pratimo kortelė | Pavadinimai, žingsniai (lietuviškai ir angliškai), raumenys, įranga, „aprašymas iš panašaus pratimo“, kai aprašymas pasiskolintas, mygtukas „Žiūrėti YouTube“ (paieška pagal anglišką pavadinimą naujame lange, be įterpimo); atidaroma iš paieškos, rutinos ir treniruotės; tekstas veikia be ryšio | P1 |
+| K7 | Pratimo kortelė | Pavadinimai, žingsniai (lietuviškai ir angliškai), raumenys, įranga, „aprašymas iš panašaus pratimo“, kai aprašymas pasiskolintas, mygtukas „Žiūrėti YouTube“ (paieška pagal anglišką pavadinimą naujame lange, be įterpimo); atidaroma iš paieškos, rutinos, treniruotės ir Pažangos; tekstas veikia be ryšio. **Nuo TR-1.10 kortelė su trim skirtukais: Apžvalga (vieta medijai su raumenų schema, raumenys, grafikas, asmeniniai rekordai, „pakartojimai → geriausias svoris“), Istorija (visos treniruotės su pratimu), Kaip atlikti (žingsniai, alternatyvos)**; kardio pratimams – trukmė, atstumas, tempas | P1 |
 | K8 | Raumenų schema vietoj nuotraukų | Pratimo kortelėje – žmogeliukas iš priekio ir nugaros: pagrindiniai raumenys sodria spalva ir storu kontūru, padedantys blyškesne ir plonu kontūru; legenda žodžiais; „⚠ Skaidymas spėtas“; raumenys be srities schemoje (klubo lenkiamieji, šlaunų atitraukiamieji) įvardijami tekstu; veikia be ryšio. Pažangos „Savaitės“ schema: virš raumenų sąrašo, praėjusi savaitė (numatyta) arba ši iki šiol; kiekviena sritis vienu iš lygių žodžiais ir skaičiais – nedaryta (0), mažai (1–4), vidutiniškai (5–9), daug (10 ir daugiau serijų per savaitę; trupmena lieka žemesnėje juostoje); „atsilieka“ – punktyrinis kontūras IR eilutė „⚠ Atsilieka: …“ (ši savaitė nevertinama); raumenys be srities – tekstu su lygiu. Nuotraukos neimamos (SPRENDIMAI.md) | P1 |
 | K9 | Alternatyvos | 5 artimiausi pratimai su priežastimi („tie patys raumenys, kita įranga“); skaičiuoja `src/train/domain`, ne AI; rodoma kortelėje ir „Pakeisti pratimą“; skirtingų pratimų svoriai nelyginami | P2 |
 | K10 | Katalogo papildymas | Įrankis šaltinio pakeitimams: parodo naujus pratimus, nieko nekeičia savininko pratimuose, naujos migracijos pavidalu | P2 |
+| K11 | Pratimų video | Savi trumpi pratimų video (daromi patiems, be pirkimo ir be dirbtinio intelekto generatorių); rodomi kortelės medijos vietoje; tikslus apimtis ir formatas – TR-1.11 plane | P2 |
 
 ### Kardio
 
@@ -61,7 +62,7 @@ P1 – būtina pereiti nuo Hevy. P2 – patarėjas ir Claude jungtis. P3 – pla
 
 | Nr. | Funkcija | Priėmimo kriterijus | Etapas |
 | --- | --- | --- | --- |
-| T1 | Pratimo pažanga | Geriausia serija, įvertintas 1 pakartojimo maksimumas (e1RM), grafikas | P2 |
+| T1 | Pratimo pažanga | Geriausia serija, įvertintas 1 pakartojimo maksimumas (e1RM), grafikas. **Nuo TR-1.10 – pratimo kortelėje (Apžvalga):** rekordai (sunkiausias svoris, geriausias 1RM, geriausia serija, didžiausias treniruotės tonažas; drop serijos tonaže taip, 1RM ir rekordiniame svoryje ne), lentelė „pakartojimai → geriausias svoris“ (1–15), grafikas su rodikliu ir laikotarpiu (3 mėn. / metai / viskas); assisted: tik mažiausia pagalba ir daugiausia pakartojimų; kardio: trukmė, atstumas, tempas (tempo rekordas tik nuo 1 km) | P2 |
 | T2 | Serijos raumeniui per savaitę | Tiesioginė serija 1, netiesioginė 0,5; matyti, kas atsilieka | P2 |
 | S1 | Kitos treniruotės siūlymas | Svoris ir pakartojimai su priežastimi; patvirtinti, keisti arba atmesti | P2 |
 | S2 | Sustojimo įspėjimas | Trys treniruotės be pažangos – parodomos galimos priežastys | P2 |

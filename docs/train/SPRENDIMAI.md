@@ -521,3 +521,13 @@ Rezultatas: visi 12 failų praeina (94 + 14 testų), jautriausi pakartoti su apk
 - **Service worker:** piktogramos yra tarp iš anksto kaupiamų failų, o versija skaičiuojama iš visų failų baitų (`postbuild-web.mjs`), todėl pakeista piktograma = nauja versija, o aktyvuojant ištrinamas senas kaupas. Testas (`e2e/pwa.spec.ts`) tai atkartoja: telefonas turi seną piktogramą talpykloje → nauja versija → talpykloje tik naujas kaupas su naujais baitais, senų nelieka.
 - **Neišbandyta (iPhone):** ar pradžios ekrane pasikeičia piktograma. iOS kartais laiko seną „Add to Home Screen“ piktogramą, kol programa neįdiegta iš naujo (žr. PR žingsnius). Kodo, saugyklos, migracijų nėra.
 
+### TR-1.10 PR 1: pratimo kortelės skaičiavimai (be ekranų)
+
+- **Viena skaičiavimo vieta:** `exercise-stats.ts` naudoja `progress.ts` (`exerciseProgress`, e1RM taškai, geriausia serija) ir `metrics.ts` (`e1rm`, `isRecordSet`); jos nekopijuoja. 1RM grafiko taškai yra tiksliai tie patys objektai, kuriuos daro `progress.ts`.
+- **Taisyklės (savininko atsakymai):** rekordinis svoris, 1RM, geriausia serija ir „pakartojimai → svoris“ – tik normalios ir „iki nesėkmės“ serijos su žinomu svoriu ir pakartojimais; treniruotės tonažas – visos darbinės serijos, **įskaitant drop**, be apšilimo. Assisted: tik mažiausia pagalba ir daugiausia pakartojimų, kiti rodikliai paslėpti (`hidden: 'assisted'`, ekranas paaiškins). Kūno svoris: daugiausia pakartojimų ir daugiausia pridėto svorio. Nežinomas = `null`.
+- **Kardio:** `cardio-stats.ts`; tempas = sekundės per km tik kai žinomos ir trukmė, ir atstumas; tempo rekordas tik įrašams nuo 1000 m (`CARDIO_RULES.paceRecordMinDistanceM`), nors kiti taškai grafike lieka.
+- **Duomenys:** progreso skaitymas dabar paima ir treniruotės pavadinimą (`ProgressWorkout.name`, neprivalomas, kad senos telefono kopijos veiktų); kardio skaito `loadCardioRecords` iš `train_cardio_live` (be ištrintų, tik savo). Migracijų nėra. Dar neišsiųstas kardio telefone į kortelę įtraukiamas PR 3.
+- **Laikotarpis:** `CardRange` = 3 mėn. (92 d.) / metai (365 d.) / viskas; senasis Pažangos `6m` išnyksta kartu su `Detail` PR 3.
+- **Bendri failai:** `progress-view.ts` – `dayNumber` eksportuotas (be kitų pakeitimų).
+- **Testai:** `exercise-stats`, `cardio-stats`, `progress` (pavadinimas), `scripts/test-db-cardio.mjs` (kortelė skaito tik savo, ne ištrintą, reikiamus stulpelius).
+

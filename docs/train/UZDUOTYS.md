@@ -142,6 +142,17 @@ Abu praėjo perleidus tik nepraėjusį CI darbą; kodo dėl jų nekeista, laiko 
 
 **Sprendimo taškas – perėjimas.** Dvi savaites Hevy laikomas tik atsargai. Pereinama, kai bent 6 treniruotės iš eilės užregistruotos TRAIN be prarastos serijos. Tada paskutinį kartą importuojamas Hevy failas.
 
+### [~] TR-1.10 Pratimo kortelė su skirtukais (K7, T1; savininko planas patvirtintas 2026-12-31)
+_Planas: `TR-1.10-PLANAS.md`. Savininko sprendimai: drop serijos į treniruotės tonažą taip, į 1RM ir rekordinį svorį ne; assisted – tik mažiausia pagalba ir daugiausia pakartojimų; laikotarpiai 3 mėn. / metai / viskas; kardio rodikliai, tempo rekordas tik nuo 1 km; Pažangos `Detail` ekranas dingsta (paspaudimas atidaro kortelę, testai perkeliami); „vertimas nepatikrintas“ lieka kaip dabar (`CardText.review = 'machine'`), migracijos nereikia; video – atskira užduotis TR-1.11, čia tik `ExerciseMedia` vieta su raumenų schema._
+- **PR 1 (kodas ir testai baigti, laukia savininko patvirtinimo):** skaičiavimai `src/train/domain/exercise-stats.ts` ir `cardio-stats.ts`, duomenys (treniruotės pavadinimas progreso skaitymui, `loadCardioRecords`), vienetiniai testai ir DB testas; ekranų nekeičia; planas ir dokumentai.
+- **PR 2:** kortelė su skirtukais, „Apžvalga“ (media vieta, raumenys, grafikas, rekordai, lentelė) ir „Kaip atlikti“, būsenos, 360 px abi temos.
+- **PR 3:** „Istorija“, kardio rodikliai, Pažangos sąrašas atidaro kortelę, `Detail` ištrinamas, `progress-screen` ir `stall` e2e perkeliami.
+- **Baigta, kai:** savininkas telefone mato kortelę su skirtukais, rekordai sutampa su ranka suskaičiuotais, o iš Pažangos atsidaro ta pati kortelė.
+
+### [ ] TR-1.11 Pratimų video (K11, savininko sprendimas 2026-12-31)
+- Savininkas nusprendė: video darome patys (Blender; be pirkimo ir be dirbtinio intelekto generatorių). Kortelėje video rodomas `ExerciseMedia` vietoje (TR-1.10 palieka vietą su raumenų schema, kad video būtų galima įdėti nekeičiant kortelės).
+- **Planas dar nepadarytas:** reikia nuspręsti apimtį (kiek ir kokių pratimų pradžiai), formatą ir dydį (veikimas be ryšio, saugykla), kur laikomi failai (ne `git` su dideliais dvejetainiais failais), ir kaip dirba be AI generatorių. Pradėti tik savininkui leidus.
+
 ### [~] TR-1.9 Kardio rutinose ir vykstančioje treniruotėje (savininko sprendimas 2026-12-16 „kardio registruojamas kartu su jėga“)
 - **PR 1: baigta** (sujungta #61, migracija pritaikyta, `viskas_gerai = true`): kardio rutinoje, „iš treniruotės“ perkelia ir kardio, tekstas po išsaugojimo pagal tikrą būseną, taisymo su kardio testai.
 - **PR 2 (kodas ir testai baigti, laukia sujungimo ir bandymo telefone):** kardio kortelė vykstančioje treniruotėje (trukmė, atstumas, pulsas vid./maks., RPE, rūšis; taisyklės kaip C1 formoje), rutinos kardio pradeda treniruotę su kortele, kardio galima pridėti ir į tuščią treniruotę (žyma „Kardio“); baigiant įspėjama apie nepažymėtą kardio. Migracijos nereikia.
