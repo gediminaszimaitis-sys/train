@@ -585,4 +585,5 @@ Rezultatas: visi 12 failų praeina (94 + 14 testų), jautriausi pakartoti su apk
 - Lat Pulldown perrenderintas po atlošimo pakeitimo (~17°).
 - Failai **ne** `sw.js` sąraše ir ne versijos maišoje (tikrinta po `npm run build:web`: `sw.js` neturi „.mp4“); juos duoda `worker/index.js` (404 / 206).
 - Šaltinio (PNG kadrų) į git nekeliame; perkuriami su `tools/exercise-video`.
+- **E2E (`database` darbas):** su tikrais MP4 pratimo kortelė grojo video vietoj schemos, todėl 3 schemos testai (`muscle-figure.spec.ts`) nukrito. Jie dabar naudoja `reducedMotion: 'reduce'` (schema). Naujas `exercise-video.spec.ts`: video prašomas tik atidarius kortelę ir pagal temą (`-light` / `-dark`), pratimas be video nieko neprašo, be ryšio atidarant – schema, 404 – schema, „sumažinti judėjimą“ – schema ir nieko neprašoma. Vietoje praėjo 15 testų (naujieji ir šie du failai + `exercise-card-tabs`). Ar Chromium tikrai paleidžia šį H.264, netikrinta.
 
