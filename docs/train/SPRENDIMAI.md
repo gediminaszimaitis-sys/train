@@ -568,3 +568,13 @@ Rezultatas: visi 12 failų praeina (94 + 14 testų), jautriausi pakartoti su apk
 - Leg Press: klubai lieka ant sėdynės (teisinga technika). `reference_url` įrašyti (MSU, NASM), neatidaryti.
 - **Nepatikrinta:** grojimas iPhone (programoje video dar nerodomas); judesio tikslumą vertina savininkas; oficialių video aš neatidariau.
 
+### TR-1.11 PR 3: video programoje
+
+- **Kas rodoma:** `ExerciseMedia` (kortelės Apžvalga) groja `<video>` (be garso, be valdiklių, `muted`, `playsInline`, ciklas), kai yra failas ir yra ryšys. Schema lieka ekrane, kol video tikrai juda; grįžta, jei nėra ryšio, įjungtas „sumažinti judėjimą“, video nepasileido (tame tarpe naršyklė neleido groti, pvz. Mažos energijos režimas) arba nulužo. Ryšys tikrinamas atidarant kortelę; vėlesnis nutrūkimas pasireiškia kaip nepasileidęs video.
+- **Kraunama tik atidarius:** komponentas prijungiamas tik Apžvalgos skirtuke; kitą skirtuką pasirinkus video išmontuojamas.
+- **Failai:** `public/media/exercises/<slug>-light|dark.mp4`, ne `sw.js` sąraše (PR 1 testas). Kas turi video, sako `src/train/domain/exercise-video.ts` (pratimo id → slug); testas tikrina, kad sąrašas sutampa su `data/train/video/*.json`. Pats MP4 į git dar nekeltas.
+- **Pauzės mygtukas** (Sustabdyti / Paleisti): ciklu kartojamas judesys ilgesnis nei 5 s turi galėti būti sustabdytas (prieinamumas). Pauzė galioja tik tam failui (kitos temos video vėl juda).
+- **Telefono (ne naršyklės) programėlė:** `src/platform/exercise-video.tsx` kol kas nieko nerodo, todėl rodoma schema. Reikės `expo-video`, jei programėlė bus kuriama.
+- **Bendro karkaso pakeitimas:** `src/theme/theme-override.tsx` gavo `useThemeName()` (tema pagal telefoną arba dizaino peržiūrą); `useTokens()` dabar iš jo skaičiuoja tą patį. Elgsena nepasikeitė.
+- **Nauja platformos sąsaja:** `src/platform/reduced-motion` (naršyklėje `prefers-reduced-motion`, telefone `AccessibilityInfo`).
+

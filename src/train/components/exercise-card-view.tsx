@@ -83,7 +83,7 @@ function CardBody({ card, fromPhone, extra, onOpenOther, onClose }: { card: Card
       />
       {tab === 'overview' ? (
         <View style={styles.gap} accessibilityLabel={lt.card.tabOverview}>
-          <ExerciseMedia muscles={card.muscles} />
+          <ExerciseMedia exerciseId={card.id} name={names.main} muscles={card.muscles} />
           {isCardio && card.muscles.length === 0 ? null : <Card label={lt.card.muscles}>
             <SectionTitle>{lt.card.muscles}</SectionTitle>
             {card.muscles.length === 0 ? <Muted>{lt.card.musclesNone}</Muted> : null}
