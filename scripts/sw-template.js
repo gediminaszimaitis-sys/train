@@ -43,6 +43,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // Exercise videos go straight to the network (and the browser's own cache): never through this worker (see postbuild-web.mjs).
+  if (url.pathname.startsWith('/media/')) return;
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE);

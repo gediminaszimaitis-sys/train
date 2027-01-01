@@ -1,0 +1,32 @@
+{
+  "exercise": "Bench Press (Barbell)",
+  "slug": "bench-press-barbell",
+  "equipment_model": "bench_barbell",
+  "reference_url": "",
+  "checked_by_owner": false,
+  "fps": 24,
+  "phases": [
+    { "name": "lower", "s": 1.6, "to": "bottom" },
+    { "name": "pause_bottom", "s": 0.2 },
+    { "name": "press", "s": 0.8, "to": "top" },
+    { "name": "pause_top", "s": 0.4 }
+  ],
+  "cameras": {
+    "side": { "azimuth_deg": 90, "elevation_deg": 8, "ortho_scale_m": 2.0, "target": [0.0, -0.15, 0.6] },
+    "front": { "azimuth_deg": 150, "elevation_deg": 34, "ortho_scale_m": 2.0, "target": [0.0, -0.15, 0.6] }
+  },
+  "hands": { "forearm_twist_deg": 90, "finger_curl_deg": 60 },
+  "params": {
+    "grip_width_m": { "value": 0.66, "source": "decision", "note": "About 1.6 times the shoulder width, a normal medium grip." },
+    "hand_above_wrist_m": { "value": 0.055, "source": "decision", "note": "The bar lies in the palm, a little above the wrist." },
+    "bar_radius_m": { "value": 0.014, "source": "decision", "note": "Olympic bar, 28 mm." },
+    "skin_gap_m": { "value": 0.004, "source": "decision", "note": "The bar touches the chest at the bottom." },
+    "bar_y_bottom_m": { "value": -0.21, "source": "text", "note": "The catalogue text says the bar touches the middle chest; the bar is put on the chest line about 21 cm from the shoulder line towards the feet." },
+    "bar_y_top_m": { "value": -0.03, "source": "decision", "note": "At the top the bar is over the shoulders, a little towards the feet." },
+    "lockout_fraction": { "value": 0.992, "source": "decision", "note": "Arms nearly straight at the top, elbows not locked hard." },
+    "foot_width_m": { "value": 0.5, "source": "decision", "note": "Feet about a shoulder width and a half apart, flat on the floor." },
+    "foot_y_from_hip_m": { "value": -0.40, "source": "decision", "note": "Feet under or slightly behind the knees." },
+    "elbow_pole": { "value": [0.55, -0.35, -0.75], "source": "decision", "note": "Elbows bend down and out (about 45-70 degrees from the body), forearms near vertical at the bottom." },
+    "knee_pole": { "value": [0.12, 0.0, 1.0], "source": "decision", "note": "Knees point up and a little out." }
+  }
+}

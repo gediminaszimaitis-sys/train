@@ -150,9 +150,11 @@ _Planas: `TR-1.10-PLANAS.md`. Savininko sprendimai: drop serijos į treniruotės
 - **Būsena: kodas baigtas (visi 3 PR sujungti: #70, #71, #72), laukia savininko bandymo telefone.**
 - **Baigta, kai:** savininkas telefone mato kortelę su skirtukais, rekordai sutampa su ranka suskaičiuotais, o iš Pažangos atsidaro ta pati kortelė.
 
-### [ ] TR-1.11 Pratimų video (K11, savininko sprendimas 2026-12-31)
+### [~] TR-1.11 Pratimų video (K11, savininko sprendimas 2026-12-31; planas patvirtintas 2027-01-01)
 - Savininkas nusprendė: video darome patys (Blender; be pirkimo ir be dirbtinio intelekto generatorių). Kortelėje video rodomas `ExerciseMedia` vietoje (TR-1.10 palieka vietą su raumenų schema, kad video būtų galima įdėti nekeičiant kortelės).
-- **Planas parašytas, laukia savininko patvirtinimo:** `TR-1.11-PLANAS.md` (Blender skriptu be ekrano, figūros variantai A/B, raumenų paryškinimas iš katalogo, MP4 dviem temoms, 3 pratimų bandymas, PR skaidymas, 6 klausimai). Kodo nėra.
+- Planas: `TR-1.11-PLANAS.md` (patvirtintas). Savininko atsakymai: abi figūros (A manekenas, B MakeHuman CC0) ant Bench Press, savininkas renkasi iš nuotraukų; pradėti nuo savininko daromų pratimų; `bpy` skriptai viešai kataloge `tools/exercise-video/` (GPL-3.0-or-later), video ir aprašai ne GPL; oficialias nuorodas atsiųs savininkas (aprašuose `reference_url` ir `checked_by_owner`); du failai (šviesi, tamsi tema); failai `public/media/exercises/`, niekada `sw.js` sąraše (testas).
+- **PR 1 (kodas ir testai baigti, laukia peržiūros):** įrankiai `tools/exercise-video/`, aprašas `data/train/video/bench-press-barbell.json` (+ `docs/train/video/bench-press-barbell.md`), `LICENCIJOS.md`, spalvos iš programos (`scripts/make-video-theme.mjs`), tikrinimas `npm run video:check` (į `check`) ir `npm run video:test` (Python, CI), `media/` neįtraukta į `sw.js` ir jo `fetch` (testas `sw-media.test.ts`). Programoje nieko nesikeičia. Savininkas pasirenka figūrą (A ar B) iš nuotraukų ir kontrolinio video.
+- **Toliau:** PR 2 – Lat Pulldown (Cable) ir Leg Press (Machine) (nauji treniruokliai); PR 3 – programos pusė (`ExerciseMedia` rodo video per `src/platform/`, rezervas – raumenų schema); paskui partijomis po 5–10 pratimų.
 
 ### [~] TR-1.9 Kardio rutinose ir vykstančioje treniruotėje (savininko sprendimas 2026-12-16 „kardio registruojamas kartu su jėga“)
 - **PR 1: baigta** (sujungta #61, migracija pritaikyta, `viskas_gerai = true`): kardio rutinoje, „iš treniruotės“ perkelia ir kardio, tekstas po išsaugojimo pagal tikrą būseną, taisymo su kardio testai.
