@@ -25,6 +25,7 @@ for (const file of readdirSync(DIR).filter((f) => f.endsWith('.json')).sort()) {
   if (typeof spec.reference_url !== 'string') bad('reference_url must be a string (empty until the owner gives a link)');
   else if (spec.reference_url !== '' && !/^https:\/\//.test(spec.reference_url)) bad('reference_url must be empty or an https link');
   if (typeof spec.checked_by_owner !== 'boolean') bad('checked_by_owner must be true or false');
+  if (!Array.isArray(spec.extra_references) || spec.extra_references.some((u) => typeof u !== 'string' || !/^https:\/\//.test(u))) bad('extra_references must be a list of https links (may be empty)');
   if (!Number.isInteger(spec.fps) || spec.fps < 12 || spec.fps > 60) bad('fps must be a whole number from 12 to 60');
   if (!Array.isArray(spec.phases) || spec.phases.length < 2) bad('phases must list the parts of one repetition');
   else {

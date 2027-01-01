@@ -94,6 +94,13 @@ class Bench(unittest.TestCase):
             self.assertGreater(top.bar[2], bot.bar[2] + 0.25)  # the bar travels a real distance
             self.assertGreater(bot.bar[2], sv.verts_l[:, 2][np.abs(sv.verts_l[:, 1] - bot.bar[1]) < 0.02].max())  # never inside the chest
 
+    def test_upper_arm_is_45_to_60_degrees_from_the_trunk_at_the_bottom(self):
+        bottom = SPEC['phases'][0]['s'] + SPEC['phases'][1]['s'] / 2
+        for rg in figures():
+            fr = solver.BenchSolver(rg, SPEC).frame(bottom)
+            for side in 'lr':
+                self.assertTrue(45 <= solver.arm_torso_angle(fr.joints, side) <= 60, f'{rg.name} {side}: {solver.arm_torso_angle(fr.joints, side)}')
+
     def test_frames_repeat_exactly(self):
         sv = solver.BenchSolver(figures()[0], SPEC)
         n = int(round(SPEC['fps'] * sum(p['s'] for p in SPEC['phases'])))

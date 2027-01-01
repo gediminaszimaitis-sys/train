@@ -2,7 +2,8 @@
   "exercise": "Bench Press (Barbell)",
   "slug": "bench-press-barbell",
   "equipment_model": "bench_barbell",
-  "reference_url": "",
+  "reference_url": "https://www.canr.msu.edu/videos/barbell-bench-press",
+  "extra_references": ["https://educ.jmu.edu/~strength/CSCCA/CSCCa_ex_tech_Bench_Press.htm"],
   "checked_by_owner": false,
   "fps": 24,
   "phases": [
@@ -12,7 +13,7 @@
     { "name": "pause_top", "s": 0.4 }
   ],
   "cameras": {
-    "side": { "azimuth_deg": 90, "elevation_deg": 8, "ortho_scale_m": 2.0, "target": [0.0, -0.15, 0.6] },
+    "side": { "azimuth_deg": 90, "elevation_deg": 24, "ortho_scale_m": 2.0, "target": [0.0, -0.15, 0.6] },
     "front": { "azimuth_deg": 150, "elevation_deg": 34, "ortho_scale_m": 2.0, "target": [0.0, -0.15, 0.6] }
   },
   "hands": { "forearm_twist_deg": 90, "finger_curl_deg": 60 },
@@ -26,7 +27,7 @@
     "lockout_fraction": { "value": 0.992, "source": "decision", "note": "Arms nearly straight at the top, elbows not locked hard." },
     "foot_width_m": { "value": 0.5, "source": "decision", "note": "Feet about a shoulder width and a half apart, flat on the floor." },
     "foot_y_from_hip_m": { "value": -0.40, "source": "decision", "note": "Feet under or slightly behind the knees." },
-    "elbow_pole": { "value": [0.55, -0.35, -0.75], "source": "decision", "note": "Elbows bend down and out (about 45-70 degrees from the body), forearms near vertical at the bottom." },
+    "elbow_pole": { "value": [0.55, -0.35, -0.75], "source": "text", "note": "Upper arm 45-60 degrees from the trunk at the bottom (Human Kinetics, as given by the owner); measured on the result: 54 degrees. The test tolerates 45-60." },
     "knee_pole": { "value": [0.12, 0.0, 1.0], "source": "decision", "note": "Knees point up and a little out." }
   }
 }

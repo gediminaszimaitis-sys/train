@@ -109,3 +109,10 @@ def angle_deg(a, b, c):
     """The angle at b between the segments b->a and b->c."""
     u, v = np.asarray(a, float) - b, np.asarray(c, float) - b
     return float(np.degrees(np.arccos(np.clip(np.dot(u, v) / np.linalg.norm(u) / np.linalg.norm(v), -1, 1))))
+
+
+def arm_torso_angle(joints, side='l'):
+    """The angle between the upper arm and the trunk (shoulder -> hips), as coaches give it for the bench press (about 45-60 degrees at the bottom)."""
+    sh = joints['sh_' + side]
+    trunk = joints['pelvis'] - (joints['sh_l'] + joints['sh_r']) / 2.0
+    return angle_deg(joints['el_' + side], sh, sh + trunk)

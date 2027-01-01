@@ -21,7 +21,7 @@ Aprašas: `data/train/video/bench-press-barbell.json`. Būsena: **patikrinta sav
 | rankos viršuje beveik ištiestos (99,2 % ilgio) | „tiesios rankos“, alkūnės nesusirakina | tekstas + mano sprendimas |
 | gniaužtas 66 cm | apie 1,6 peties pločio, „vidutinis“ | mano sprendimas (teksto kriterijus – 90° vidury judesio: žr. žemiau) |
 | pėdos ant grindų, 50 cm viena nuo kitos, po keliais, keliai ~90° | standartinė padėtis | mano sprendimas |
-| alkūnės žemyn ir į šonus | bendra gairė (ne iš teksto) | mano sprendimas |
+| žastas 45–60° nuo liemens apačioje (išmatuota 54°) | Human Kinetics (savininko nurodymas) | **tekstas** |
 
 **Patikrinta skaičiuojant** (alkūnės kampas, iš `solver`): viršuje 165°, vidury judesio manekenui 79°, MakeHuman kūnui 92°, apačioje 57° ir 74°.
 Tekstas reikalauja 90° vidury judesio: MakeHuman figūrai tai išpildyta, manekenas (trumpesnės rankos) gauna ~79°. Jei savininkas pasirenka manekeną, gniaužtą galima platinti.
@@ -31,3 +31,11 @@ Tekstas reikalauja 90° vidury judesio: MakeHuman figūrai tai išpildyta, manek
 1. Savininkas įrašo vieną oficialų video nuorodą į `reference_url` (aš savo aplinkoje `youtube.com` pasiekti negaliu).
 2. Žiūrime abu greta: ar sutampa štangos kelias, alkūnių padėtis, laikas.
 3. Kadrų iš to video nekopijuojame ir į git nededame.
+
+## Šaltiniai palyginimui (įrašė savininkas 2027-01-01; aš jų pats neatidariau)
+
+1. **MSU Extension, video:** <https://www.canr.msu.edu/videos/barbell-bench-press> (`reference_url`)
+2. **JMU / CSCCa, technikos aprašas:** <https://educ.jmu.edu/~strength/CSCCA/CSCCa_ex_tech_Bench_Press.htm> (`extra_references`)
+3. Žasto kampas nuo liemens apačioje 45–60°: **Human Kinetics** (savininko nurodymas). Išmatuota rezultate: 54° (B figūra), testas tikrina 45–60° abiem figūroms. Viršuje tas kampas didesnis (~83°), nes štanga virš pečių.
+
+`checked_by_owner` lieka `false`, kol savininkas nepalygins video su šaltiniais.
