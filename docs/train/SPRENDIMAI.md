@@ -579,3 +579,10 @@ Rezultatas: visi 12 failų praeina (94 + 14 testų), jautriausi pakartoti su apk
 - **Nauja platformos sąsaja:** `src/platform/reduced-motion` (naršyklėje `prefers-reduced-motion`, telefone `AccessibilityInfo`).
 - **Patikra su `wrangler dev` (2027-01-01, vietinis workerd, ne tikras Cloudflare):** a) neegzistuojantis `/media/exercises/*.mp4` su `not_found_handling: single-page-application` grąžino **200 ir `index.html`** (`text/html`); b) esamas MP4 grąžino `Content-Type: video/mp4`, bet į `Range: bytes=0-1` atsakė **200 su visu failu**, be `Accept-Ranges` (ne 206). Abu nepriimtina (iPhone Safari grojimui reikia 206). **Sprendimas:** mažas Worker `worker/index.js`, į kurį per `run_worker_first: ["/media/*"]` patenka tik `/media/*` (visa kita – kaip ir anksčiau, statiniai failai): trūkstamas failas = 404, Range = 206 + `Content-Range` + `Accept-Ranges`, per didelis diapazonas = 416, HEAD veikia. Po pakeitimo tas pats patikrinta: trūkstamas 404; pilnas 200; `bytes=0-1` → 206 ir `Content-Range: bytes 0-1/45543`; `bytes=-10` ir `bytes=45000-` → 206; `bytes=99999-` → 416; `/`, `/train/x`, `sw.js` kaip buvo. Logika padengta testais (`worker-media.test.ts`). Failai maži (<100 kB), todėl Worker skaito visą failą ir pjausto; riba 8 MB. **Nepatikrinta:** tikras Cloudflare ir iPhone; tai patikrinsiu paskelbus (nuoroda į tikrą failą).
 
+### TR-1.11: pirmieji 6 video failai (2027-01-01)
+
+- `public/media/exercises/`: Bench Press, Lat Pulldown, Leg Press, šviesi ir tamsi (figūra B, 3/4 vaizdas, 512×512, 24 fps, 72 kadrai, H.264 yuv420p, be garso). Dydžiai 17–46 kB, kartu ~167 kB. Savininkas leido kelti (2027-01-01).
+- Lat Pulldown perrenderintas po atlošimo pakeitimo (~17°).
+- Failai **ne** `sw.js` sąraše ir ne versijos maišoje (tikrinta po `npm run build:web`: `sw.js` neturi „.mp4“); juos duoda `worker/index.js` (404 / 206).
+- Šaltinio (PNG kadrų) į git nekeliame; perkuriami su `tools/exercise-video`.
+
