@@ -31,7 +31,7 @@ def R(family, t=(0.0, 1.0), face='any', lat=None):
 
 # lat: sideways window on the torso as a fraction of the half shoulder width (from the middle line)
 REGIONS = {
-    'chest': [R('torso', (0.5, 1.0), 'front', (0.0, 0.95))],
+    'chest': [R('torso', (0.45, 1.0), 'front', (0.0, 1.0))],
     'back': [R('torso', (0.42, 0.92), 'back', (0.0, 1.05))],
     'lower_back': [R('torso', (0.0, 0.46), 'back', (0.0, 0.85))],
     'traps': [R('torso', (0.84, 1.1), 'back'), R('neck', (0.0, 0.7), 'back')],
