@@ -18,3 +18,21 @@ sculpted muscle relief, target muscles in a strong colour, a soft studio light, 
 python quality_render.py --frames start,bottom --views angle,side --size 1024 --samples 96 --out /tmp/q --makehuman DIR
 python quality_render.py --frames all --views angle --size 1024 --samples 40 --out /tmp/q/loop --makehuman DIR
 ```
+
+# Experiment 2: écorché figure from BodyParts3D muscles (`ecorche_render.py`, `evlib/bp3d.py`, `evlib/ecorche.py`)
+
+Goal: the look of an anatomical atlas (grey figure with every muscle visible, target muscle red-orange, black shorts, white background).
+
+- **Muscles:** BodyParts3D 4.0 (CC BY 4.0, see `LICENCIJOS.md`); 90 muscle meshes per side, each mapped to one of the app's 17 muscle codes (`bp3d.MUSCLES`), so the colours
+  follow our catalogue exactly.
+- **Joining them to the MakeHuman body:** chosen method = **skin the atlas muscles directly to the MakeHuman skeleton**, not baking a normal map onto the MakeHuman skin.
+  Why: the atlas muscles are separate, layered meshes; a bake would flatten them to one surface and lose the grooves between muscles and the depth that make the
+  "anatomy atlas" look. Steps: (1) joint centres are read off the atlas bones; (2) each atlas muscle vertex is moved into the MakeHuman rest pose with a blend of
+  per-segment rotations/scales (torso, upper arm, forearm, thigh, shank; each muscle group may only follow the segments it crosses, `bp3d.CANDIDATES`);
+  (3) skin weights are copied from the nearest MakeHuman vertex; (4) the Armature modifier poses it like the rest of the figure.
+- **Under the muscles:** the MakeHuman body pulled in 2.2 cm and coloured dark (seen in the thin gaps); the MakeHuman head, hands, feet are shown as they are; black shorts.
+- **Known gaps of the atlas:** no latissimus dorsi, no separate rectus abdominis or internal oblique (the abdominal wall is one noisy sheet, `FJ1452`).
+
+```bash
+python ecorche_render.py --frames start,bottom --views hevy,side --size 1024 --samples 96 --out /tmp/e --makehuman MH_DIR --atlas BP3D_DIR/isa_BP3D_4.0_obj_99
+```
