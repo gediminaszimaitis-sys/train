@@ -23,8 +23,10 @@ const L = lt.card.stats;
 let userId = '';
 let owner: SupabaseClient;
 
+/** "Now" is read once, so a date computed when seeding and the same date computed when checking can never differ (a run that crosses midnight UTC). */
+const NOW = Date.now();
 const startOf = (daysBack: number) => {
-  const d = new Date(Date.now() - daysBack * 86_400_000);
+  const d = new Date(NOW - daysBack * 86_400_000);
   d.setUTCHours(7, 0, 0, 0);
   return d;
 };

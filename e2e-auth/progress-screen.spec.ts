@@ -40,7 +40,8 @@ async function newUser(label: string) {
   return { id: data.user!.id, email, client };
 }
 
-const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000);
+const NOW = Date.now(); // read once: a run that crosses midnight UTC must not move the days between seeding and checking
+const daysAgo = (n: number) => new Date(NOW - n * 86_400_000);
 const dateOf = (d: Date) => d.toISOString().slice(0, 10); // 07:00 UTC is the same day in Vilnius
 
 type S = [type: string, weight: number | null, reps: number | null, durationS?: number];
@@ -227,7 +228,7 @@ test('dark theme: list and exercise fit 360 px', async ({ browser }) => {
 });
 
 // ---- TR-2.1 PR 3 (T2): sets per muscle per week
-const vilniusToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Vilnius' }).format(new Date());
+const vilniusToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Vilnius' }).format(new Date(NOW));
 const mondayOf = (date: string) => {
   const [y, m, d] = date.split('-').map(Number);
   const t = new Date(Date.UTC(y, m - 1, d));
@@ -240,11 +241,11 @@ const inWeek = (weeksBack: number) => {
   const t = mondayOf(vilniusToday());
   t.setUTCDate(t.getUTCDate() - 7 * weeksBack + 2);
   t.setUTCHours(7, 0, 0, 0);
-  return Math.round((Date.now() - t.getTime()) / 86_400_000 * 1000) / 1000; // days back, as a fraction
+  return Math.round((NOW - t.getTime()) / 86_400_000 * 1000) / 1000; // days back, as a fraction
 };
 const normal = (n: number): S[] => Array.from({ length: n }, () => ['normal', 60, 8] as S);
 async function saveAt(client: SupabaseClient, name: string, daysBack: number, exercise: string, sets: S[]) {
-  const started = daysBack === -1 ? new Date(Date.now() - 60_000) : new Date(Date.now() - daysBack * 86_400_000);
+  const started = daysBack === -1 ? new Date(Date.now() - 60_000) : new Date(NOW - daysBack * 86_400_000);
   const { data, error } = await client.rpc('train_save_workout', {
     p: {
       change_id: randomUUID(), base_revision: null,
