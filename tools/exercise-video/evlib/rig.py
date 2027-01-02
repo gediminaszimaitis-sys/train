@@ -160,8 +160,11 @@ def _part_of_bone(name):
     return 'torso'  # spine, pelvis, clavicle, breast, root
 
 
-def load_makehuman(mh_dir, height=1.75):
-    """Reads the default MakeHuman body, skeleton and skin weights (CC0) from `mh_dir` (the repository's `makehuman/data` folder)."""
+def load_makehuman(mh_dir, height=1.75, targets=()):
+    """Reads the default MakeHuman body, skeleton and skin weights (CC0) from `mh_dir` (the repository's `makehuman/data` folder).
+
+    `targets`: (path relative to `targets/`, weight) pairs of MakeHuman morph targets (CC0) added to the base mesh before anything else,
+    so the skeleton joints (which are defined by base-mesh vertices) follow the reshaped body."""
     import json
     import os
 
@@ -182,6 +185,12 @@ def load_makehuman(mh_dir, height=1.75):
             elif line.startswith('f ') and group == 'body':
                 body_faces.append([int(tok.split('/')[0]) - 1 for tok in line.split()[1:]])
     v_all = np.array(v_all, float)
+    for rel, w in targets:
+        with open(os.path.join(mh_dir, 'targets', rel), encoding='utf-8') as fh:
+            for line in fh:
+                if line.strip() and not line.startswith('#'):
+                    i, dx, dy, dz = line.split()[:4]
+                    v_all[int(i)] += w * np.array([float(dx), float(dy), float(dz)])
     used = sorted({i for f in body_faces for i in f})
     remap = {old: new for new, old in enumerate(used)}
     body = v_all[used]

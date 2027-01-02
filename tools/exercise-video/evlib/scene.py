@@ -108,6 +108,18 @@ def pose_figure(arm, rig, frame, hands=None):
         _grip(arm, hands)
 
 
+def twist_forearms(arm, deg):
+    """Turn the forearm bones about their own axis (palms towards the feet); the wrist and hand follow."""
+    for s in 'LR':
+        pb = arm.pose.bones[f'lowerarm01.{s}']
+        axis = (pb.tail - pb.head).normalized()
+        m = pb.matrix.copy()
+        loc = m.translation.copy()
+        rot = Matrix.Rotation(math.radians(deg * (1 if s == 'L' else -1)), 3, axis)
+        pb.matrix = Matrix.Translation(loc) @ (rot @ m.to_3x3()).to_4x4()
+        bpy.context.view_layer.update()
+
+
 def _grip(arm, hands):
     """Turn the forearms so that the palms face the feet and close the fingers round the bar (MakeHuman hands are flat)."""
     for s in 'LR':
