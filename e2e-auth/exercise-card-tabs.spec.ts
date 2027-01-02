@@ -23,8 +23,9 @@ let owner: SupabaseClient;
 const L = lt.card.stats;
 
 type S = [type: string, weight: number | null, reps: number | null];
+const NOW = Date.now(); // read once: a run that crosses midnight UTC must not move the days
 async function save(daysBack: number, exercise: string, sets: S[]) {
-  const started = new Date(Date.now() - daysBack * 86_400_000);
+  const started = new Date(NOW - daysBack * 86_400_000);
   started.setUTCHours(7, 0, 0, 0);
   const { data, error } = await owner.rpc('train_save_workout', {
     p: {
