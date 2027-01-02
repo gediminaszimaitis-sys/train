@@ -54,7 +54,7 @@ for (const scheme of ['light', 'dark'] as const) {
   test(`card of a bench press and of a lateral raise: the figure marks the muscles, in words too, at 360 px (${scheme})`, async ({ browser }) => {
     test.setTimeout(120_000);
     const c = figureColors(tokens[scheme]);
-    const context = await browser.newContext({ viewport: { width: 360, height: 740 }, colorScheme: scheme });
+    const context = await browser.newContext({ viewport: { width: 360, height: 740 }, colorScheme: scheme, reducedMotion: 'reduce' }); // less motion: the card shows the figure, not the video
     const page = await context.newPage();
     try {
       await openPicker(page);
@@ -113,6 +113,7 @@ test('a muscle without a region is told in words; an exercise with a guessed spl
 
 test('offline: the figure is drawn from the phone, no connection needed', async ({ page, context }) => {
   test.setTimeout(90_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // the video has its own test (exercise-video.spec.ts)
   await page.setViewportSize({ width: 360, height: 740 });
   await openPicker(page);
   await openCardOf(page, 'Bench Press (Barbell)');

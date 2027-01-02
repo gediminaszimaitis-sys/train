@@ -158,7 +158,8 @@ _Planas: `TR-1.10-PLANAS.md`. Savininko sprendimai: drop serijos į treniruotės
 - **Nestabilus testas (2027-01-01):** `database` darbe nukrito sunkusis `history.spec.ts:227` (be ryšio), nors #76 lietė tik `tools/`, `data/`, `docs/`, `scripts/`. Perleista; jei kartosis – atskiras diagnostikos ratas.
 - **PR 2 (kodas ir testai baigti, laukia peržiūros):** Lat Pulldown (Cable) ir Leg Press (Machine) su figūra B: sprendyklės, įranga, aprašai, technikos šaltiniai (`docs/train/video/`). Video failų į git dar nekeliame.
 - **PR 3 (kodas ir testai baigti, laukia peržiūros):** `ExerciseMedia` groja video (jei yra), kraunamas tik atidarius kortelę; be ryšio, su „sumažinti judėjimą“, nepasileidus ar nulužus – raumenų schema; pauzės mygtukas; video ne `sw.js`. Bandymas: `TR-1.11-PR3-telefono-bandymas.md`. Video failų į git dar nėra (laukia savininko sprendimo).
-- **Toliau:** video failai į `public/media/exercises/` (savininko sprendimas), paskui partijomis po 5–10 pratimų (pagal istorijos reitingą).
+- **Video failai:** pirmi 6 įkelti atskiru PR (Bench Press, Lat Pulldown, Leg Press). PR 3 sujungtas (#77), su Worker `/media/*` (404, 206).
+- **Toliau:** partijomis po 5–10 pratimų (pagal istorijos reitingą).
 
 ### [~] TR-1.9 Kardio rutinose ir vykstančioje treniruotėje (savininko sprendimas 2026-12-16 „kardio registruojamas kartu su jėga“)
 - **PR 1: baigta** (sujungta #61, migracija pritaikyta, `viskas_gerai = true`): kardio rutinoje, „iš treniruotės“ perkelia ir kardio, tekstas po išsaugojimo pagal tikrą būseną, taisymo su kardio testai.
