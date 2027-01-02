@@ -16,7 +16,7 @@ from evlib import quality, rig as rigmod, scene, solver  # noqa: E402
 PAL = {'figure': '#9da1a6', 'main': '#f26a1b', 'helping': '#f7a56b', 'bg': '#eceeef'}
 CAMS = {
     'angle': {'azimuth_deg': 150, 'elevation_deg': 28, 'target': (0.0, -0.1, 0.66), 'distance_m': 3.4},
-    'side': {'azimuth_deg': 90, 'elevation_deg': 22, 'target': (0.0, -0.1, 0.62), 'distance_m': 4.4},
+    'side': {'azimuth_deg': 90, 'elevation_deg': 34, 'target': (0.0, -0.1, 0.62), 'distance_m': 4.4},
     'hands': {'azimuth_deg': 150, 'elevation_deg': 30, 'target': (0.3, -0.05, 1.05), 'distance_m': 1.6},
     'hands2': {'azimuth_deg': 60, 'elevation_deg': 25, 'target': (0.3, -0.05, 1.05), 'distance_m': 1.5},
 }
